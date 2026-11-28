@@ -17,7 +17,7 @@ import (
 // TestNetworksDocker joins, renames on and leaves a network created by hand
 // with a container of the local Docker daemon.
 //
-//	KIPITINY_TEST_DOCKER=1 go test ./internal/core/ -run NetworksDocker
+//	KIPITINY_TEST_DOCKER=1 go test ./internal/usecase/deploy/ -run NetworksDocker
 func TestNetworksDocker(t *testing.T) {
 	if os.Getenv("KIPITINY_TEST_DOCKER") == "" {
 		t.Skip("KIPITINY_TEST_DOCKER not set")

@@ -79,7 +79,7 @@ func TestRenameRefused(t *testing.T) {
 // TestRenameDocker renames a service and its project with a running replica
 // on the local Docker daemon. It only touches what it creates.
 //
-//	KIPITINY_TEST_DOCKER=1 go test ./internal/core/ -run RenameDocker
+//	KIPITINY_TEST_DOCKER=1 go test ./internal/usecase/deploy/ -run RenameDocker
 func TestRenameDocker(t *testing.T) {
 	if os.Getenv("KIPITINY_TEST_DOCKER") == "" {
 		t.Skip("KIPITINY_TEST_DOCKER not set")

@@ -26,7 +26,7 @@ import (
 // can't answer and in maintenance mode. Nothing it creates carries
 // kipitiny.managed, so a manager on the same daemon leaves it alone.
 //
-//	KIPITINY_TEST_DOCKER=1 go test ./internal/core/ -run MaintenanceTraefikDocker
+//	KIPITINY_TEST_DOCKER=1 go test ./internal/usecase/deploy/ -run MaintenanceTraefikDocker
 func TestMaintenanceTraefikDocker(t *testing.T) {
 	if os.Getenv("KIPITINY_TEST_DOCKER") == "" {
 		t.Skip("KIPITINY_TEST_DOCKER not set")

@@ -19,7 +19,7 @@ import (
 // TestRuntimeDocker runs a container with an app's runtime settings on the
 // local Docker daemon and checks them from inside.
 //
-//	KIPITINY_TEST_DOCKER=1 go test ./internal/core/ -run RuntimeDocker
+//	KIPITINY_TEST_DOCKER=1 go test ./internal/usecase/deploy/ -run RuntimeDocker
 func TestRuntimeDocker(t *testing.T) {
 	if os.Getenv("KIPITINY_TEST_DOCKER") == "" {
 		t.Skip("KIPITINY_TEST_DOCKER not set")
@@ -82,7 +82,7 @@ func TestRuntimeDocker(t *testing.T) {
 // TestFilesDocker writes an app's files into its container on the local
 // Docker daemon.
 //
-//	KIPITINY_TEST_DOCKER=1 go test ./internal/core/ -run FilesDocker
+//	KIPITINY_TEST_DOCKER=1 go test ./internal/usecase/deploy/ -run FilesDocker
 func TestFilesDocker(t *testing.T) {
 	if os.Getenv("KIPITINY_TEST_DOCKER") == "" {
 		t.Skip("KIPITINY_TEST_DOCKER not set")
@@ -127,7 +127,7 @@ func TestFilesDocker(t *testing.T) {
 // TestJobsDocker checks the readiness of jobs (restart "no" and
 // on-failure) on the local Docker daemon.
 //
-//	KIPITINY_TEST_DOCKER=1 go test ./internal/core/ -run JobsDocker
+//	KIPITINY_TEST_DOCKER=1 go test ./internal/usecase/deploy/ -run JobsDocker
 func TestJobsDocker(t *testing.T) {
 	if os.Getenv("KIPITINY_TEST_DOCKER") == "" {
 		t.Skip("KIPITINY_TEST_DOCKER not set")
@@ -171,7 +171,7 @@ func TestJobsDocker(t *testing.T) {
 // TestProjectNetworksDocker checks that services only reach those they share a
 // project network with, on the local Docker daemon.
 //
-//	KIPITINY_TEST_DOCKER=1 go test ./internal/core/ -run ProjectNetworksDocker
+//	KIPITINY_TEST_DOCKER=1 go test ./internal/usecase/deploy/ -run ProjectNetworksDocker
 func TestProjectNetworksDocker(t *testing.T) {
 	if os.Getenv("KIPITINY_TEST_DOCKER") == "" {
 		t.Skip("KIPITINY_TEST_DOCKER not set")

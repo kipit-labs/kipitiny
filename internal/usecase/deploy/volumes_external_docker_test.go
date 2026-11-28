@@ -16,7 +16,7 @@ import (
 // TestExternalVolumesDocker checks that a missing external volume fails the
 // deploy instead of being created empty.
 //
-//	KIPITINY_TEST_DOCKER=1 go test ./internal/core/ -run ExternalVolumesDocker
+//	KIPITINY_TEST_DOCKER=1 go test ./internal/usecase/deploy/ -run ExternalVolumesDocker
 func TestExternalVolumesDocker(t *testing.T) {
 	if os.Getenv("KIPITINY_TEST_DOCKER") == "" {
 		t.Skip("KIPITINY_TEST_DOCKER not set")
