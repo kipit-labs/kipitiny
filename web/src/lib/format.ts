@@ -128,10 +128,11 @@ export function splitRefs(value: string): ValuePart[] {
 }
 
 export function timeAgo(iso: string): string {
-  const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+  // A server clock ahead of the browser's puts fresh dates in the future.
+  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
   if (s < 60) return `${s}s ago`;
-  if (s < 3600) return `${Math.round(s / 60)}m ago`;
-  if (s < 86400) return `${Math.round(s / 3600)}h ago`;
+  if (Math.round(s / 60) < 60) return `${Math.round(s / 60)}m ago`;
+  if (Math.round(s / 3600) < 24) return `${Math.round(s / 3600)}h ago`;
   return formatDate(iso);
 }
 
@@ -162,7 +163,7 @@ export function formatBytes(n: number): string {
   const units = ["KB", "MB", "GB", "TB"];
   let v = n / 1024;
   let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
+  while (Math.round(v) >= 1024 && i < units.length - 1) {
     v /= 1024;
     i++;
   }
@@ -179,8 +180,10 @@ export const formatRate = (bytesPerSec: number) => `${formatBytes(Math.round(byt
 
 export function formatDuration(ms: number): string {
   if (ms < 1000) return `${ms} ms`;
-  const s = ms / 1000;
-  return s < 60 ? `${s.toFixed(1)} s` : `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`;
+  const tenths = Math.round(ms / 100);
+  if (tenths < 600) return `${(tenths / 10).toFixed(1)} s`;
+  const s = Math.round(ms / 1000);
+  return `${Math.floor(s / 60)}m ${s % 60}s`;
 }
 
 /** A service's state as lists show it: stopped on purpose, asleep, or from its live containers. */
@@ -201,7 +204,9 @@ export const troubled = (state: string) => ["unhealthy", "degraded", "failed", "
 export function byDay<T extends { createdAt: string }>(items: T[]): [string, T[]][] {
   const groups = new Map<string, T[]>();
   const today = new Date().toDateString();
-  const yesterday = new Date(Date.now() - 86_400_000).toDateString();
+  const y = new Date();
+  y.setDate(y.getDate() - 1); // not 24 hours ago: a day can have 23 or 25
+  const yesterday = y.toDateString();
   for (const it of items) {
     const d = new Date(it.createdAt);
     const key =

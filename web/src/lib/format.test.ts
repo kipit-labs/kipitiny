@@ -32,6 +32,15 @@ describe("timeAgo", () => {
   it("gives the date from a day on", () => {
     expect(timeAgo(ago(86_400))).toBe("Sep 30, 2026");
   });
+
+  it("never says 60m or 24h: it rounds before picking the unit", () => {
+    expect(timeAgo(ago(3570))).toBe("1h ago");
+    expect(timeAgo(ago(86_399))).toBe("Sep 30, 2026");
+  });
+
+  it("says 0s for a date a skewed clock puts in the future", () => {
+    expect(timeAgo(ago(-30))).toBe("0s ago");
+  });
 });
 
 describe("formatDate and formatDateTime", () => {
@@ -78,6 +87,12 @@ describe("byDay", () => {
       "Today",
       "Yesterday",
     ]);
+  });
+
+  it("finds yesterday across a daylight saving change", () => {
+    process.env.TZ = "Europe/Paris";
+    vi.setSystemTime("2026-03-29T22:30:00Z"); // Mar 30, 00:30 there; Mar 29 had 23 hours
+    expect(byDay([{ createdAt: "2026-03-29T10:00:00Z" }]).map(([day]) => day)).toEqual(["Yesterday"]);
   });
 });
 
@@ -147,6 +162,11 @@ describe("formatBytes", () => {
     expect(formatBytes(1024 ** 4)).toBe("1.0 TB");
   });
 
+  it("rounds before picking the unit: never 1024 KB", () => {
+    expect(formatBytes(1024 ** 2 - 1)).toBe("1.0 MB");
+    expect(formatBytes(1024 ** 3 - 100)).toBe("1.0 GB");
+  });
+
   it("stops at terabytes", () => {
     expect(formatBytes(2048 * 1024 ** 4)).toBe("2048 TB");
   });
@@ -187,5 +207,10 @@ describe("formatDuration", () => {
     expect(formatDuration(60_000)).toBe("1m 0s");
     expect(formatDuration(90_000)).toBe("1m 30s");
     expect(formatDuration(3_600_000)).toBe("60m 0s");
+  });
+
+  it("rounds before picking the unit: never 60.0 s or 1m 60s", () => {
+    expect(formatDuration(59_999)).toBe("1m 0s");
+    expect(formatDuration(119_600)).toBe("2m 0s");
   });
 });
