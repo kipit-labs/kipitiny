@@ -89,7 +89,8 @@ const start = () =>
           <QueryClientProvider client={queryClient}>
             <RouterProvider router={router} />
           </QueryClientProvider>
-          <Toaster />
+          {/* On a phone, above the save bar (66px high with its gap); bulk bars clear themselves when their action ends. */}
+          <Toaster mobileOffset={{ bottom: "calc(env(safe-area-inset-bottom) + 76px)" }} />
         </TooltipProvider>
       </ThemeProvider>
     </StrictMode>,
