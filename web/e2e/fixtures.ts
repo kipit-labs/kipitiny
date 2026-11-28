@@ -1,6 +1,14 @@
 import { createHmac } from "node:crypto";
 
-import { test as base, expect, request, type APIRequestContext, type Browser, type Page } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  request,
+  type APIRequestContext,
+  type APIResponse,
+  type Browser,
+  type Page,
+} from "@playwright/test";
 
 export { expect };
 
@@ -45,6 +53,24 @@ export function totp(secret: string, at = Date.now()): string {
   return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 
+/** How long a deploy can hold its service: the manager's readyTimeout, with room for the pull. */
+const DEPLOY_HOLD = 200_000;
+
+/** Deletes the projects of an account, and with them their containers and networks. */
+export async function deleteProjects(api: APIRequestContext, username: string) {
+  const projects: { id: string; name: string }[] = await (await api.get("/api/projects")).json();
+  for (const p of projects.filter((p) => p.name.startsWith(`${username}-`))) {
+    const url = `/api/projects/${p.id}?confirm=${encodeURIComponent(p.name)}`;
+    let res: APIResponse | undefined;
+    // A deploy holds its service until the replica has stayed up (3 min at most) and refuses the delete meanwhile.
+    await expect
+      .poll(async () => (res = await api.delete(url)).status(), { message: `delete ${p.name}`, timeout: DEPLOY_HOLD })
+      .not.toBe(409);
+    // A preview goes with its project: deleted before it in this loop, it's already gone.
+    expect(res!.ok() || res!.status() === 404, `delete ${p.name}: ${await res!.text()}`).toBeTruthy();
+  }
+}
+
 type Account = {
   username: string;
   /** A project name of this test's own: the account deletes its projects, and their containers, when the test ends. */
@@ -79,24 +105,23 @@ export const test = base.extend<Fixtures & { errors: string[] }>({
     await use(page);
   },
   phone: async ({ isMobile }, use) => use(isMobile),
-  account: async ({ page, baseURL }, use) => {
-    const username = `e2e-${crypto.randomUUID().slice(0, 8)}`;
-    const res = await page.request.post("/api/auth/invite/accept", {
-      data: { token: await inviteToken(baseURL), username, password: PASSWORD },
-    });
-    expect(res.ok(), `accept invite: ${await res.text()}`).toBeTruthy();
-    await page.goto("/");
-    await use({ username, project: (name) => `${username}-${name}` });
+  // Its own timeout: a test that timed out mid-deploy still has to wait for that deploy before its projects go.
+  account: [
+    async ({ page, baseURL }, use) => {
+      const username = `e2e-${crypto.randomUUID().slice(0, 8)}`;
+      const res = await page.request.post("/api/auth/invite/accept", {
+        data: { token: await inviteToken(baseURL), username, password: PASSWORD },
+      });
+      expect(res.ok(), `accept invite: ${await res.text()}`).toBeTruthy();
+      await page.goto("/");
+      await use({ username, project: (name) => `${username}-${name}` });
 
-    const api = await adminAPI(baseURL);
-    const projects: { id: string; name: string }[] = await (await api.get("/api/projects")).json();
-    for (const p of projects.filter((p) => p.name.startsWith(`${username}-`))) {
-      const res = await api.delete(`/api/projects/${p.id}?confirm=${encodeURIComponent(p.name)}`);
-      // A preview goes with its project: deleted before it in this loop, it's already gone.
-      expect(res.ok() || res.status() === 404, `delete ${p.name}: ${await res.text()}`).toBeTruthy();
-    }
-    await api.dispose();
-  },
+      const api = await adminAPI(baseURL);
+      await deleteProjects(api, username);
+      await api.dispose();
+    },
+    { timeout: DEPLOY_HOLD + 40_000 },
+  ],
 });
 
 /** A page in another browser of the test's device, signed out, offline and failing the test on errors like page. */
