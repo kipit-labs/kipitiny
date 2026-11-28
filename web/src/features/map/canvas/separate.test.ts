@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { separate, type Box } from "./separate.ts";
 
 const box = (id: string, x: number, y: number, w = 100, h = 50): Box => ({ id, x, y, w, h });

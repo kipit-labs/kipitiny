@@ -56,7 +56,7 @@ cover: ui-stub
 
 test: ui-stub
 	go test ./...
-	cd web && node --test 'src/**/*.test.ts'
+	cd web && pnpm test
 
 # UI tests: Playwright in its Docker image (no browser to install) against bin/kipitiny, which deploys on the daemon
 # of DOCKER_HOST, else the local socket, with Traefik and the analytics server running as on a server. Its reconciler

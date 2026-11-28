@@ -73,6 +73,8 @@ The tests are the safety net that lets agents change code: a change is done when
 - A refactor keeps the contract, API and UI end-to-end tests unchanged: editing one means behavior changed, and the PR says so.
 - Tests are deterministic: no sleeps, no outside network except image pulls, and they clean up what they create.
 - `COVERAGE_FLOOR` only goes up: raise it when coverage does.
+- Frontend logic (formatting, filters, geometry) gets vitest tests next to it (`web/src/**/*.test.ts`, `pnpm test`, run by
+  `make test` and CI). Pure logic only: through the exported functions, fixed dates and time zones, no network.
 - A new UI test runs repeated before it is trusted: `make e2e ARGS="--repeat-each 5"`. A flaky test is a bug, never
   retried away (`retries: 0`).
 

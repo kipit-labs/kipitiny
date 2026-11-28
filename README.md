@@ -121,7 +121,7 @@ Requires Go 1.26+, Node 24+, pnpm 10.
 ```sh
 make dev-api   # Go API on :8080 (data in ./data)
 make dev-ui    # Vite on :5173, proxies /api to :8080
-make test      # go test ./...
+make test      # go test ./... and the UI's vitest tests
 make cover     # unit, API, Docker and API end-to-end tests, under the coverage floor
 make e2e       # UI tests: Playwright on the real binary, Traefik and analytics (DOCKER_HOST: a daemon of its own)
 make lint      # go vet + tsc
