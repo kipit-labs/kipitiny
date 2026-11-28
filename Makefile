@@ -47,7 +47,7 @@ site-demo:
 # detector and coverage of internal/; fails under COVERAGE_FLOOR, which only goes up.
 # cmd/kipitiny's API journeys run a whole manager, whose reconciler removes the containers
 # it doesn't know: they run after the other packages, never beside internal/usecase/app's.
-COVERAGE_FLOOR := 68
+COVERAGE_FLOOR := 69
 cover: ui-stub
 	CGO_ENABLED=1 KIPITINY_TEST_DOCKER=1 go test -race -timeout 30m -coverpkg=./internal/... -coverprofile=cover.out $$(go list ./... | grep -v '/cmd/kipitiny$$')
 	CGO_ENABLED=1 KIPITINY_TEST_DOCKER=1 go test -race -timeout 30m -coverpkg=./internal/... -coverprofile=cover-api.out ./cmd/kipitiny
