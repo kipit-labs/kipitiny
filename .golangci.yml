@@ -134,7 +134,3 @@ formatters:
   enable:
     - gofmt
 
-issues:
-  # The rules apply to code written or moved since they came in; the code
-  # older than that is brought up to them area by area (#522).
-  new-from-rev: 284c097f8684633706c91c3917fd41d8d17fc361

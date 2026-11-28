@@ -23,8 +23,8 @@ Design doc: `docs/design.md` â€” read before architectural changes. Roadmap in Â
     some 650 call sites for no gain in safety.
 - A use case area reaches another through a small interface it declares (`identity.Mailer`), never an import cycle;
   no interface for code with a single implementation otherwise.
-- `make lint` runs golangci-lint (`.golangci.yml`: depguard layer rules, files under 500 lines) on the code changed
-  since `issues.new-from-rev`, and oxlint (`web/.oxlintrc.json`, `max-lines` 500) on the UI. Never `//nolint`: fix the
+- `make lint` runs golangci-lint (`.golangci.yml`: depguard layer rules, files under 500 lines) on all the Go code,
+  and oxlint (`web/.oxlintrc.json`, `max-lines` 500) on the UI. Never `//nolint`: fix the
   dependency or split the file.
 - Store access only via the repositories in `internal/domain` (`domain.Store` holds them all; SQLite adapter in
   `internal/infrastructure/sqlite`); keep SQL portable (SQLite now, Postgres later). STRICT tables, TEXT ULIDs, one goose folder per dialect.
