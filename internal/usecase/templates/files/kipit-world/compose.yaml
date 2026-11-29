@@ -1,0 +1,185 @@
+# A kipit world: kipitid signs people in to kipitrek and kipitfit and holds
+# their friends. Each app is kipitid's OpenID Connect client (the secrets
+# generated here); kipitid pokes them over the project network after each
+# change of people, and they pull. kipitrek has its PostGIS, kipitfit its
+# Garage, as in their own templates.
+x-template:
+  title: kipit world
+  description: kipitid, kipitrek and kipitfit together. One account signs in to both apps, and friends are shared between them.
+  website: https://github.com/kipit-labs/kipitid
+  docs: https://github.com/kipit-labs/kipitid#apps-openid-connect
+  icon: kipitid
+  category: sport
+  tags: [identity, sso, oidc, friends, gpx, workout, kipit labs]
+  notes: |
+    Open kipitid's domain and create the admin account with the setup token you give here, then add a second factor (an authenticator app or a passkey): kipitid's admin pages need one, and the apps make someone admin only after a sign-in that passed it.
+
+    - Invite people from kipitid's **Admin › Invites**: one account signs in to kipitrek and kipitfit, whose own passwords are off. No email is sent, so copy the invite links from there; to email them, add `KIPITID_SMTP_HOST`, `KIPITID_SMTP_PORT`, `KIPITID_SMTP_USERNAME`, `KIPITID_SMTP_PASSWORD` and `KIPITID_SMTP_FROM` to the `id` service's environment.
+    - To sign in with Google, Authentik, Pocket ID…, add the provider in kipitid's **Admin › Providers**, registered there with the redirect URI `https://<kipitid's domain>/api/auth/external/callback`.
+    - The apps reach kipitid at its public domain, over HTTPS: the server must reach its own domains, and an app started before kipitid's certificate is ready restarts until it is.
+    - Back up the `id-data` volume of `id` (accounts, friends, signing keys), the `trek-db` database (hikes) from its **Backups** tab, and the `fit-data`, `garage-meta` and `garage-data` volumes (workouts, exercise pictures). Keep the secret key apart from those backups, and safe: without it kipitid can't open its signing keys. After restoring `id-data`, run `docker exec $(docker ps -q -f name=^kipit-world-id-1-) /kipitid epoch new` from the server's terminal so the apps sync again.
+    - Exercise pictures come from a pack, imported once from the server's terminal (**Settings › Servers**): `docker exec $(docker ps -q -f name=^kipit-world-fit-1-) /kipitfit pack import repdb-free`, with your project's name in place of `kipit-world` if you changed it.
+  logo:
+    label: kipitid
+    color: "#FF4FA3"
+    images: [kipitid]
+  inputs:
+    - name: ID_DOMAIN
+      label: kipitid's domain
+      type: domain
+      required: true
+      placeholder: id.example.com
+      help: Where people sign in. Passkeys are bound to it, so keep it.
+    - name: TREK_DOMAIN
+      label: kipitrek's domain
+      type: domain
+      required: true
+      placeholder: trek.example.com
+    - name: FIT_DOMAIN
+      label: kipitfit's domain
+      type: domain
+      required: true
+      placeholder: fit.example.com
+    - name: SETUP_TOKEN
+      label: Setup token
+      type: secret
+      required: true
+      help: Asked once, to create kipitid's first admin account.
+    # kipitid takes an age key, which the template can't generate.
+    - name: SECRET_KEY
+      label: Secret key
+      type: secret
+      required: true
+      placeholder: AGE-SECRET-KEY-1…
+      help: "The age key kipitid seals its signing keys with. Make one with: docker run --rm ghcr.io/kipit-labs/kipitid:0.1.0 secret-key. Keep a copy apart from the backups."
+    # At least 32 characters each: 32 bytes are 43 in base64url.
+    - name: TREK_CLIENT_SECRET
+      generate: 32
+    - name: FIT_CLIENT_SECRET
+      generate: 32
+    # Garage wants its secrets in hex.
+    - name: RPC_SECRET
+      generate: 32
+      hex: true
+    - name: S3_KEY_ID
+      generate: 16
+      hex: true
+    - name: S3_SECRET
+      generate: 32
+      hex: true
+name: kipit-world
+services:
+  id:
+    image: ghcr.io/kipit-labs/kipitid:0.1.0
+    expose: ["8080"]
+    environment:
+      KIPITID_APP_URL: https://${ID_DOMAIN}
+      KIPITID_SETUP_TOKEN: ${SETUP_TOKEN}
+      KIPITID_SECRET_KEY: ${SECRET_KEY}
+      # Traefik, on a Docker network, sets X-Forwarded-For.
+      KIPITID_REAL_IP_HEADER: X-Forwarded-For
+      KIPITID_TRUSTED_PROXIES: 172.16.0.0/12,192.168.0.0/16,10.0.0.0/8
+      KIPITID_CLIENTS: >-
+        [{"id": "kipitrek", "secrets": ["${TREK_CLIENT_SECRET}"],
+        "redirectURIs": ["https://${TREK_DOMAIN}/api/auth/oidc/callback"],
+        "postLogoutRedirectURIs": ["https://${TREK_DOMAIN}/"],
+        "poke": "http://trek:8080/api/kipitid/poke"},
+        {"id": "kipitfit", "secrets": ["${FIT_CLIENT_SECRET}"],
+        "redirectURIs": ["https://${FIT_DOMAIN}/api/auth/oidc/callback"],
+        "postLogoutRedirectURIs": ["https://${FIT_DOMAIN}/"],
+        "poke": "http://fit:8080/api/kipitid/poke"}]
+    volumes:
+      - id-data:/data
+    x-kipitiny:
+      domain: ${ID_DOMAIN}
+      icon: kipitid
+      health_path: /api/health
+      secrets: [KIPITID_SETUP_TOKEN, KIPITID_SECRET_KEY, KIPITID_CLIENTS]
+  trek:
+    # TODO: the first kipitrek release with kipitid's friends (PR kipit-labs/kipitrek#87).
+    image: ghcr.io/kipit-labs/kipitrek:TODO
+    expose: ["8080"]
+    environment:
+      DATABASE_URL: "{{ db.trek-db.URL }}"
+      APP_URL: https://${TREK_DOMAIN}
+      COOKIE_SECURE: "true"
+      REAL_IP_HEADER: X-Forwarded-For
+      TRUSTED_PROXIES: 172.16.0.0/12,192.168.0.0/16,10.0.0.0/8
+      OIDC_ISSUER: https://${ID_DOMAIN}
+      OIDC_CLIENT_ID: kipitrek
+      OIDC_CLIENT_SECRET: ${TREK_CLIENT_SECRET}
+      LOCAL_LOGIN: "false"
+    depends_on:
+      id: {condition: service_healthy}
+    x-kipitiny:
+      domain: ${TREK_DOMAIN}
+      icon: kipitrek
+      health_path: /api/health
+      secrets: [OIDC_CLIENT_SECRET]
+  trek-db:
+    image: postgis/postgis:18-3.7-alpine
+    x-kipitiny:
+      kind: postgres
+  fit:
+    # TODO: the first kipitfit release with kipitid's friends (PR kipit-labs/kipitfit#69).
+    image: ghcr.io/kipit-labs/kipitfit:TODO
+    expose: ["8080"]
+    environment:
+      KIPITFIT_APP_URL: https://${FIT_DOMAIN}
+      KIPITFIT_COOKIE_SECURE: "true"
+      KIPITFIT_REAL_IP_HEADER: X-Forwarded-For
+      KIPITFIT_TRUSTED_PROXIES: 172.16.0.0/12,192.168.0.0/16,10.0.0.0/8
+      KIPITFIT_OIDC_ISSUER: https://${ID_DOMAIN}
+      KIPITFIT_OIDC_CLIENT_ID: kipitfit
+      KIPITFIT_OIDC_CLIENT_SECRET: ${FIT_CLIENT_SECRET}
+      KIPITFIT_LOCAL_LOGIN: "false"
+      KIPITFIT_S3_ENDPOINT: http://fit-s3:3900
+      KIPITFIT_S3_BUCKET: kipitfit
+      KIPITFIT_S3_REGION: garage
+      KIPITFIT_S3_ACCESS_KEY_ID: GK${S3_KEY_ID}
+      KIPITFIT_S3_SECRET_ACCESS_KEY: ${S3_SECRET}
+    volumes:
+      - fit-data:/data
+    depends_on:
+      fit-s3: {condition: service_started}
+      id: {condition: service_healthy}
+    x-kipitiny:
+      domain: ${FIT_DOMAIN}
+      icon: kipitfit
+      health_path: /api/health
+      secrets: [KIPITFIT_OIDC_CLIENT_SECRET, KIPITFIT_S3_ACCESS_KEY_ID, KIPITFIT_S3_SECRET_ACCESS_KEY]
+  fit-s3:
+    image: dxflrs/garage:v2.6.0
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    expose: ["3900"]
+    environment:
+      GARAGE_RPC_SECRET: ${RPC_SECRET}
+      GARAGE_DEFAULT_ACCESS_KEY: GK${S3_KEY_ID}
+      GARAGE_DEFAULT_SECRET_KEY: ${S3_SECRET}
+      GARAGE_DEFAULT_BUCKET: kipitfit
+    configs:
+      - source: garage
+        target: /etc/garage.toml
+    volumes:
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+    x-kipitiny:
+      secrets: [GARAGE_RPC_SECRET, GARAGE_DEFAULT_ACCESS_KEY, GARAGE_DEFAULT_SECRET_KEY]
+volumes:
+  id-data: {}
+  fit-data: {}
+  garage-meta: {}
+  garage-data: {}
+configs:
+  garage:
+    content: |
+      metadata_dir = "/var/lib/garage/meta"
+      data_dir = "/var/lib/garage/data"
+      db_engine = "sqlite"
+      replication_factor = 1
+      rpc_bind_addr = "[::]:3901"
+      rpc_public_addr = "127.0.0.1:3901"
+
+      [s3_api]
+      s3_region = "garage"
+      api_bind_addr = "[::]:3900"
