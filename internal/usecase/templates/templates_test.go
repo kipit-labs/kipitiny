@@ -41,6 +41,10 @@ func TestCatalog(t *testing.T) {
 					t.Errorf("${%s} is not an input", m[1])
 				}
 			}
+			// A TODO marks what must be settled before shipping, such as an image not released yet.
+			if strings.Contains(tpl.Compose, "TODO") {
+				t.Error("the file still has a TODO")
+			}
 			for _, in := range tpl.Inputs {
 				if !used[in.Name] {
 					t.Errorf("input %s is never used", in.Name)

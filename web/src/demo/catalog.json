@@ -498,6 +498,158 @@
       ]
     },
     {
+      "id": "kipit-world",
+      "title": "kipit world",
+      "description": "kipitid, kipitrek and kipitfit together. One account signs in to both apps, and friends are shared between them.",
+      "website": "https://github.com/kipit-labs/kipitid",
+      "docs": "https://github.com/kipit-labs/kipitid#apps-openid-connect",
+      "icon": "kipitid",
+      "notes": "Open kipitid's domain and create the admin account with the setup token you give here, then add a second factor (an authenticator app or a passkey): kipitid's admin pages need one, and the apps make someone admin only after a sign-in that passed it.\n\n- Invite people from kipitid's **Admin › Invites**: one account signs in to kipitrek and kipitfit, whose own passwords are off. No email is sent, so copy the invite links from there; to email them, add `KIPITID_SMTP_HOST`, `KIPITID_SMTP_PORT`, `KIPITID_SMTP_USERNAME`, `KIPITID_SMTP_PASSWORD` and `KIPITID_SMTP_FROM` to the `id` service's environment.\n- To sign in with Google, Authentik, Pocket ID…, add the provider in kipitid's **Admin › Providers**, registered there with the redirect URI `https://<kipitid's domain>/api/auth/external/callback`.\n- The apps reach kipitid at its public domain, over HTTPS: the server must reach its own domains, and an app started before kipitid's certificate is ready restarts until it is.\n- Back up the `id-data` volume of `id` (accounts, friends, signing keys), the `trek-db` database (hikes) from its **Backups** tab, and the `fit-data`, `garage-meta` and `garage-data` volumes (workouts, exercise pictures). Keep the secret key apart from those backups, and safe: without it kipitid can't open its signing keys. After restoring `id-data`, run `docker exec $(docker ps -q -f name=^kipit-world-id-1-) /kipitid epoch new` from the server's terminal so the apps sync again.\n- Exercise pictures come from a pack, imported once from the server's terminal (**Settings › Servers**): `docker exec $(docker ps -q -f name=^kipit-world-fit-1-) /kipitfit pack import repdb-free`, with your project's name in place of `kipit-world` if you changed it.",
+      "category": "sport",
+      "tags": [
+        "identity",
+        "sso",
+        "oidc",
+        "friends",
+        "gpx",
+        "workout",
+        "kipit labs"
+      ],
+      "inputs": [
+        {
+          "name": "ID_DOMAIN",
+          "label": "kipitid's domain",
+          "type": "domain",
+          "help": "Where people sign in. Passkeys are bound to it, so keep it.",
+          "placeholder": "id.example.com",
+          "required": true
+        },
+        {
+          "name": "TREK_DOMAIN",
+          "label": "kipitrek's domain",
+          "type": "domain",
+          "placeholder": "trek.example.com",
+          "required": true
+        },
+        {
+          "name": "FIT_DOMAIN",
+          "label": "kipitfit's domain",
+          "type": "domain",
+          "placeholder": "fit.example.com",
+          "required": true
+        },
+        {
+          "name": "SETUP_TOKEN",
+          "label": "Setup token",
+          "type": "secret",
+          "help": "Asked once, to create kipitid's first admin account.",
+          "required": true
+        },
+        {
+          "name": "SECRET_KEY",
+          "label": "Secret key",
+          "type": "secret",
+          "help": "The age key kipitid seals its signing keys with. Make one with: docker run --rm ghcr.io/kipit-labs/kipitid:0.1.0 secret-key. Keep a copy apart from the backups.",
+          "placeholder": "AGE-SECRET-KEY-1…",
+          "required": true
+        },
+        {
+          "name": "TREK_CLIENT_SECRET",
+          "label": "",
+          "type": "secret",
+          "generate": 32
+        },
+        {
+          "name": "FIT_CLIENT_SECRET",
+          "label": "",
+          "type": "secret",
+          "generate": 32
+        },
+        {
+          "name": "RPC_SECRET",
+          "label": "",
+          "type": "secret",
+          "generate": 32,
+          "hex": true
+        },
+        {
+          "name": "S3_KEY_ID",
+          "label": "",
+          "type": "secret",
+          "generate": 16,
+          "hex": true
+        },
+        {
+          "name": "S3_SECRET",
+          "label": "",
+          "type": "secret",
+          "generate": 32,
+          "hex": true
+        }
+      ],
+      "project": "kipit-world",
+      "compose": "",
+      "services": [
+        {
+          "name": "fit",
+          "kind": "app",
+          "image": "ghcr.io/kipit-labs/kipitfit",
+          "icon": "kipitfit",
+          "port": 8080,
+          "volumes": [
+            {
+              "name": "fit-data",
+              "path": "/data"
+            }
+          ],
+          "domainInput": "FIT_DOMAIN"
+        },
+        {
+          "name": "fit-s3",
+          "kind": "app",
+          "image": "dxflrs/garage",
+          "port": 3900,
+          "volumes": [
+            {
+              "name": "garage-meta",
+              "path": "/var/lib/garage/meta"
+            },
+            {
+              "name": "garage-data",
+              "path": "/var/lib/garage/data"
+            }
+          ]
+        },
+        {
+          "name": "id",
+          "kind": "app",
+          "image": "ghcr.io/kipit-labs/kipitid",
+          "icon": "kipitid",
+          "port": 8080,
+          "volumes": [
+            {
+              "name": "id-data",
+              "path": "/data"
+            }
+          ],
+          "domainInput": "ID_DOMAIN"
+        },
+        {
+          "name": "trek",
+          "kind": "app",
+          "image": "ghcr.io/kipit-labs/kipitrek",
+          "icon": "kipitrek",
+          "port": 8080,
+          "domainInput": "TREK_DOMAIN"
+        },
+        {
+          "name": "trek-db",
+          "kind": "postgres",
+          "image": "postgis/postgis"
+        }
+      ]
+    },
+    {
       "id": "kipitfit",
       "title": "kipitfit",
       "description": "Workout tracker. Plan routines, log every set at the gym with a rest timer, see your records and progress.",
@@ -656,6 +808,15 @@
         "kipitfit"
       ],
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 26 26\"><rect x=\"1\" y=\"1\" width=\"24\" height=\"24\" rx=\"5\" fill=\"#2a1a2e\"/><g fill=\"#3dd6b0\"><rect x=\"4.2\" y=\"15.9\" width=\"1.4\" height=\"3.2\" rx=\"0.5\"/><rect x=\"5.6\" y=\"14\" width=\"2.2\" height=\"7\" rx=\"0.7\"/><rect x=\"7.8\" y=\"16.85\" width=\"4.4\" height=\"1.3\"/><rect x=\"12.2\" y=\"14\" width=\"2.2\" height=\"7\" rx=\"0.7\"/><rect x=\"14.4\" y=\"15.9\" width=\"1.4\" height=\"3.2\" rx=\"0.5\"/></g></svg>"
+    },
+    {
+      "name": "kipitid",
+      "label": "kipitid",
+      "color": "#FF4FA3",
+      "images": [
+        "kipitid"
+      ],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 26 26\"><rect x=\"1\" y=\"1\" width=\"24\" height=\"24\" rx=\"5\" fill=\"#2e1526\"/><g fill=\"#ff4fa3\" opacity=\".4\"><circle cx=\"12.35\" cy=\"12.8\" r=\"1.61\"/><path d=\"M9.69 18.12a2.66 2.66 0 0 1 5.32 0Z\"/></g><g fill=\"#ff4fa3\"><circle cx=\"8.15\" cy=\"14.62\" r=\"1.89\"/><path d=\"M5 20.5a3.15 3.15 0 0 1 6.3 0Z\"/></g></svg>"
     },
     {
       "name": "kipitrek",
