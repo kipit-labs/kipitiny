@@ -21,7 +21,6 @@ import (
 
 	"github.com/kipit-labs/kipitiny/internal/config"
 	"github.com/kipit-labs/kipitiny/internal/domain"
-	"github.com/kipit-labs/kipitiny/internal/infrastructure/age"
 	"github.com/kipit-labs/kipitiny/internal/infrastructure/docker"
 	"github.com/kipit-labs/kipitiny/internal/usecase/templates"
 )
@@ -172,14 +171,6 @@ func smokeValues(t *testing.T, tpl templates.Template) map[string]string {
 		default:
 			values[in.Name] = "smoke-test"
 		}
-	}
-	// kipitid refuses to start without a valid age key.
-	if tpl.ID == "kipit-world" {
-		key, _, err := age.Encryption{}.NewKey()
-		if err != nil {
-			t.Fatal(err)
-		}
-		values["SECRET_KEY"] = key
 	}
 	// The Beszel agent refuses to start without a valid public key.
 	if tpl.ID == "beszel-agent" {

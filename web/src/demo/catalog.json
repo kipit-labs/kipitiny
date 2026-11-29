@@ -504,7 +504,7 @@
       "website": "https://github.com/kipit-labs/kipitid",
       "docs": "https://github.com/kipit-labs/kipitid#apps-openid-connect",
       "icon": "kipitid",
-      "notes": "Open kipitid's domain and create the admin account with the setup token you give here, then add a second factor (an authenticator app or a passkey): kipitid's admin pages need one, and the apps make someone admin only after a sign-in that passed it.\n\n- Invite people from kipitid's **Admin › Invites**: one account signs in to kipitrek and kipitfit, whose own passwords are off. No email is sent, so copy the invite links from there; to email them, add `KIPITID_SMTP_HOST`, `KIPITID_SMTP_PORT`, `KIPITID_SMTP_USERNAME`, `KIPITID_SMTP_PASSWORD` and `KIPITID_SMTP_FROM` to the `id` service's environment.\n- To sign in with Google, Authentik, Pocket ID…, add the provider in kipitid's **Admin › Providers**, registered there with the redirect URI `https://<kipitid's domain>/api/auth/external/callback`.\n- The apps reach kipitid at its public domain, over HTTPS: the server must reach its own domains. An app deployed before kipitid answers there (its certificate still coming) fails its deploy and rolls back: deploy it again once kipitid's domain opens.\n- Back up the `id-data` volume of `id` (accounts, friends, signing keys), the `trek-db` database (hikes) from its **Backups** tab, and the `fit-data`, `garage-meta` and `garage-data` volumes (workouts, exercise pictures). Keep the secret key apart from those backups, and safe: without it kipitid can't open its signing keys. After restoring `id-data`, run `docker exec $(docker ps -q -f name=^kipit-world-id-1-) /kipitid epoch new` from the server's terminal so the apps sync again.\n- Exercise pictures come from a pack, imported once from the server's terminal (**Settings › Servers**): `docker exec $(docker ps -q -f name=^kipit-world-fit-1-) /kipitfit pack import repdb-free`, with your project's name in place of `kipit-world` if you changed it.",
+      "notes": "Open kipitid's domain and create the admin account with the setup token you give here, then add a second factor (an authenticator app or a passkey): kipitid's admin pages need one, and the apps make someone admin only after a sign-in that passed it.\n\n- Invite people from kipitid's **Admin › Invites**: one account signs in to kipitrek and kipitfit, whose own passwords are off. No email is sent, so copy the invite links from there; to email them, add `KIPITID_SMTP_HOST`, `KIPITID_SMTP_PORT`, `KIPITID_SMTP_USERNAME`, `KIPITID_SMTP_PASSWORD` and `KIPITID_SMTP_FROM` to the `id` service's environment.\n- To sign in with Google, Authentik, Pocket ID…, add the provider in kipitid's **Admin › Providers**, registered there with the redirect URI `https://<kipitid's domain>/api/auth/external/callback`.\n- The apps reach kipitid at its public domain, over HTTPS: the server must reach its own domains. The apps wait for kipitid at start, up to a minute (kipitrek) or two (kipitfit); if its certificate takes longer than that, their first deploy fails and rolls back: deploy them again once kipitid's domain opens.\n- Back up the `id-data` volume of `id` (accounts, friends, signing keys), the `trek-db` database (hikes) from its **Backups** tab, and the `fit-data`, `garage-meta` and `garage-data` volumes (workouts, exercise pictures). Keep kipitid's secret key apart from those backups, and safe: it is the service's `KIPITID_SECRET_KEY`, and without it kipitid can't open its signing keys. After restoring `id-data`, run `docker exec $(docker ps -q -f name=^kipit-world-id-1-) /kipitid epoch new` from the server's terminal so the apps sync again.\n- Exercise pictures come from a pack, imported once from the server's terminal (**Settings › Servers**): `docker exec $(docker ps -q -f name=^kipit-world-fit-1-) /kipitfit pack import repdb-free`, with your project's name in place of `kipit-world` if you changed it.",
       "category": "sport",
       "tags": [
         "identity",
@@ -547,11 +547,10 @@
         },
         {
           "name": "SECRET_KEY",
-          "label": "Secret key",
+          "label": "",
           "type": "secret",
-          "help": "The age key kipitid seals its signing keys with. Make one with: docker run --rm ghcr.io/kipit-labs/kipitid:0.1.0 secret-key. Keep a copy apart from the backups.",
-          "placeholder": "AGE-SECRET-KEY-1…",
-          "required": true
+          "generate": 32,
+          "hex": true
         },
         {
           "name": "TREK_CLIENT_SECRET",

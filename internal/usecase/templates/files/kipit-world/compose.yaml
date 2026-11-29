@@ -16,8 +16,8 @@ x-template:
 
     - Invite people from kipitid's **Admin › Invites**: one account signs in to kipitrek and kipitfit, whose own passwords are off. No email is sent, so copy the invite links from there; to email them, add `KIPITID_SMTP_HOST`, `KIPITID_SMTP_PORT`, `KIPITID_SMTP_USERNAME`, `KIPITID_SMTP_PASSWORD` and `KIPITID_SMTP_FROM` to the `id` service's environment.
     - To sign in with Google, Authentik, Pocket ID…, add the provider in kipitid's **Admin › Providers**, registered there with the redirect URI `https://<kipitid's domain>/api/auth/external/callback`.
-    - The apps reach kipitid at its public domain, over HTTPS: the server must reach its own domains. An app deployed before kipitid answers there (its certificate still coming) fails its deploy and rolls back: deploy it again once kipitid's domain opens.
-    - Back up the `id-data` volume of `id` (accounts, friends, signing keys), the `trek-db` database (hikes) from its **Backups** tab, and the `fit-data`, `garage-meta` and `garage-data` volumes (workouts, exercise pictures). Keep the secret key apart from those backups, and safe: without it kipitid can't open its signing keys. After restoring `id-data`, run `docker exec $(docker ps -q -f name=^kipit-world-id-1-) /kipitid epoch new` from the server's terminal so the apps sync again.
+    - The apps reach kipitid at its public domain, over HTTPS: the server must reach its own domains. The apps wait for kipitid at start, up to a minute (kipitrek) or two (kipitfit); if its certificate takes longer than that, their first deploy fails and rolls back: deploy them again once kipitid's domain opens.
+    - Back up the `id-data` volume of `id` (accounts, friends, signing keys), the `trek-db` database (hikes) from its **Backups** tab, and the `fit-data`, `garage-meta` and `garage-data` volumes (workouts, exercise pictures). Keep kipitid's secret key apart from those backups, and safe: it is the service's `KIPITID_SECRET_KEY`, and without it kipitid can't open its signing keys. After restoring `id-data`, run `docker exec $(docker ps -q -f name=^kipit-world-id-1-) /kipitid epoch new` from the server's terminal so the apps sync again.
     - Exercise pictures come from a pack, imported once from the server's terminal (**Settings › Servers**): `docker exec $(docker ps -q -f name=^kipit-world-fit-1-) /kipitfit pack import repdb-free`, with your project's name in place of `kipit-world` if you changed it.
   logo:
     label: kipitid
@@ -45,13 +45,10 @@ x-template:
       type: secret
       required: true
       help: Asked once, to create kipitid's first admin account.
-    # kipitid takes an age key, which the template can't generate.
+    # kipitid's key sealing its signing keys, as 64 hex characters.
     - name: SECRET_KEY
-      label: Secret key
-      type: secret
-      required: true
-      placeholder: AGE-SECRET-KEY-1…
-      help: "The age key kipitid seals its signing keys with. Make one with: docker run --rm ghcr.io/kipit-labs/kipitid:0.1.0 secret-key. Keep a copy apart from the backups."
+      generate: 32
+      hex: true
     # At least 32 characters each: 32 bytes are 43 in base64url.
     - name: TREK_CLIENT_SECRET
       generate: 32
@@ -70,7 +67,7 @@ x-template:
 name: kipit-world
 services:
   id:
-    image: ghcr.io/kipit-labs/kipitid:0.1.0
+    image: ghcr.io/kipit-labs/kipitid:0.2.0
     expose: ["8080"]
     environment:
       KIPITID_APP_URL: https://${ID_DOMAIN}
@@ -96,8 +93,7 @@ services:
       health_path: /api/health
       secrets: [KIPITID_SETUP_TOKEN, KIPITID_SECRET_KEY, KIPITID_CLIENTS]
   trek:
-    # TODO: the first kipitrek release with kipitid's friends (PR kipit-labs/kipitrek#87).
-    image: ghcr.io/kipit-labs/kipitrek:TODO
+    image: ghcr.io/kipit-labs/kipitrek:1.6.0
     expose: ["8080"]
     environment:
       DATABASE_URL: "{{ db.trek-db.URL }}"
@@ -121,8 +117,7 @@ services:
     x-kipitiny:
       kind: postgres
   fit:
-    # TODO: the first kipitfit release with kipitid's friends (PR kipit-labs/kipitfit#69).
-    image: ghcr.io/kipit-labs/kipitfit:TODO
+    image: ghcr.io/kipit-labs/kipitfit:0.6.0
     expose: ["8080"]
     environment:
       KIPITFIT_APP_URL: https://${FIT_DOMAIN}
