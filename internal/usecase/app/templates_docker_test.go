@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/kipit-labs/kipitiny/internal/config"
 	"github.com/kipit-labs/kipitiny/internal/domain"
+	"github.com/kipit-labs/kipitiny/internal/infrastructure/age"
 	"github.com/kipit-labs/kipitiny/internal/infrastructure/docker"
 	"github.com/kipit-labs/kipitiny/internal/usecase/templates"
 )
@@ -62,11 +64,6 @@ func TestTemplatesDocker(t *testing.T) {
 
 	for _, tpl := range templates.List() {
 		t.Run(tpl.ID, func(t *testing.T) {
-			if tpl.ID == "kipit-world" {
-				// shortcut: its apps don't start until they reach kipitid at its public domain over trusted HTTPS, which
-				// this daemon has no route or certificate for; smoke it once the test serves the domains with a CA the apps trust.
-				t.Skip("the apps need kipitid's domain over HTTPS")
-			}
 			res, err := c.InstallTemplate(ctx, tpl.ID, projects.TemplateInstall{
 				NewProject: &projects.NewProject{Name: "smoke-" + tpl.ID},
 				Values:     smokeValues(t, tpl),
@@ -84,12 +81,15 @@ func TestTemplatesDocker(t *testing.T) {
 				t.Fatal(err)
 			}
 			for _, s := range svcs {
-				waitDeployed(t, c, s)
+				waitDeployed(t, c, s, !slices.Contains(waitsForIssuer[tpl.ID], s.Name))
 			}
 			// Deploys wait for a healthcheck or a few stable seconds: give a
 			// late crash (bad config read after start) a chance to show.
 			time.Sleep(15 * time.Second)
 			for _, s := range svcs {
+				if slices.Contains(waitsForIssuer[tpl.ID], s.Name) {
+					continue
+				}
 				cts, err := dk.ListContainers(ctx, map[string]string{domain.LabelService: s.ID})
 				if err != nil {
 					t.Fatal(err)
@@ -115,9 +115,16 @@ func TestTemplatesDocker(t *testing.T) {
 	}
 }
 
+// waitsForIssuer names, per template, the apps that can't come up here: they
+// exit when they can't reach their OpenID Connect issuer at its public domain
+// over HTTPS, which this daemon has no route or certificate for. Their deploy
+// must finish, whatever its outcome (logged), and the template's other
+// services come up as usual.
+var waitsForIssuer = map[string][]string{"kipit-world": {"trek", "fit"}}
+
 // waitDeployed waits for the service's deployment to finish, and fails with
-// its log unless it succeeded.
-func waitDeployed(t *testing.T, c *App, s domain.Service) {
+// its log unless it succeeded or mustSucceed is false.
+func waitDeployed(t *testing.T, c *App, s domain.Service, mustSucceed bool) {
 	t.Helper()
 	ctx := context.Background()
 	for deadline := time.Now().Add(15 * time.Minute); ; time.Sleep(2 * time.Second) {
@@ -132,7 +139,9 @@ func waitDeployed(t *testing.T, c *App, s domain.Service) {
 					rc.Close()
 					t.Logf("%s deploy log:\n%s", s.Name, log)
 				}
-				t.Fatalf("%s: deploy %s", s.Name, deps[0].Status)
+				if mustSucceed {
+					t.Fatalf("%s: deploy %s", s.Name, deps[0].Status)
+				}
 			}
 			return
 		}
@@ -152,7 +161,8 @@ func smokeValues(t *testing.T, tpl templates.Template) map[string]string {
 		}
 		switch in.Type {
 		case "domain":
-			values[in.Name] = tpl.ID + ".localhost" // no certificate asked
+			// ID_DOMAIN is id.<template>.localhost: one host per domain input. No certificate asked.
+			values[in.Name] = strings.ToLower(strings.ReplaceAll(strings.TrimSuffix(in.Name, "DOMAIN"), "_", ".")) + tpl.ID + ".localhost"
 		case "url":
 			values[in.Name] = "https://" + tpl.ID + ".localhost"
 		case "select":
@@ -162,6 +172,14 @@ func smokeValues(t *testing.T, tpl templates.Template) map[string]string {
 		default:
 			values[in.Name] = "smoke-test"
 		}
+	}
+	// kipitid refuses to start without a valid age key.
+	if tpl.ID == "kipit-world" {
+		key, _, err := age.Encryption{}.NewKey()
+		if err != nil {
+			t.Fatal(err)
+		}
+		values["SECRET_KEY"] = key
 	}
 	// The Beszel agent refuses to start without a valid public key.
 	if tpl.ID == "beszel-agent" {
