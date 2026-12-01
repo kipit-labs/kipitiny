@@ -40,11 +40,11 @@ const presets: Preset[] = [
     guide: (callback) => [
       {
         title: "Create an OAuth client",
-        text: "In Google Cloud › APIs & Services › Credentials: Create credentials › OAuth client ID, type Web application.",
-        link: { href: "https://console.cloud.google.com/apis/credentials", label: "Open credentials" },
+        text: "In Google Cloud › Google Auth Platform › Clients: Create client, type Web application. Set up branding first if asked.",
+        link: { href: "https://console.cloud.google.com/auth/clients", label: "Open clients" },
       },
       { title: "Add the redirect URI", text: "Under Authorized redirect URIs.", copy: callback },
-      { title: "Copy the client ID and secret", text: "Google shows them once the client is created." },
+      { title: "Copy the client ID and secret", text: "Google shows the secret only once, when the client is created: copy or download it then." },
     ],
   },
   {
@@ -57,7 +57,7 @@ const presets: Preset[] = [
     guide: (callback) => [
       {
         title: "Register an application",
-        text: "In Entra ID › App registrations › New registration, with a Web redirect URI:",
+        text: "In Entra ID › App registrations › New registration, single tenant. Then Authentication › Add Redirect URI › Web, with:",
         link: { href: "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade", label: "Open app registrations" },
         copy: callback,
       },
@@ -70,7 +70,7 @@ const presets: Preset[] = [
           </>
         ),
       },
-      { title: "Create a client secret", text: "Certificates & secrets › New client secret. Copy its value, not its ID." },
+      { title: "Create a client secret", text: "Certificates & secrets › Client secrets › New client secret. Copy its Value, not the Secret ID: it is shown only once." },
     ],
   },
   {
@@ -82,12 +82,12 @@ const presets: Preset[] = [
     matches: (i) => i.includes("/application/o/"),
     guide: (callback) => [
       {
-        title: "Create a provider and an application",
-        text: "Applications › Create with provider, type OAuth2/OpenID Provider, client type Confidential, with this redirect URI:",
+        title: "Create an application and its provider",
+        text: "Applications › Applications › New Application, provider type OAuth2/OpenID Connect, client type Confidential, with this redirect URI (Strict, Authorization):",
         copy: callback,
       },
       { title: "Copy the issuer", text: "The provider's OpenID Configuration Issuer, ending with the application's slug and a slash." },
-      { title: "Copy the client ID and secret", text: "From the provider's page." },
+      { title: "Copy the client ID and secret", text: "Shown in the wizard's provider step; later in the provider's Edit form." },
     ],
   },
   {
