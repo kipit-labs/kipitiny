@@ -7,7 +7,7 @@ import { ChoiceTile } from "@kipit-labs/kipitidy/choice-tile";
 import { CopyField } from "@kipit-labs/kipitidy/copy-button";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
-import { HowTo, type HowToStep } from "@/components/how-to";
+import { HowTo, type HowToStep } from "@kipit-labs/kipitidy/how-to";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Card } from "@kipit-labs/kipitidy/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@kipit-labs/kipitidy/dialog";

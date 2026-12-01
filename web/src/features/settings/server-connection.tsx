@@ -7,7 +7,7 @@ import { Mono } from "@/components/common";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
-import { HowTo } from "@/components/how-to";
+import { HowTo } from "@kipit-labs/kipitidy/how-to";
 import { StepsProgress, type PlannedStep } from "@/features/settings/test-dialog";
 import { SaveBar } from "@/components/save-bar";
 import { Button } from "@kipit-labs/kipitidy/button";
