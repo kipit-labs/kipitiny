@@ -7,6 +7,7 @@ import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Logo } from "@/features/layout/logo";
 import { SaveBar } from "@/components/save-bar";
 import { Button } from "@kipit-labs/kipitidy/button";
+import { ColorField } from "@kipit-labs/kipitidy/color-field";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { BrandingPreview, fonts, radii, useBranding } from "@/lib/branding";
@@ -16,7 +17,6 @@ import { SettingsPage } from "./page";
 
 const maxLogo = 128 << 10;
 const hexRe = /^#[0-9a-f]{6}$/i;
-const swatches = ["#4f46e5", "#2563eb", "#0891b2", "#059669", "#d97706", "#e11d48", "#7c3aed"];
 
 /** Complete looks to start from: picking one fills the theme, then any field can be tweaked. */
 const presets: { label: string; theme: Theme }[] = [
@@ -261,74 +261,6 @@ function PresetTile({ label, theme, selected, onClick }: { label: string; theme:
         {selected && <Check className="size-4 text-primary" />}
       </span>
     </button>
-  );
-}
-
-function ColorField({
-  label,
-  description,
-  emptyLabel,
-  value,
-  onChange,
-}: {
-  label: string;
-  description: string;
-  emptyLabel: string;
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  const ok = value === "" || hexRe.test(value);
-  return (
-    <div className="space-y-3">
-      <div>
-        <p className="text-sm font-medium">{label}</p>
-        <p className="text-xs text-muted-foreground">{description}</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          title={emptyLabel}
-          aria-label={emptyLabel}
-          onClick={() => onChange("")}
-          className={cn(
-            "size-7 rounded-full border bg-[linear-gradient(135deg,#fafafa_50%,#18181b_50%)] ring-offset-2 ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            value === "" && "ring-2 ring-foreground",
-          )}
-        />
-        {swatches.map((c) => (
-          <button
-            key={c}
-            type="button"
-            title={c}
-            aria-label={c}
-            onClick={() => onChange(c)}
-            className={cn(
-              "size-7 rounded-full ring-offset-2 ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              value === c && "ring-2 ring-foreground",
-            )}
-            style={{ background: c }}
-          />
-        ))}
-        <label className="relative size-7 cursor-pointer overflow-hidden rounded-full border" title="Pick a colour">
-          <input
-            type="color"
-            className="absolute inset-0 size-full cursor-pointer opacity-0"
-            value={hexRe.test(value) ? value : "#4f46e5"}
-            onChange={(e) => onChange(e.target.value)}
-          />
-          <span className="block size-full bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)]" />
-        </label>
-      </div>
-      <FloatingInput
-        label="Hex"
-        size="sm"
-        placeholder={emptyLabel}
-        value={value}
-        onChange={(e) => onChange(e.target.value.trim().toLowerCase())}
-        aria-invalid={!ok}
-        description={ok ? (value ? undefined : emptyLabel) : <span className="text-destructive">Like #4f46e5.</span>}
-      />
-    </div>
   );
 }
 

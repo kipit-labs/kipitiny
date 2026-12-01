@@ -6,7 +6,7 @@ import { ErrorText, Mono, Tag, withCode } from "@/components/common";
 import { ChoiceTile } from "@kipit-labs/kipitidy/choice-tile";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
-import { HowTo } from "@/components/how-to";
+import { HowTo } from "@kipit-labs/kipitidy/how-to";
 import { StepsProgress, TestDialog, type PlannedStep } from "@/features/settings/test-dialog";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Card } from "@kipit-labs/kipitidy/card";

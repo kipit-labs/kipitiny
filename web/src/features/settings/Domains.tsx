@@ -6,7 +6,7 @@ import { CloudflareIcon } from "@/components/brand-icons";
 import { ErrorText, Mono, Tag } from "@/components/common";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
-import { HowTo, type HowToStep } from "@/components/how-to";
+import { HowTo, type HowToStep } from "@kipit-labs/kipitidy/how-to";
 import { TestDialog } from "@/features/settings/test-dialog";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Button } from "@kipit-labs/kipitidy/button";

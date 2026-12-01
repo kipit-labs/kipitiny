@@ -8,7 +8,7 @@ import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { ChoiceTile } from "@kipit-labs/kipitidy/choice-tile";
 import { CopyField } from "@kipit-labs/kipitidy/copy-button";
 import { TestDialog, type PlannedStep } from "@/features/settings/test-dialog";
-import { HowTo } from "@/components/how-to";
+import { HowTo } from "@kipit-labs/kipitidy/how-to";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Card } from "@kipit-labs/kipitidy/card";

@@ -5,7 +5,7 @@ import { DockerIcon, GitHubIcon, GitLabIcon } from "@/components/brand-icons";
 import { ErrorText, Mono } from "@/components/common";
 import { ChoiceTile } from "@kipit-labs/kipitidy/choice-tile";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
-import { HowTo, type HowToStep } from "@/components/how-to";
+import { HowTo, type HowToStep } from "@kipit-labs/kipitidy/how-to";
 import { TestDialog } from "@/features/settings/test-dialog";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Button } from "@kipit-labs/kipitidy/button";
