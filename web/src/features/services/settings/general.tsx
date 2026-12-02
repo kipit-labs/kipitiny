@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Section } from "@kipit-labs/kipitidy/section";
-import { SaveBar } from "@/components/save-bar";
 import { ServiceIcon, useServiceLogos, type Logos } from "@/components/service-icon";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
@@ -10,6 +9,7 @@ import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { cn } from "@/lib/utils";
 import { api, isDatabase, type Service as ServiceT } from "../../../api";
 import { Applies } from "./parts";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 /** The settings form's fields, as saved. */
 const settingsForm = (s: ServiceT) => ({

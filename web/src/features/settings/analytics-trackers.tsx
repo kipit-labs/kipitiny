@@ -3,7 +3,7 @@ import { BarChart3, Image, Link2, Pencil, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { AnalyticsPanel } from "@/features/analytics/analytics-tab";
-import { Empty, ErrorText, Mono } from "@/components/common";
+import { Empty, ErrorText } from "@/components/common";
 import { CopyButton } from "@kipit-labs/kipitidy/copy-button";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@kipit-labs/kipitidy/sheet";
 import { api, type Tracker, type TrackerKind } from "@/api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 const utmKeys = ["utm_source", "utm_medium", "utm_campaign"] as const;
 

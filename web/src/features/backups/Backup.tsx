@@ -3,7 +3,7 @@ import { ArchiveRestore, Clock, DatabaseBackup, Download, HardDrive, ShieldCheck
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
-import { ErrorText, Mono, StateBadge, Tag } from "@/components/common";
+import { ErrorText, StateBadge, Tag } from "@/components/common";
 import { CopyButton } from "@kipit-labs/kipitidy/copy-button";
 import { DangerZone } from "@kipit-labs/kipitidy/danger-zone";
 import { Loading } from "@kipit-labs/kipitidy/loading";
@@ -21,6 +21,7 @@ import { BackupSteps, RestoreSteps, VerifySteps, useLastStep } from "@/component
 import { formatBytes, formatDateTime, formatDuration, timeAgo } from "@/lib/format";
 import { api, type Backup as BackupT, type DatabaseKind, type Restore, type Service } from "../../api";
 import { BackupIcon, StorageName, backupTitle } from "./BackupList";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** One backup: what it holds, where it is, whether it restores, and its restores. */
 export function Backup() {

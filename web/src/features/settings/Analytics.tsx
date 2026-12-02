@@ -2,13 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChartNoAxesColumn, Power, Trash2 } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ErrorText, Mono } from "@/components/common";
+import { ErrorText } from "@/components/common";
 import { CopyField } from "@kipit-labs/kipitidy/copy-button";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { DomainField } from "@/features/services/domain-field";
-import { SaveBar } from "@/components/save-bar";
 import { StepsProgress, type PlannedStep } from "@/features/settings/test-dialog";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@kipit-labs/kipitidy/dialog";
@@ -16,6 +15,8 @@ import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { api, type AnalyticsSettings, type AnalyticsStep } from "@/api";
 import { Trackers } from "./analytics-trackers";
 import { SettingsPage } from "./page";
+import { Mono } from "@kipit-labs/kipitidy/mono";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 /** What turning analytics on does, as the manager reports it. */
 const enablePlan: (PlannedStep & { id: AnalyticsStep })[] = [

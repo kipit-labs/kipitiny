@@ -1,7 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { Empty, ErrorText, Mono } from "@/components/common";
+import { Empty, ErrorText } from "@/components/common";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 import { CopyField } from "@kipit-labs/kipitidy/copy-button";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";

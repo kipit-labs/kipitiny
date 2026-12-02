@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, LockKeyhole, LogIn, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { AuthentikIcon, GoogleIcon, KeycloakIcon, MicrosoftIcon } from "@/components/brand-icons";
-import { ErrorText, Mono, Tag } from "@/components/common";
+import { ErrorText, Tag } from "@/components/common";
 import { ChoiceTile } from "@kipit-labs/kipitidy/choice-tile";
 import { CopyField } from "@kipit-labs/kipitidy/copy-button";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { api, ssoCallbackUrl, type SSOProvider, type SSOProviderInput } from "@/api";
 import { SettingsPage } from "./page";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** A well-known identity provider: where its issuer is and how to register kipitiny there. "other" is any OpenID provider. */
 type Preset = {

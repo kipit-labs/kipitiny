@@ -1,20 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ListFilter, Plus, X } from "lucide-react";
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { Check, Plus, X } from "lucide-react";
+import { useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
-import { HoverCard, Popover } from "radix-ui";
+import { Popover } from "radix-ui";
 import { Section } from "@kipit-labs/kipitidy/section";
-import { Button } from "@kipit-labs/kipitidy/button";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@kipit-labs/kipitidy/dropdown-menu";
-import { autoTagColor, normalizeTag, tagChipClass, tagColors, tagDotClass } from "@/lib/tags";
+import { TagChips as KitTagChips, TagFilter as KitTagFilter, tagChipClass, tagColors, tagDotClass } from "@kipit-labs/kipitidy/tag-chips";
+import { autoTagColor, normalizeTag } from "@/lib/tags";
 import { cn } from "@/lib/utils";
 import { api, type TagInfo } from "../api";
 
@@ -28,47 +27,9 @@ export function useTags() {
   return { list, colorOf };
 }
 
-export function TagChip({ name, color, className, children }: { name: string; color: string; className?: string; children?: ReactNode }) {
-  return (
-    <span className={cn("inline-flex max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset", tagChipClass(color), className)}>
-      <span className="truncate">{name}</span>
-      {children}
-    </span>
-  );
-}
-
-/** A card's tags, read-only. With max, one line: the rest folds into a +N chip that shows them on hover. */
-export function TagChips({ tags, max, className }: { tags?: string[]; max?: number; className?: string }) {
-  const { colorOf } = useTags();
-  if (!tags?.length) return null;
-  const rest = max === undefined ? [] : tags.slice(max);
-  return (
-    <div className={cn("flex gap-1", max === undefined ? "flex-wrap" : "flex-nowrap", className)}>
-      {tags.slice(0, max).map((t) => (
-        <TagChip key={t} name={t} color={colorOf(t)} />
-      ))}
-      {rest.length > 0 && (
-        <HoverCard.Root openDelay={200} closeDelay={100}>
-          <HoverCard.Trigger asChild>
-            <span aria-label={`Also ${rest.join(", ")}`} className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
-              +{rest.length}
-            </span>
-          </HoverCard.Trigger>
-          <HoverCard.Portal>
-            <HoverCard.Content
-              sideOffset={4}
-              className="z-50 flex max-w-xs flex-wrap gap-1 rounded-md border bg-popover p-2 shadow-md"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {rest.map((t) => (
-                <TagChip key={t} name={t} color={colorOf(t)} />
-              ))}
-            </HoverCard.Content>
-          </HoverCard.Portal>
-        </HoverCard.Root>
-      )}
-    </div>
-  );
+/** A card's tags, read-only, in the colors set on this manager. */
+export function TagChips(props: Omit<ComponentProps<typeof KitTagChips>, "colorOf">) {
+  return <KitTagChips colorOf={useTags().colorOf} {...props} />;
 }
 
 /** The tags filter of a list, kept in the URL (?tag=, repeated). */
@@ -89,50 +50,9 @@ export function useTagFilter() {
   return { selected, set, matches };
 }
 
-/**
- * Narrows a list to the items carrying every picked tag: a menu of the tags
- * its items carry, with how many do; its trigger counts the picked ones.
- */
+/** Narrows a list to the items carrying every tag picked, kept in the URL by useTagFilter. */
 export function TagFilter({ items, filter }: { items: (string[] | undefined)[]; filter: ReturnType<typeof useTagFilter> }) {
-  const { colorOf } = useTags();
-  const counts = new Map<string, number>();
-  for (const t of items.flat()) if (t) counts.set(t, (counts.get(t) ?? 0) + 1);
-  // A tag picked from a link stays listed, to be cleared.
-  const names = [...new Set([...counts.keys(), ...filter.selected])].sort();
-  if (names.length === 0) return null;
-  const toggle = (t: string) => filter.set(filter.selected.includes(t) ? filter.selected.filter((s) => s !== t) : [...filter.selected, t]);
-  return (
-    <div className="flex flex-wrap items-center justify-end gap-1.5">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline">
-            <ListFilter data-icon="inline-start" />
-            Tags
-            {filter.selected.length > 0 && <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">{filter.selected.length}</span>}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="max-h-80 w-56">
-          <DropdownMenuLabel>Show what carries every tag</DropdownMenuLabel>
-          {names.map((t) => (
-            <DropdownMenuCheckboxItem key={t} checked={filter.selected.includes(t)} onSelect={(e) => e.preventDefault()} onCheckedChange={() => toggle(t)}>
-              <span className={cn("size-2 shrink-0 rounded-full", tagDotClass(colorOf(t)))} />
-              <span className="flex-1 truncate">{t}</span>
-              <span className="text-xs text-muted-foreground tabular-nums">{counts.get(t) ?? 0}</span>
-            </DropdownMenuCheckboxItem>
-          ))}
-          {filter.selected.length > 0 && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => filter.set([])}>
-                <X />
-                Clear
-              </DropdownMenuItem>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
-  );
+  return <KitTagFilter items={items} selected={filter.selected} onSelectedChange={filter.set} colorOf={useTags().colorOf} />;
 }
 
 /**

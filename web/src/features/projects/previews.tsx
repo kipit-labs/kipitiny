@@ -3,7 +3,7 @@ import { ExternalLink, GitBranch, GitPullRequestArrow, Trash2 } from "lucide-rea
 import { useId, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { ErrorText, Mono, Tag } from "@/components/common";
+import { ErrorText, Tag } from "@/components/common";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Loading } from "@kipit-labs/kipitidy/loading";
@@ -14,13 +14,14 @@ import { EnvEditor } from "@/features/services/env-editor";
 import { ServiceStates } from "@/features/services/service-states";
 import { memoryOf, useUsage } from "@/features/services/usage";
 import { PreviewSeedCard } from "@/features/projects/preview-seed";
-import { SaveBar } from "@/components/save-bar";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Card } from "@kipit-labs/kipitidy/card";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { envMap, envRows, envSecrets, formatBytes, sameEnv, timeAgo, type EnvRow } from "@/lib/format";
 import { api, type PreviewSettings, type PreviewView, type Project, type SeedMode } from "../../api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 const DAY = 86_400;
 

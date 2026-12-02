@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { autoTagColor, normalizeTag, tagChipClass, tagColors, tagDotClass } from "./tags";
+import { tagChipClass, tagColors, tagDotClass } from "@kipit-labs/kipitidy/tag-chips";
+import { autoTagColor, normalizeTag } from "./tags";
 
 describe("autoTagColor", () => {
   it("derives the server's colors (internal/usecase/projects TestAutoTagColor)", () => {

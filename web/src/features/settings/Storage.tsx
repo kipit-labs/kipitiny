@@ -3,7 +3,7 @@ import { ChevronLeft, FolderSearch, KeyRound, Lock, Pencil, Plus, Trash2 } from 
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { ErrorText, Mono, Tag } from "@/components/common";
+import { ErrorText, Tag } from "@/components/common";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { ChoiceTile } from "@kipit-labs/kipitidy/choice-tile";
 import { CopyField } from "@kipit-labs/kipitidy/copy-button";
@@ -33,6 +33,7 @@ import {
   type StorageProvider,
 } from "@/features/backups/storage";
 import { SettingsPage } from "./page";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** What the dialog shows: the provider picker, a new target, or a target being edited. */
 type Editing = { step: "pick" } | { step: "new"; provider: StorageProvider } | { step: "edit"; target: BackupTarget };

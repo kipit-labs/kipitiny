@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, Package, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { DockerIcon, GitHubIcon, GitLabIcon } from "@/components/brand-icons";
-import { ErrorText, Mono } from "@/components/common";
+import { ErrorText } from "@/components/common";
 import { ChoiceTile } from "@kipit-labs/kipitidy/choice-tile";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { HowTo, type HowToStep } from "@kipit-labs/kipitidy/how-to";
@@ -21,6 +21,7 @@ import {
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { api, type Registry, type RegistryInput } from "@/api";
 import { SettingsPage } from "./page";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** Well-known registries; "other" takes any host. */
 type Provider = {

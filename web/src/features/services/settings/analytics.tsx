@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Mono } from "@/components/common";
 import { CopyField } from "@kipit-labs/kipitidy/copy-button";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Button } from "@kipit-labs/kipitidy/button";
@@ -11,6 +10,7 @@ import { Switch } from "@kipit-labs/kipitidy/switch";
 import { api, type Service as ServiceT } from "../../../api";
 import { formatDateTime } from "@/lib/format";
 import { Applies } from "./parts";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** Whether the analytics server counts the domain's visits. */
 export function AnalyticsCard({ svc }: { svc: ServiceT }) {

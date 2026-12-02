@@ -3,13 +3,11 @@ import { ArrowRight, Plus } from "lucide-react";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { Mono } from "@/components/common";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { HowTo } from "@kipit-labs/kipitidy/how-to";
 import { StepsProgress, type PlannedStep } from "@/features/settings/test-dialog";
-import { SaveBar } from "@/components/save-bar";
 import { Button } from "@kipit-labs/kipitidy/button";
 import {
   Dialog,
@@ -22,6 +20,8 @@ import {
 } from "@kipit-labs/kipitidy/dialog";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { api, type Server, type ServerInput } from "@/api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 function useServerForm(server: Server | null, onSaved: (s: Server) => void) {
   const qc = useQueryClient();

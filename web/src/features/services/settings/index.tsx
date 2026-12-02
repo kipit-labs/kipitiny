@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
 import { RenameCard } from "@/features/services/rename-card";
 import { TagsCard } from "@/components/tags";
-import { DirtyContext } from "@/components/save-bar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kipit-labs/kipitidy/tabs";
 import { useTab } from "@/hooks/use-tab";
 import { api, httpRouted, isDatabase, type Service as ServiceT } from "../../../api";
@@ -14,6 +13,7 @@ import { AnalyticsCard, ErrorsCard } from "./analytics";
 import { DomainCard, NetworksCard, PortsCard } from "./networking";
 import { GitOwned } from "./parts";
 import { VolumesCard } from "./volumes";
+import { DirtyContext } from "@kipit-labs/kipitidy/save-bar";
 
 const sectionIds = ["general", "networking", "access", "storage", "advanced"] as const;
 type SectionId = (typeof sectionIds)[number];

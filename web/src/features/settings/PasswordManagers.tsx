@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, KeyRound, Plus } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { passwordManagerIcon as iconFor } from "@/components/brand-icons";
-import { ErrorText, Mono, Tag, withCode } from "@/components/common";
+import { ErrorText, Tag } from "@/components/common";
 import { ChoiceTile } from "@kipit-labs/kipitidy/choice-tile";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
@@ -23,6 +23,7 @@ import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { api, type SecretConnection, type SecretProvider, type SecretStep } from "@/api";
 import { connectionLabel } from "@/lib/format";
 import { SettingsPage } from "./page";
+import { Mono, withCode } from "@kipit-labs/kipitidy/mono";
 
 /** The provider's example reference, through the connection with scheme (pass+work://Vault/Item/password). */
 const exampleFor = (p: SecretProvider, scheme: string) => scheme + p.example.slice(p.scheme.length);

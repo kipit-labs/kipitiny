@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, RotateCw, Trash2, TriangleAlert } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
-import { ErrorText, Mono } from "@/components/common";
+import { ErrorText } from "@/components/common";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { useProjectGit } from "@/features/projects/git-source";
@@ -12,6 +12,7 @@ import { Input } from "@kipit-labs/kipitidy/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kipit-labs/kipitidy/select";
 import { timeAgo } from "@/lib/format";
 import { api, type AnonymizeRules, type PgTable, type Project, type SeedDatabase } from "../../api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** A rule of the editor: a column's, or a whole table's when column is empty. */
 type Row = { table: string; column: string; rule: string };

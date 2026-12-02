@@ -14,7 +14,6 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { toast } from "sonner";
-import { SaveBarHost } from "@/components/save-bar";
 import { UpdateDialog } from "@/features/layout/update-dialog";
 import { Button } from "@kipit-labs/kipitidy/button";
 import {
@@ -52,6 +51,7 @@ import { takeSSOParam } from "@/lib/sso";
 import { AcceptInvite, Login, Setup } from "../auth/Auth";
 import { settingsGroups, settingsPages, useSettingsAccess } from "../settings";
 import { invitePath } from "../settings/Users";
+import { SaveBarHost } from "@kipit-labs/kipitidy/save-bar";
 
 export function Layout() {
   const auth = useQuery({ queryKey: ["auth"], queryFn: api.authState, staleTime: Infinity });

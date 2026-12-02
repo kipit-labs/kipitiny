@@ -3,7 +3,7 @@ import { Globe, Plus, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CloudflareIcon } from "@/components/brand-icons";
-import { ErrorText, Mono, Tag } from "@/components/common";
+import { ErrorText, Tag } from "@/components/common";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { HowTo, type HowToStep } from "@kipit-labs/kipitidy/how-to";
@@ -24,6 +24,7 @@ import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { timeAgo } from "@/lib/format";
 import { api, type Domain } from "@/api";
 import { SettingsPage } from "./page";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 const cloudflareIcon = <CloudflareIcon className="text-[#F38020]" />;
 

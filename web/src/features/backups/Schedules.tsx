@@ -5,7 +5,8 @@ import { Empty } from "@/components/common";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { Meta, MetaItem } from "@kipit-labs/kipitidy/meta";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
-import { CronField, describeCron } from "@/components/cron-field";
+import { backupPresets, CronField } from "@/components/cron-field";
+import { describeCron } from "@kipit-labs/kipitidy/cron-field";
 import { Button } from "@kipit-labs/kipitidy/button";
 import {
   Dialog,
@@ -67,7 +68,7 @@ export function Schedules({ serviceId, targets, databases = [] }: { serviceId?: 
                   {target ? storageIcon(target) : <HardDrive />}
                 </span>
                 <div className="min-w-0">
-                  <span className="font-medium">{describeCron(s.cron)}</span>
+                  <span className="font-medium">{describeCron(s.cron, backupPresets)}</span>
                   <span className="text-muted-foreground"> → {target?.name ?? s.targetId}</span>
                   {s.database && <span className="ml-2 font-mono text-xs text-muted-foreground">{s.database}</span>}
                   <Meta className="mt-0.5">
