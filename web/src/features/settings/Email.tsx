@@ -3,7 +3,7 @@ import { ChevronLeft, Mail, Pencil, Plus, Send, Trash2, UserPlus } from "lucide-
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ResendIcon } from "@/components/brand-icons";
-import { ErrorText, Mono, Tag } from "@/components/common";
+import { ErrorText, Tag } from "@/components/common";
 import { ChoiceTile } from "@kipit-labs/kipitidy/choice-tile";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
@@ -15,6 +15,7 @@ import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { api, type EmailProvider as Provider, type EmailSecurity, type EmailSettings } from "@/api";
 import { SettingsPage } from "./page";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 const securities: { value: EmailSecurity; label: string; port: number }[] = [
   { value: "starttls", label: "STARTTLS", port: 587 },

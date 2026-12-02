@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { GitHubIcon, GitLabIcon } from "@/components/brand-icons";
-import { ErrorText, Mono, Tag } from "@/components/common";
+import { ErrorText, Tag } from "@/components/common";
 import { ChoiceTile } from "@kipit-labs/kipitidy/choice-tile";
 import { CopyField } from "@kipit-labs/kipitidy/copy-button";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
@@ -17,6 +17,7 @@ import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { Stepper, type Step } from "@kipit-labs/kipitidy/stepper";
 import { api, type GitProvider, type GitProviderInput, type GitProviderKind } from "@/api";
 import { SettingsPage } from "./page";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 type Kind = {
   id: GitProviderKind;

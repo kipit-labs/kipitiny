@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Network as NetworkIcon, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { ErrorText, Mono } from "@/components/common";
+import { ErrorText } from "@/components/common";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { ServiceIcon } from "@/components/service-icon";
@@ -13,6 +13,7 @@ import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { api, type Network } from "@/api";
 import { SettingsPage } from "./page";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** Networks created by hand, which services of several projects join to reach each other. */
 export function Networks() {

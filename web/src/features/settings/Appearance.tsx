@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Logo } from "@/features/layout/logo";
-import { SaveBar } from "@/components/save-bar";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { ColorField } from "@kipit-labs/kipitidy/color-field";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
@@ -14,6 +13,7 @@ import { BrandingPreview, fonts, radii, useBranding } from "@/lib/branding";
 import { cn } from "@/lib/utils";
 import { api, type AuthState, type Branding, type Theme } from "@/api";
 import { SettingsPage } from "./page";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 const maxLogo = 128 << 10;
 const hexRe = /^#[0-9a-f]{6}$/i;

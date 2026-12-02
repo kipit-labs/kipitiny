@@ -2,8 +2,8 @@ import { Cloud, HardDrive } from "lucide-react";
 import type { ReactNode } from "react";
 import type { BackupTarget } from "@/api";
 import { AmazonS3Icon, BackblazeIcon, CloudflareIcon, HetznerIcon } from "@/components/brand-icons";
-import { Mono } from "@/components/common";
 import type { HowToStep } from "@kipit-labs/kipitidy/how-to";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /**
  * A well-known S3 provider: the form asks for its location (account,

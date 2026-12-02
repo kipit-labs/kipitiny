@@ -11,7 +11,6 @@ import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { HowTo, type HowToStep } from "@kipit-labs/kipitidy/how-to";
-import { SaveBar } from "@/components/save-bar";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Card } from "@kipit-labs/kipitidy/card";
 import {
@@ -28,6 +27,7 @@ import { useAccess } from "@/lib/access";
 import { cn } from "@/lib/utils";
 import { api, type ChannelInput, type NotificationChannel, type Notifications as NotificationsState, type ResourceAlerts } from "@/api";
 import { SettingsPage, SettingsReadOnly } from "./page";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 /** Brand marks by channel kind; others get a bell. */
 const kindIcons: Record<string, ReactNode> = {

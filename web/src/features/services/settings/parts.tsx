@@ -1,7 +1,8 @@
 import { Clock, Zap } from "lucide-react";
 import type { ReactNode } from "react";
-import { Mono, Tag } from "@/components/common";
+import { Tag } from "@/components/common";
 import { cn } from "@/lib/utils";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** A card's title with when its changes take effect. */
 export function Applies({ title, when }: { title: ReactNode; when: "now" | "deploy" }) {

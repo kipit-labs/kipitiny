@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
-import { Mono, SecretList, StateBadge } from "@/components/common";
+import { StateBadge } from "@/components/common";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@kipit-labs/kipitidy/collapsible";
@@ -9,6 +9,8 @@ import { UsageGrid, useServiceStats } from "@/features/services/usage";
 import { formatBytes, formatCpu } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { api, databasePorts, databaseUrlKey, type Connection, type Container as ContainerT, type DatabaseKind } from "../../api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
+import { CopyList } from "@kipit-labs/kipitidy/copy-button";
 
 /** One container; opening it shows its own share of the service's usage. */
 export function ContainerRow({ serviceId, container: c }: { serviceId: string; container: ContainerT }) {
@@ -65,7 +67,7 @@ export function ConnectionCard({ serviceId, host, kind }: { serviceId: string; h
       }
     >
       {conn && (
-        <SecretList
+        <CopyList
           rows={[
             ["Host", `${conn.host}:${conn.port}`],
             ...(conn.database ? [["Database", conn.database] as [string, string]] : []),

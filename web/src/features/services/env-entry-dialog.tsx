@@ -1,6 +1,5 @@
 import { ChevronLeft, Database, KeyRound, Variable, Vault } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Mono } from "@/components/common";
 import { ChoiceTile } from "@kipit-labs/kipitidy/choice-tile";
 import { Button } from "@kipit-labs/kipitidy/button";
 import {
@@ -18,6 +17,7 @@ import { SECRET_MASK, type DatabaseRef } from "../../api";
 import { DatabaseForm } from "@/features/services/database-env-form";
 import { ManagerSourceFields, useManagerSource } from "@/features/services/password-manager-source";
 import { TemplateInput } from "@/features/services/template-input";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 export const envKeyRe = /^[A-Za-z_][A-Za-z0-9_]*$/;
 

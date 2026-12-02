@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Clock, Download, Eye, LogOut, MousePointerClick, Users, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { Empty, ErrorText, Mono } from "@/components/common";
+import { Empty, ErrorText } from "@/components/common";
 import { CopyField } from "@kipit-labs/kipitidy/copy-button";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { Funnel } from "./analytics-funnel";
 import { countryLabel, duration, Visits } from "./analytics-visits";
 import { api, type AnalyticsRow, type AnalyticsStats, type Service, type TrackerKind } from "../../api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 const HOUR = 3600;
 const DAY = 86400;

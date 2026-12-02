@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bug, ChevronLeft, ChevronRight, Clock, Rocket, Users } from "lucide-react";
 import { useState } from "react";
-import { ErrorText, Mono, Tag } from "@/components/common";
+import { ErrorText, Tag } from "@/components/common";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Meta, MetaItem } from "@kipit-labs/kipitidy/meta";
 import { Button } from "@kipit-labs/kipitidy/button";
@@ -10,6 +10,7 @@ import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { countryLabel } from "../analytics/analytics-visits";
 import { api, type ErrorEvent, type ErrorException, type Issue, type IssueStatus, type Service } from "../../api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 const DAY = 86400;
 const ago = (t: number) => timeAgo(new Date(t * 1000).toISOString());

@@ -2,13 +2,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ServiceIcon } from "@/components/service-icon";
-import { Mono } from "@/components/common";
 import { CopyButton } from "@kipit-labs/kipitidy/copy-button";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { EnvEditor } from "@/features/services/env-editor";
-import { SaveBar } from "@/components/save-bar";
 import { dbFields, dbRef, envMap, envRows, envSecrets, sameEnv, type EnvRow } from "@/lib/format";
 import { api, type DatabaseRef, type Project as ProjectT } from "../../api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 export function SharedVariables({ project, canEdit }: { project: ProjectT; canEdit: boolean }) {
   const qc = useQueryClient();

@@ -3,18 +3,19 @@ import { Plus, Trash2 } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { Empty, ErrorText, Mono } from "@/components/common";
+import { Empty, ErrorText } from "@/components/common";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { DomainField } from "@/features/services/domain-field";
-import { SaveBar } from "@/components/save-bar";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { Label } from "@kipit-labs/kipitidy/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kipit-labs/kipitidy/select";
 import { api, type PublishedPort, type Route, type Service as ServiceT } from "../../../api";
 import { Applies } from "./parts";
+import { Mono } from "@kipit-labs/kipitidy/mono";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 /** A domain without an HTTP port only names the server: Traefik doesn't route it. */
 export const dnsOnlyHint = (ports: PublishedPort[]) =>

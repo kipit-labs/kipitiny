@@ -14,9 +14,9 @@ import {
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@kipit-labs/kipitidy/dialog";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
-import { Mono } from "@/components/common";
 import { dbRef } from "@/lib/format";
 import { api, databaseUrlKey, isDatabase, type ServerTopology, type TopoProject, type TopoService } from "@/api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /*
  * What the canvas can change by drawing and deleting lines:

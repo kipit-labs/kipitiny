@@ -3,13 +3,14 @@ import { ExternalLink, Globe, Network, Play, RotateCw, Rocket, Square, X } from 
 import { toast } from "sonner";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { Mono, StateBadge, stateColors } from "@/components/common";
+import { StateBadge, stateColors } from "@/components/common";
 import { ServiceIcon } from "@/components/service-icon";
 import { issueText, projectProblems, Replicas, serviceIssue, serviceState } from "@/features/map/topology";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { cn } from "@/lib/utils";
 import { api, type ServerTopology, type TopoProject, type TopoService } from "@/api";
 import type { MapNode } from "./build";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** Details of the selected node, over the canvas's right edge. */
 export function NodePanel({ node, servers, onClose }: { node: MapNode; servers: ServerTopology[]; onClose: () => void }) {

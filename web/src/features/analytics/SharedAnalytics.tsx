@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router";
 import { AnalyticsPanel } from "@/features/analytics/analytics-tab";
-import { Mono } from "@/components/common";
 import { Logo } from "@/features/layout/logo";
 import { useApplyBranding, useBranding } from "@/lib/branding";
 import { api, ApiError } from "../../api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** An app's Analytics tab behind a shared link, without signing in: read-only, no visits. */
 export function SharedAnalytics() {

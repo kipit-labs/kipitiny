@@ -2,18 +2,18 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Code, ExternalLink, Type } from "lucide-react";
 import { lazy, Suspense, useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Mono } from "@/components/common";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { Section } from "@kipit-labs/kipitidy/section";
-import { SaveBar } from "@/components/save-bar";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingTextarea } from "@kipit-labs/kipitidy/floating-textarea";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { Applies } from "@/features/services/settings/parts";
 import { api, type Maintenance, type Project } from "../../api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 // CodeMirror and its HTML, CSS and JS modes load only for custom pages.
-const HtmlEditor = lazy(() => import("../../components/html-editor"));
+const HtmlEditor = lazy(() => import("@kipit-labs/kipitidy/html-editor").then((m) => ({ default: m.HtmlEditor })));
 
 type Form = { enabled: boolean; allow: string; custom: boolean; title: string; message: string; html: string };
 

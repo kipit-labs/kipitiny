@@ -3,7 +3,7 @@ import { GitBranch, Link2Off, RefreshCw, ScanSearch } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { ErrorText, Mono, Tag } from "@/components/common";
+import { ErrorText, Tag } from "@/components/common";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { CopyButton } from "@kipit-labs/kipitidy/copy-button";
 import { Loading } from "@kipit-labs/kipitidy/loading";
@@ -17,6 +17,7 @@ import { formatDateTime, timeAgo } from "@/lib/format";
 import { useDocsUrl } from "@/lib/docs";
 import { gitProviderIcon } from "@/features/settings/GitProviders";
 import { api, type ComposePlan, type GitInput, type GitStatus } from "../../api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** The project's git link, or null; undefined while loading. */
 export function useProjectGit(projectId: string) {

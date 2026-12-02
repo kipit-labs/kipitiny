@@ -1,13 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Mono } from "@/components/common";
 import { Section } from "@kipit-labs/kipitidy/section";
-import { SaveBar } from "@/components/save-bar";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingTextarea } from "@kipit-labs/kipitidy/floating-textarea";
 import { api, type Runtime, type Service as ServiceT } from "../../../api";
 import { Applies } from "./parts";
+import { Mono } from "@kipit-labs/kipitidy/mono";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 /** Splits a command like a shell does with quotes and backslashes, as the manager does for compose files. */
 export function splitCommand(s: string): string[] | null {

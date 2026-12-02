@@ -1,6 +1,5 @@
 import { CircleCheck, CircleSlash, CircleX } from "lucide-react";
 import type { ReactNode } from "react";
-import { CopyButton } from "@kipit-labs/kipitidy/copy-button";
 import { Spinner } from "@kipit-labs/kipitidy/spinner";
 import { friendlyError } from "@/lib/errors";
 import { cn } from "@/lib/utils";
@@ -59,32 +58,6 @@ export function ErrorText({ error }: { error: Error | null | undefined }) {
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
-}
-
-export function Mono({ children }: { children: ReactNode }) {
-  return <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]">{children}</code>;
-}
-
-/** Label/value pairs, each value copyable. */
-export function SecretList({ rows }: { rows: [string, string][] }) {
-  return (
-    <dl className="grid grid-cols-[6rem_1fr] items-center gap-x-3 gap-y-1.5 text-sm">
-      {rows.map(([k, v]) => (
-        <div key={k} className="contents">
-          <dt className="text-muted-foreground">{k}</dt>
-          <dd className="flex items-center gap-1 font-mono text-xs break-all">
-            <span className="flex-1">{v}</span>
-            <CopyButton value={v} />
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-/** Renders `code` spans of plain text (e.g. help from the API) as Mono. */
-export function withCode(text: string) {
-  return text.split("`").map((part, i) => (i % 2 ? <Mono key={i}>{part}</Mono> : part));
 }
 
 /** The icon of an operation's status: a deployment's or a job run's. */

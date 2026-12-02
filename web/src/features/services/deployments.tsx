@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, GitCommitHorizontal, RefreshCw, Rocket, Workflow } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Mono, statusIcon, Tag, triggeredBy } from "@/components/common";
+import { statusIcon, Tag, triggeredBy } from "@/components/common";
 import { CopyButton } from "@kipit-labs/kipitidy/copy-button";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
@@ -12,6 +12,7 @@ import { DeploymentLogView } from "@/features/services/logs";
 import { byDay, formatDuration, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { api, type Deployment, type Service as ServiceT } from "../../api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 export function Deployments({
   svc,

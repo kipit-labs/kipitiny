@@ -1,20 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Box, MapIcon, Monitor, Moon, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
+import { Box, MapIcon } from "lucide-react";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { PageBody, PageHeader } from "@/features/layout/page-header";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
+import { ThemeSelect } from "@kipit-labs/kipitidy/theme-select";
 import { api, type AuthState, type Preferences } from "@/api";
-
-const themes = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
-];
 
 /** The signed-in user's own UI choices: on the server for every browser, but the theme (this browser). */
 export function PreferencesPage() {
-  const { theme, setTheme } = useTheme();
   const qc = useQueryClient();
   const auth = useQuery({ queryKey: ["auth"], queryFn: api.authState, staleTime: Infinity });
   const prefs = auth.data?.user?.preferences ?? {};
@@ -31,16 +24,7 @@ export function PreferencesPage() {
         <Section
           title="Theme"
           description="Light, dark, or as the device is set. Saved in this browser."
-          actions={
-            <Segmented value={theme ?? "system"} onValueChange={setTheme} aria-label="Theme">
-              {themes.map(({ value, label, icon: Icon }) => (
-                <SegmentedItem key={value} value={value}>
-                  <Icon />
-                  {label}
-                </SegmentedItem>
-              ))}
-            </Segmented>
-          }
+          actions={<ThemeSelect />}
         />
         <Section
           title="Map view"

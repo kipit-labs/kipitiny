@@ -1,7 +1,8 @@
 import { helperSteps } from "./ops";
 import { SERVER } from "./state";
 import type { Account, AuthState, SecretConnection, SecretItem, CanvasPoint, AnonymizeRules, Project, Status, Theme } from "@/api";
-import { autoTagColor, normalizeTag, tagColors } from "@/lib/tags";
+import { tagColors } from "@kipit-labs/kipitidy/tag-chips";
+import { autoTagColor, normalizeTag } from "@/lib/tags";
 import { service as newService } from "./seed";
 import { demoLogos, demoTemplates } from "./templates";
 

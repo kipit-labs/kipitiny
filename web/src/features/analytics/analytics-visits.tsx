@@ -1,12 +1,13 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Eye, MousePointerClick, UserRound } from "lucide-react";
 import { useState } from "react";
-import { Empty, ErrorText, Mono } from "@/components/common";
+import { Empty, ErrorText } from "@/components/common";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@kipit-labs/kipitidy/sheet";
 import { api, type AnalyticsVisit, type Service } from "../../api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 
 const regionNames = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames(undefined, { type: "region" }) : null;
 

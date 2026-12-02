@@ -1,13 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Mono } from "@/components/common";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { Section } from "@kipit-labs/kipitidy/section";
-import { SaveBar } from "@/components/save-bar";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { api, type Service as ServiceT } from "../../../api";
 import { Applies } from "./parts";
+import { Mono } from "@kipit-labs/kipitidy/mono";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 /** Host network and Docker socket, for agents that report on or manage the server (Beszel, node-exporter…). */
 export function HostAccessCard({ svc }: { svc: ServiceT }) {

@@ -8,7 +8,6 @@ import { Section } from "@kipit-labs/kipitidy/section";
 import { StatCard } from "@kipit-labs/kipitidy/stat-card";
 import { CronField, cleanupPresets } from "@/components/cron-field";
 import { useLastStep } from "@/components/op-steps";
-import { SaveBar } from "@/components/save-bar";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
@@ -17,6 +16,7 @@ import { Switch } from "@kipit-labs/kipitidy/switch";
 import { formatBytes, formatDateTime, timeAgo } from "@/lib/format";
 import { api, type Cleanup as CleanupState, type CleanupResult, type CleanupSettings } from "@/api";
 import { SettingsPage } from "./page";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 const imageModes = [
   { value: "off", label: "Keep all" },

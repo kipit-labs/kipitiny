@@ -4,12 +4,12 @@ import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Empty } from "@/components/common";
 import { Section } from "@kipit-labs/kipitidy/section";
-import { SaveBar } from "@/components/save-bar";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Checkbox } from "@kipit-labs/kipitidy/checkbox";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { api, type Service as ServiceT, type Volume } from "../../../api";
 import { Applies } from "./parts";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 const volumeNameRe = /^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$/;
 

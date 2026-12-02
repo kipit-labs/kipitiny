@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Mono } from "@/components/common";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { EnvEditor } from "@/features/services/env-editor";
-import { SaveBar } from "@/components/save-bar";
 import { envMap, envRows, envSecrets, sameEnv, type EnvRow } from "@/lib/format";
 import { api, isDatabase, type Service as ServiceT } from "../../api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 export function EnvironmentCard({ svc, gitManaged, canEdit }: { svc: ServiceT; gitManaged: boolean; canEdit: boolean }) {
   const qc = useQueryClient();

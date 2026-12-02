@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Mono } from "@/components/common";
 import { Section } from "@kipit-labs/kipitidy/section";
-import { SaveBar } from "@/components/save-bar";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { api, SECRET_MASK, type Server } from "@/api";
+import { Mono } from "@kipit-labs/kipitidy/mono";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 /** How a server's apps are reached: a Cloudflare tunnel, or its public IP. */
 export function NetworkSection({ server }: { server: Server }) {
