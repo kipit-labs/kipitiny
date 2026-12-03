@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"maps"
 	"net"
+	"net/netip"
 	"slices"
 	"strings"
 	"time"
@@ -224,7 +225,7 @@ func (c *Network) TraefikSpec(socket string, o TraefikOpts) (domain.ContainerSpe
 	var extraHosts []string
 	dynamic := map[string]any{}
 	if o.ManagerURL != "" {
-		dynamic = managerRoute(c.cfg.Domain, o.ManagerURL, o.ManagerResolver)
+		dynamic = managerRoute(c.cfg.Domain, o.ManagerURL, o.ManagerResolver, c.cfg.AllowFrom)
 	}
 	if p := o.Pages; p != nil {
 		// Sections (routers, services…) are merged: both define services.
@@ -292,23 +293,44 @@ func pagesUpstream(o TraefikOpts) string {
 }
 
 // managerRoute is Traefik dynamic configuration (below http) serving domain
-// from url.
-func managerRoute(domain, url, resolver string) map[string]any {
+// from url, only to the clients in allow when it isn't empty.
+func managerRoute(domain, url, resolver string, allow []netip.Prefix) map[string]any {
 	tls := map[string]any{}
 	if resolver != "" {
 		tls["certResolver"] = resolver
 	}
-	return map[string]any{
-		"routers": map[string]any{ManagerAlias: map[string]any{
-			"rule":        "Host(`" + domain + "`)",
-			"entryPoints": []string{"websecure"},
-			"service":     ManagerAlias,
-			"tls":         tls,
-		}},
+	router := map[string]any{
+		"rule":        "Host(`" + domain + "`)",
+		"entryPoints": []string{"websecure"},
+		"service":     ManagerAlias,
+		"tls":         tls,
+	}
+	routers := map[string]any{ManagerAlias: router}
+	out := map[string]any{
+		"routers": routers,
 		"services": map[string]any{ManagerAlias: map[string]any{
 			"loadBalancer": map[string]any{"servers": []map[string]string{{"url": url}}},
 		}},
 	}
+	if len(allow) == 0 {
+		return out
+	}
+	ranges := make([]string, len(allow))
+	for i, p := range allow {
+		ranges[i] = p.String()
+	}
+	mw := ManagerAlias + "-allow"
+	router["middlewares"] = []string{mw}
+	out["middlewares"] = map[string]any{mw: map[string]any{"ipAllowList": map[string]any{"sourceRange": ranges}}}
+	// Remote servers' Traefik reads its config (token-checked) and the
+	// maintenance pages from the manager's domain: the longer rule wins.
+	routers[ManagerAlias+"-pages"] = map[string]any{
+		"rule":        "Host(`" + domain + "`) && PathPrefix(`" + PagesPath + "`)",
+		"entryPoints": []string{"websecure"},
+		"service":     ManagerAlias,
+		"tls":         tls,
+	}
+	return out
 }
 
 // Routing is how a public service's requests reach Traefik.

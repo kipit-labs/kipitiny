@@ -3,6 +3,7 @@ package network
 import (
 	"context"
 	"encoding/json"
+	"net/netip"
 	"slices"
 	"strings"
 	"testing"
@@ -64,6 +65,46 @@ func TestTraefikManagerRoute(t *testing.T) {
 	opts, _ = c.TraefikSpec("/var/run/docker.sock", TraefikOpts{ManagerURL: "http://host.docker.internal:3000", ManagerResolver: CertResolverTLS})
 	if !slices.Equal(opts.ExtraHosts, []string{"host.docker.internal:host-gateway"}) {
 		t.Errorf("extra hosts = %v", opts.ExtraHosts)
+	}
+}
+
+func TestTraefikManagerAllowFrom(t *testing.T) {
+	route := func(c *Network) (out struct {
+		HTTP struct {
+			Routers map[string]struct {
+				Rule        string
+				Service     string
+				Middlewares []string
+			}
+			Middlewares map[string]struct {
+				IPAllowList struct{ SourceRange []string } `json:"ipAllowList"`
+			}
+		}
+	}) {
+		_, files := c.TraefikSpec("/var/run/docker.sock", TraefikOpts{ManagerURL: "http://kipitiny-manager:3000", ManagerResolver: CertResolverTLS})
+		if err := json.Unmarshal(files[0].Content, &out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+
+	open := route(&Network{cfg: &config.Config{Domain: "kipitiny.example.com"}})
+	if len(open.HTTP.Routers) != 1 || len(open.HTTP.Middlewares) != 0 || open.HTTP.Routers[ManagerAlias].Middlewares != nil {
+		t.Errorf("unset must leave the route as before (else Traefik is recreated on upgrade): %+v", open.HTTP)
+	}
+
+	got := route(&Network{cfg: &config.Config{Domain: "kipitiny.example.com", AllowFrom: []netip.Prefix{
+		netip.MustParsePrefix("10.99.0.0/16"), netip.MustParsePrefix("203.0.113.7/32"),
+	}}})
+	r := got.HTTP.Routers[ManagerAlias]
+	if len(r.Middlewares) != 1 || !slices.Equal(got.HTTP.Middlewares[r.Middlewares[0]].IPAllowList.SourceRange, []string{"10.99.0.0/16", "203.0.113.7/32"}) {
+		t.Errorf("manager router not limited: %+v", got.HTTP)
+	}
+	// Remote servers' Traefik reads its config and pages from the manager's
+	// domain; that path stays open (token-checked, or public pages).
+	pages := got.HTTP.Routers[ManagerAlias+"-pages"]
+	if pages.Rule != "Host(`kipitiny.example.com`) && PathPrefix(`"+PagesPath+"`)" || pages.Service != ManagerAlias || pages.Middlewares != nil {
+		t.Errorf("pages router = %+v", pages)
 	}
 }
 

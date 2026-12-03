@@ -23,6 +23,10 @@ type Config struct {
 	// TrustedProxies may set the client address in X-Forwarded-For, besides
 	// loopback and the Traefik the manager runs (for a proxy of your own).
 	TrustedProxies []netip.Prefix
+	// AllowFrom, if set, limits the manager's domain to these client
+	// addresses (Traefik's ipAllowList); the pages path stays open for
+	// remote servers.
+	AllowFrom []netip.Prefix
 
 	// SetupToken, if set, replaces the random token printed on first start
 	// that is required to create the admin account.
@@ -96,6 +100,7 @@ func Load() Config {
 		DataDir:        env("KIPITINY_DATA_DIR", "/data"),
 		LogLevel:       env("KIPITINY_LOG_LEVEL", "info"),
 		TrustedProxies: prefixes(env("KIPITINY_TRUSTED_PROXIES", "")),
+		AllowFrom:      prefixes(env("KIPITINY_ALLOW_FROM", "")),
 		SetupToken:     env("KIPITINY_SETUP_TOKEN", ""),
 		Traefik: Traefik{
 			Enabled:      env("KIPITINY_TRAEFIK", "true") != "false",
