@@ -14,6 +14,24 @@ bind it to `127.0.0.1` for SSH-tunnel access. Run on the host, the manager is
 reached through `host.docker.internal`, so it must listen on the Docker bridge
 (the default `:3000` does).
 
+### Limiting who reaches the manager
+
+`KIPITINY_ALLOW_FROM=10.99.0.0/16` (comma-separated CIDRs or IPs) lets only
+those clients reach the manager's domain, UI, API and MCP alike: a VPN range,
+an office IP. Others get `403`, while the apps on the same Traefik stay
+public. Traefik checks the address the connection comes from, so:
+
+- Behind a Cloudflare Tunnel or a proxied record every request comes from
+  Cloudflare, and nobody matches: use it only on a domain that reaches the
+  server directly.
+- Over a VPN, the domain must resolve to the server's VPN address for its
+  clients (the VPN's DNS, or a hosts entry); keep the public record, which
+  Let's Encrypt needs to renew the certificate.
+- Callers outside the list stop working: CI running `kipitiny deploy`, git
+  push webhooks (the branch is still checked on its interval). Remote
+  servers keep working: the path they read their configuration from
+  (`/api/pages/`) stays open.
+
 ## Path routes
 
 By default an app gets its whole domain. With `routes` in its

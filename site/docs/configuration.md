@@ -14,6 +14,7 @@ order: 15
 | `KIPITINY_LOG_LEVEL` | `info`  | `debug`, `info`, `warn`, `error` |
 | `KIPITINY_SETUP_TOKEN` | random | Fix the first-run setup token instead of generating one |
 | `KIPITINY_TRUSTED_PROXIES` | — | Comma-separated CIDRs/IPs allowed to set `X-Forwarded-For` (your own proxy). Loopback and the managed Traefik are always trusted |
+| `KIPITINY_ALLOW_FROM` | — | Comma-separated CIDRs/IPs that may reach the manager's domain, e.g. a VPN range ([HTTPS for the manager](/docs/domains#limiting-who-reaches-the-manager)). Others get `403` |
 | `KIPITINY_TRAEFIK`   | `true`  | Run and maintain the Traefik container (`false` to bring your own) |
 | `KIPITINY_TRAEFIK_IMAGE` | `traefik:v3.7.17` | Pinned to a patch release; each kipitiny update bumps it. Set your own pinned tag here only if you track Traefik releases yourself. |
 | `KIPITINY_TRAEFIK_READ_TIMEOUT` | Traefik's `60s` | How long Traefik reads a request, body included: a Go duration (`10m`), `0` for no limit. gRPC apps with long-lived streams (e.g. NetBird) need `0`, else their streams are cut every 60 s. Changing it recreates Traefik: a few seconds without HTTPS for every app. Not a duration: ignored. |
