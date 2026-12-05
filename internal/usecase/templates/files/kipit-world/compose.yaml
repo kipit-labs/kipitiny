@@ -67,7 +67,7 @@ x-template:
 name: kipit-world
 services:
   id:
-    image: ghcr.io/kipit-labs/kipitid:0.2.0
+    image: ghcr.io/kipit-labs/kipitid:0.7.0
     expose: ["8080"]
     environment:
       KIPITID_APP_URL: https://${ID_DOMAIN}
