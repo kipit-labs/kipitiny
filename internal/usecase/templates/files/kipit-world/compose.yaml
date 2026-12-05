@@ -93,7 +93,7 @@ services:
       health_path: /api/health
       secrets: [KIPITID_SETUP_TOKEN, KIPITID_SECRET_KEY, KIPITID_CLIENTS]
   trek:
-    image: ghcr.io/kipit-labs/kipitrek:1.6.0
+    image: ghcr.io/kipit-labs/kipitrek:2.0.0
     expose: ["8080"]
     environment:
       DATABASE_URL: "{{ db.trek-db.URL }}"
