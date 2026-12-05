@@ -19,6 +19,7 @@ x-template:
     - The apps reach kipitid at its public domain, over HTTPS: the server must reach its own domains. The apps wait for kipitid at start, up to a minute (kipitrek) or two (kipitfit); if its certificate takes longer than that, their first deploy fails and rolls back: deploy them again once kipitid's domain opens.
     - Back up the `id-data` volume of `id` (accounts, friends, signing keys), the `trek-db` database (hikes) from its **Backups** tab, and the `fit-data`, `garage-meta` and `garage-data` volumes (workouts, exercise pictures). Keep kipitid's secret key apart from those backups, and safe: it is the service's `KIPITID_SECRET_KEY`, and without it kipitid can't open its signing keys. After restoring `id-data`, run `docker exec $(docker ps -q -f name=^kipit-world-id-1-) /kipitid epoch new` from the server's terminal so the apps sync again.
     - Exercise pictures come from a pack, imported once from the server's terminal (**Settings › Servers**): `docker exec $(docker ps -q -f name=^kipit-world-fit-1-) /kipitfit pack import repdb-free`, with your project's name in place of `kipit-world` if you changed it.
+    - Upgrading an install from kipitid 0.2.0, kipitrek 1.6.0 and kipitfit 0.6.0: back up first (above). In `id`'s `KIPITID_CLIENTS`, add `"profile": "kipit",` to both apps, and set its image to 0.7.0. kipitrek 2.0.0 migrates only from 1.8.0: deploy `trek` on 1.8.0, **stop** it, then set its image to 2.0.0 and deploy (kipitiny starts the new version before stopping the old one, and an older version must never run on the migrated database). Then `fit` on 0.10.0. Everyone signs in to the apps again; to go back, restore the backups.
   logo:
     label: kipitid
     color: "#FF4FA3"
@@ -67,7 +68,7 @@ x-template:
 name: kipit-world
 services:
   id:
-    image: ghcr.io/kipit-labs/kipitid:0.2.0
+    image: ghcr.io/kipit-labs/kipitid:0.7.0
     expose: ["8080"]
     environment:
       KIPITID_APP_URL: https://${ID_DOMAIN}
@@ -77,11 +78,11 @@ services:
       KIPITID_REAL_IP_HEADER: X-Forwarded-For
       KIPITID_TRUSTED_PROXIES: 172.16.0.0/12,192.168.0.0/16,10.0.0.0/8
       KIPITID_CLIENTS: >-
-        [{"id": "kipitrek", "secrets": ["${TREK_CLIENT_SECRET}"],
+        [{"id": "kipitrek", "profile": "kipit", "secrets": ["${TREK_CLIENT_SECRET}"],
         "redirectURIs": ["https://${TREK_DOMAIN}/api/auth/oidc/callback"],
         "postLogoutRedirectURIs": ["https://${TREK_DOMAIN}/"],
         "poke": "http://trek:8080/api/kipitid/poke"},
-        {"id": "kipitfit", "secrets": ["${FIT_CLIENT_SECRET}"],
+        {"id": "kipitfit", "profile": "kipit", "secrets": ["${FIT_CLIENT_SECRET}"],
         "redirectURIs": ["https://${FIT_DOMAIN}/api/auth/oidc/callback"],
         "postLogoutRedirectURIs": ["https://${FIT_DOMAIN}/"],
         "poke": "http://fit:8080/api/kipitid/poke"}]
@@ -93,7 +94,7 @@ services:
       health_path: /api/health
       secrets: [KIPITID_SETUP_TOKEN, KIPITID_SECRET_KEY, KIPITID_CLIENTS]
   trek:
-    image: ghcr.io/kipit-labs/kipitrek:1.6.0
+    image: ghcr.io/kipit-labs/kipitrek:2.0.0
     expose: ["8080"]
     environment:
       DATABASE_URL: "{{ db.trek-db.URL }}"
@@ -117,7 +118,7 @@ services:
     x-kipitiny:
       kind: postgres
   fit:
-    image: ghcr.io/kipit-labs/kipitfit:0.6.0
+    image: ghcr.io/kipit-labs/kipitfit:0.10.0
     expose: ["8080"]
     environment:
       KIPITFIT_APP_URL: https://${FIT_DOMAIN}
