@@ -655,7 +655,7 @@
       "website": "https://github.com/kipit-labs/kipitfit",
       "docs": "https://github.com/kipit-labs/kipitfit#configuration",
       "icon": "kipitfit",
-      "notes": "Open the app and create the admin account with the setup token you give here. Invite people from **Me → Invites**: each invite is a link that works once, for 7 days.\n\n- On the phone, add it to the home screen to install it.\n- Accounts and workouts are in `kipitfit.db` in the `data` volume: browse it from the **Data** tab, back it up from the **Backups** tab.\n- Exercise pictures come from a pack, imported once into the `s3` service (a [Garage](https://garagehq.deuxfleurs.fr) bucket only the app reaches). The app's image has no shell, so run it from the server's terminal (**Settings › Servers**): `docker exec $(docker ps -q -f name=^kipitfit-app-1-) /kipitfit pack import repdb-free`, with your project's name in place of `kipitfit` if you changed it. Running it again skips the pictures already there.\n- Back up the `garage-meta` and `garage-data` volumes of `s3` too.",
+      "notes": "Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.\n\n- On the phone, add it to the home screen to install it.\n- Accounts and workouts are in `kipitfit.db` in the `data` volume: browse it from the **Data** tab, back it up from the **Backups** tab.\n- Exercise pictures come from a pack, imported once into the `s3` service (a [Garage](https://garagehq.deuxfleurs.fr) bucket only the app reaches). The app's image has no shell, so run it from the server's terminal (**Settings › Servers**): `docker exec $(docker ps -q -f name=^kipitfit-app-1-) /kipitfit pack import repdb-free`, with your project's name in place of `kipitfit` if you changed it. Running it again skips the pictures already there.\n- Back up the `garage-meta` and `garage-data` volumes of `s3` too.\n- Upgrading an install from before 0.10.0: back up `kipitfit.db` and add a `KIPITFIT_SECRET_KEY` secret (any long random string) to `app` before deploying the new image. Everyone signs in again; to go back, restore the backup.",
       "category": "sport",
       "tags": [
         "workout",
@@ -679,6 +679,12 @@
           "type": "secret",
           "help": "Asked once, to create the first admin account.",
           "required": true
+        },
+        {
+          "name": "SECRET_KEY",
+          "label": "",
+          "type": "secret",
+          "generate": 32
         },
         {
           "name": "RPC_SECRET",
