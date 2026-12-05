@@ -9,10 +9,11 @@ x-template:
   category: sport
   tags: [gpx, hiking, maps, tracks, outdoor, kipit labs]
   notes: |
-    Sign up right after installing: the first account becomes the admin. Invite everyone else from the admin panel (**account menu → Admin**).
+    Open the app and create the admin account with the setup token you give here. Invite everyone else from the admin pages (**account menu › Admin › Invites**): each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.
 
-    - No email is sent: accounts sign in without verifying, and invites and password resets are links the admin copies from a user's page. To email them, add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `SMTP_FROM` to the service's environment.
+    - No email is sent: accounts sign in without verifying, and invites and password resets are links the admin copies. To email them, add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `SMTP_FROM` to the service's environment.
     - Hikes are in the `db` database: back it up from its **Backups** tab.
+    - Upgrading an install from before 2.0.0, which migrates only from 1.8.0: deploy 1.8.0 first if it's older, back up `db`, add a `SECRET_KEY` secret (any long random string) to `app` and **stop** it, then set its image to 2.0.0 and deploy. Stopped first, because kipitiny starts the new version before stopping the old one, and an older version must never run on the migrated database. Everyone signs in again; to go back, restore the backup.
   logo:
     label: kipitrek
     color: "#FF6B4A"
@@ -26,17 +27,27 @@ x-template:
     - name: OPEN_SIGNUP
       label: Open sign-up
       type: checkbox
-      help: Anyone may create an account. Off, only the first account signs up; admins invite the others.
+      help: Anyone may create an account. Off, only the admins' invites let people in.
+    - name: SETUP_TOKEN
+      label: Setup token
+      type: secret
+      required: true
+      help: Asked once, to create the first admin account.
+    # Seals the authenticator apps' keys and signs the known-device cookies.
+    - name: SECRET_KEY
+      generate: 32
 name: kipitrek
 services:
   app:
-    image: ghcr.io/kipit-labs/kipitrek:1.5.1
+    image: ghcr.io/kipit-labs/kipitrek:2.0.0
     expose: ["8080"]
     environment:
       DATABASE_URL: "{{ db.db.URL }}"
       APP_URL: https://${DOMAIN}
       COOKIE_SECURE: "true"
       REGISTRATION_ENABLED: ${OPEN_SIGNUP}
+      SETUP_TOKEN: ${SETUP_TOKEN}
+      SECRET_KEY: ${SECRET_KEY}
       # Traefik, on a Docker network, sets X-Forwarded-For.
       REAL_IP_HEADER: X-Forwarded-For
       TRUSTED_PROXIES: 172.16.0.0/12,192.168.0.0/16,10.0.0.0/8
@@ -44,6 +55,7 @@ services:
       domain: ${DOMAIN}
       icon: kipitrek
       health_path: /api/health
+      secrets: [SETUP_TOKEN, SECRET_KEY]
   db:
     image: postgis/postgis:18-3.7-alpine
     x-kipitiny:
