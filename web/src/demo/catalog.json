@@ -744,6 +744,72 @@
       ]
     },
     {
+      "id": "kipitid",
+      "title": "kipitid",
+      "description": "One account for all your apps. Sign-in with passkeys and a second factor, invites, friends, and OpenID Connect for Immich, Jellyfin, Forgejo, Grafana or the kipit apps.",
+      "website": "https://github.com/kipit-labs/kipitid",
+      "docs": "https://github.com/kipit-labs/kipitid#apps-openid-connect",
+      "icon": "kipitid",
+      "notes": "Open the app and create the admin account with the setup token you give here, then add a second factor (an authenticator app or a passkey) from **Settings**: the admin pages need one.\n\n- Connect an app from **Admin › Apps**: give it the issuer `https://<this domain>`, the client ID and the secret shown once. [docs/apps.md](https://github.com/kipit-labs/kipitid/blob/main/docs/apps.md) has the settings for Immich, Jellyfin, Forgejo and Grafana.\n- A kipit app (kipitrek, kipitfit, kipitchat, kipitshare) gets the friends and profile sync too: add it to `KIPITID_CLIENTS` in the service's environment, with `\"profile\": \"kipit\"` and its poke URL, as the [README](https://github.com/kipit-labs/kipitid#apps-openid-connect) shows. To install kipitid with kipitrek and kipitfit already connected, use the **kipit world** template instead.\n- No email is sent: copy invite links from **Admin › Invites**. To email them, add `KIPITID_SMTP_HOST`, `KIPITID_SMTP_PORT`, `KIPITID_SMTP_USERNAME`, `KIPITID_SMTP_PASSWORD` and `KIPITID_SMTP_FROM` to the service's environment.\n- Accounts, friends and signing keys are in the `data` volume: back it up from the **Backups** tab. Keep the secret key apart from those backups, and safe: it is the service's `KIPITID_SECRET_KEY`, and without it kipitid can't open its signing keys.",
+      "category": "security",
+      "tags": [
+        "identity",
+        "sso",
+        "oidc",
+        "passkeys",
+        "accounts",
+        "kipit labs"
+      ],
+      "inputs": [
+        {
+          "name": "DOMAIN",
+          "label": "Domain",
+          "type": "domain",
+          "help": "Where people sign in, and the apps' issuer. Passkeys are bound to it, so keep it.",
+          "placeholder": "id.example.com",
+          "required": true
+        },
+        {
+          "name": "OPEN_SIGNUP",
+          "label": "Open sign-up",
+          "type": "checkbox",
+          "help": "Anyone may create an account. Off, only the admins' invites let people in."
+        },
+        {
+          "name": "SETUP_TOKEN",
+          "label": "Setup token",
+          "type": "secret",
+          "help": "Asked once, to create the first admin account.",
+          "required": true
+        },
+        {
+          "name": "SECRET_KEY",
+          "label": "",
+          "type": "secret",
+          "generate": 32,
+          "hex": true
+        }
+      ],
+      "project": "kipitid",
+      "compose": "",
+      "services": [
+        {
+          "name": "app",
+          "kind": "app",
+          "image": "ghcr.io/kipit-labs/kipitid",
+          "icon": "kipitid",
+          "port": 8080,
+          "volumes": [
+            {
+              "name": "data",
+              "path": "/data"
+            }
+          ],
+          "domainInput": "DOMAIN"
+        }
+      ]
+    },
+    {
       "id": "kipitrek",
       "title": "kipitrek",
       "description": "Import your GPX files and see all your hikes on one map, with stats, elevation profiles, summits and friends.",
