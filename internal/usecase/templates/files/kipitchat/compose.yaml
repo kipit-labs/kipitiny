@@ -15,8 +15,11 @@ x-template:
     - Voice goes straight to the server on port **7881**, UDP and TCP: open both in the server's firewall. There is no TURN server, so networks that let only web ports out can't join voice.
     - On the phone, add it to the home screen to install it and get notifications.
     - No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITCHAT_SMTP_HOST`, `KIPITCHAT_SMTP_PORT`, `KIPITCHAT_SMTP_USERNAME`, `KIPITCHAT_SMTP_PASSWORD` and `KIPITCHAT_SMTP_FROM` to the service's environment.
-    - To sign in with kipitid, add `KIPITCHAT_OIDC_ISSUER`, `KIPITCHAT_OIDC_CLIENT_ID` and `KIPITCHAT_OIDC_CLIENT_SECRET`, and register the app at kipitid as the [README](https://github.com/kipit-labs/kipitchat#configuration) shows.
     - Accounts and messages are in `kipitchat.db` in the `data` volume: back it up from the **Backups** tab.
+    - To sign in with kipitid, add `KIPITCHAT_OIDC_ISSUER`, `KIPITCHAT_OIDC_CLIENT_ID` and `KIPITCHAT_OIDC_CLIENT_SECRET`, and register the app at kipitid as the [README](https://github.com/kipit-labs/kipitchat#configuration) shows.
+  oidc:
+    profile: kipit
+    env: {issuer: KIPITCHAT_OIDC_ISSUER, clientId: KIPITCHAT_OIDC_CLIENT_ID, clientSecret: KIPITCHAT_OIDC_CLIENT_SECRET}
   logo:
     label: kipitchat
     color: "#FF9F1C"

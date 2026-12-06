@@ -99,4 +99,9 @@ type Manager interface {
 	StartJobContainer(ctx context.Context, project domain.Project, svc domain.Service, j domain.Job, runID string, logf func(string, ...any)) (domain.ContainerRuntime, string, error)
 	RemoveServiceContainers(ctx context.Context, svc domain.Service) error
 	RemoveDeployLogs(serviceID string)
+	// Sign-in: SignInCleanup refuses deleting a provider in use, and returns what deletes the deleted apps'
+	// clients. LinkSignIn links an installed app.
+	SignInCleanup(ctx context.Context, svcs ...domain.Service) (func(), error)
+	CheckSignInProvider(ctx context.Context, providerID string) error
+	LinkSignIn(ctx context.Context, serviceID string, req deploy.SignInRequest) (deploy.SignInView, error)
 }
