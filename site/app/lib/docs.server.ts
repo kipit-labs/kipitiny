@@ -34,7 +34,7 @@ const versionFiles = import.meta.glob<string>("../../versions/*/*.md", {
 const versionCatalogs = import.meta.glob<Catalog>("../../versions/*/catalog.json", { import: "default", eager: true });
 
 type Catalog = {
-  templates: { title: string; description: string; website?: string; docs?: string; notes?: string }[];
+  templates: { title: string; description: string; website?: string; docs?: string; accountsNotes?: string; notes?: string }[];
 };
 
 /** Where a doc lists the templates: replaced by a section per template of the catalog. */
@@ -45,7 +45,7 @@ function templatesMarkdown(catalog: Catalog | undefined) {
   return catalog.templates
     .map((t) => {
       const links = [t.website && `[Website](${t.website})`, t.docs && `[Documentation](${t.docs})`].filter(Boolean).join(" · ");
-      return [`### ${t.title}`, t.description, t.notes, links].filter(Boolean).join("\n\n");
+      return [`### ${t.title}`, t.description, t.accountsNotes, t.notes, links].filter(Boolean).join("\n\n");
     })
     .join("\n\n");
 }

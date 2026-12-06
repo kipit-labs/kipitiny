@@ -9,13 +9,14 @@ x-template:
   icon: kipitshare
   category: storage
   tags: [files, sharing, transfer, upload, wetransfer, kipit labs]
-  notes: |
+  accountsNotes: |
     Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.
 
+    - No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITSHARE_SMTP_HOST`, `KIPITSHARE_SMTP_PORT`, `KIPITSHARE_SMTP_USERNAME`, `KIPITSHARE_SMTP_PASSWORD` and `KIPITSHARE_SMTP_FROM` to the service's environment.
+    - With a kipitid on this kipitiny, pick it as the app's **Sign-in**, here or later from the app's page: [sign-in providers](/docs/sign-in).
+  notes: |
     - Files are in the `data` volume, under `library/`: give its disk room. Files copied there by other means show up within seconds. Back it up from the **Backups** tab.
     - Uploads go in 10 MiB pieces, each under Traefik's 60 s limit on a request; on a very slow uplink, lower `KIPITSHARE_CHUNK_MAX`.
-    - No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITSHARE_SMTP_HOST`, `KIPITSHARE_SMTP_PORT`, `KIPITSHARE_SMTP_USERNAME`, `KIPITSHARE_SMTP_PASSWORD` and `KIPITSHARE_SMTP_FROM` to the service's environment.
-    - With a kipitid on this kipitiny, pick it as the app's **Sign-in**, here or later from the app's page: [sign-in providers](/docs/sign-in). When it is the only way in, the setup token isn't used: kipitid's admins are the app's.
   oidc:
     profile: kipit
     env: {issuer: KIPITSHARE_OIDC_ISSUER, clientId: KIPITSHARE_OIDC_CLIENT_ID, clientSecret: KIPITSHARE_OIDC_CLIENT_SECRET, only: KIPITSHARE_LOCAL_LOGIN=false}
@@ -35,6 +36,7 @@ x-template:
       type: secret
       required: true
       help: Asked once, to create the first admin account.
+      ownAccounts: true
     # Seals the authenticator apps' keys.
     - name: SECRET_KEY
       generate: 32

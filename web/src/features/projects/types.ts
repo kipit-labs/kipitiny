@@ -107,6 +107,8 @@ export interface AppTemplate {
   icon?: string;
   /** Markdown shown after the description: paragraphs, lists, **bold**, `code` and [links](…). */
   notes?: string;
+  /** Before notes, about the app's own accounts: not shown when a provider is the only way in. */
+  accountsNotes?: string;
   category: string;
   tags: string[];
   inputs: TemplateInput[];
@@ -139,6 +141,8 @@ export interface TemplateInput {
   /** Random bytes the manager generates; not asked. */
   generate?: number;
   hex?: boolean;
+  /** Only the app's own accounts need it: not asked when a provider is the only way in. */
+  ownAccounts?: boolean;
 }
 
 export interface TemplateInstall {

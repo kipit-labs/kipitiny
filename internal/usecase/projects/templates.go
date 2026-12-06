@@ -67,6 +67,9 @@ func (c *Projects) InstallTemplate(ctx context.Context, id string, in TemplateIn
 	} else if err := identity.CheckFeature(ctx, identity.FeatureCreateProjects); err != nil {
 		return TemplateResult{}, err
 	}
+	if in.SignIn != "" && in.SignInOnly {
+		t = t.ProviderOnly()
+	}
 	env, err := t.Render(in.Values, func(n int) []byte {
 		b := make([]byte, n)
 		_, _ = rand.Read(b) // never fails since Go 1.24

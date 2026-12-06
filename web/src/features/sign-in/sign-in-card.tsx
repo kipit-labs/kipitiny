@@ -13,7 +13,7 @@ import { Mono } from "@kipit-labs/kipitidy/mono";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Switch } from "@kipit-labs/kipitidy/switch";
 import { AccessField } from "./access-field";
-import { adminsNote, isOnly, oidcOf, sameAccess, serviceLabel, withOnly } from "./link";
+import { adminsNote, isOnly, linkNotRunning, oidcOf, sameAccess, serviceLabel, withOnly } from "./link";
 import { LinkForm, useSignInOptions, useSignInRefresh } from "./link-form";
 
 /** What unlinking does to an app, said before it happens. */
@@ -74,6 +74,8 @@ function Linked({ svc, projectName, link, gitManaged, canDeploy, busy, canRestri
   const provider = serviceLabel(link.provider);
   const name = serviceLabel({ name: svc.name, projectName });
   const onlyId = useId();
+  // The page polls it.
+  const deployments = useQuery({ queryKey: ["deployments", svc.id], queryFn: () => api.deployments(svc.id) });
   // Refused by the server unless forced: typing the app's name is what forces it.
   const kipit = link.profile === "kipit";
   const unlink = useMutation({
@@ -134,6 +136,14 @@ function Linked({ svc, projectName, link, gitManaged, canDeploy, busy, canRestri
       }
     >
       <div className="space-y-4">
+        {linkNotRunning(link, deployments.data ?? []) && (
+          <p role="alert" className="text-sm text-amber-600 dark:text-amber-400">
+            The deploy after linking failed: no one can sign in with {provider} until one succeeds.{" "}
+            <Link to="?tab=deployments" className="underline underline-offset-2">
+              See the deployment
+            </Link>
+          </p>
+        )}
         <Meta>
           <MetaItem icon={KeyRound}>
             Client <Mono>{link.clientId}</Mono>
