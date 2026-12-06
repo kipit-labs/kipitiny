@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import type { Locator } from "@playwright/test";
 
 import { expect, test as base } from "./fixtures";
 import { sidebar } from "./steps";
@@ -9,12 +10,15 @@ type Kipitid = {
   url: string;
   /** The clients it has, by ID. */
   clients: Set<string>;
+  /** Who may sign in to the last client made or changed. */
+  access: { restricted?: boolean; allowedGroups?: string[] };
 };
 
 // A kipitid's provision API, served from the test's own process: the outside service, as git.e2e.ts's forge.
 const test = base.extend<{ kipitid: Kipitid }>({
   kipitid: async ({}, use) => {
     const clients = new Set<string>();
+    const kipitid: Kipitid = { url: "", clients, access: {} };
     const server = createServer(async (req, res) => {
       const id = req.url?.split("/api/provision/clients/")[1];
       if (req.headers.authorization !== "Bearer e2e-provision") return res.writeHead(401).end();
@@ -22,20 +26,30 @@ const test = base.extend<{ kipitid: Kipitid }>({
         clients.delete(decodeURIComponent(id));
         return res.writeHead(204).end();
       }
+      const answer = (status: number, data: unknown) => res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(data));
+      if (req.url === "/api/provision/groups") return answer(200, ["family", "friends"]);
+      if (req.method === "GET") return answer(200, { restricted: false, allowedGroups: [], ...kipitid.access });
       let body = "";
       for await (const chunk of req) body += chunk;
-      const { clientId } = JSON.parse(body);
+      const { clientId, restricted, allowedGroups } = JSON.parse(body);
+      kipitid.access = { restricted, allowedGroups };
+      if (req.method === "PUT") return answer(200, kipitid.access);
       clients.add(clientId);
-      res.writeHead(201, { "Content-Type": "application/json" }).end(JSON.stringify({ clientId, clientSecret: "e2e-secret" }));
+      answer(201, { clientId, clientSecret: "e2e-secret" });
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    await use({ url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, clients });
+    kipitid.url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    await use(kipitid);
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   },
 });
 
 test("link an app to a sign-in provider, make it the only way in, then unlink it and link it from the providers page", async ({ page, account, kipitid }) => {
+  const pick = async (where: Locator, field: string, option: string) => {
+    await where.getByRole("combobox", { name: field }).click();
+    await page.getByRole("option", { name: option }).click();
+  };
   const post = async (path: string, data: unknown) => {
     const res = await page.request.post(path, { data });
     expect(res.ok(), `${path}: ${await res.text()}`).toBeTruthy();
@@ -62,17 +76,34 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   await expect(page.getByRole("option", { name: "Its own accounts" })).toBeVisible();
   await page.getByRole("option", { name: new RegExp(`^${id} `) }).click();
   await expect(form.getByRole("checkbox", { name: `Only sign in with ${id}` })).toBeChecked();
+  await pick(form, "Who can sign in", "Only some groups");
+  await expect(form.getByRole("group", { name: "Groups that can sign in" }).getByRole("checkbox", { name: "friends" })).toBeVisible();
   await page.keyboard.press("Escape");
 
-  // The app is linked from its page.
+  // The app is linked from its page, for the family.
   await page.goto(`/services/${svc.id}`);
   const main = page.getByRole("main");
   await expect(page.getByRole("button", { name: "Deploy", exact: true })).toBeEnabled({ timeout: 90_000 });
   await main.getByRole("combobox", { name: "Provider" }).click();
   await page.getByRole("option", { name: new RegExp(`^${id} `) }).click();
+  await pick(main, "Who can sign in", "Only some groups");
+  await main.getByRole("checkbox", { name: "family" }).click();
   await main.getByRole("button", { name: "Link", exact: true }).click();
   await expect(main.getByText("People sign in with")).toBeVisible();
   expect([...kipitid.clients]).toEqual([chat]);
+  expect(kipitid.access).toEqual({ restricted: true, allowedGroups: ["family"] });
+
+  // Friends are let in too, then everyone.
+  await expect(main.getByRole("checkbox", { name: "family" })).toBeChecked();
+  await main.getByRole("checkbox", { name: "friends" }).click();
+  const save = main.getByRole("button", { name: "Save who can sign in" });
+  await save.click();
+  await expect(save).toBeHidden();
+  expect(kipitid.access).toEqual({ restricted: true, allowedGroups: ["family", "friends"] });
+  await pick(main, "Who can sign in", `Everyone in ${id}`);
+  await save.click();
+  await expect(save).toBeHidden();
+  expect(kipitid.access).toEqual({ restricted: false, allowedGroups: [] });
 
   // Its three entries can't be edited; the only way in is the switch's.
   const only = main.getByRole("switch", { name: `Only sign in with ${id}` });

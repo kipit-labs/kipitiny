@@ -6,7 +6,8 @@ import { api, type SignInProvider, type TemplateOIDC } from "@/api";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
-import { linkRequest, serviceLabel } from "./link";
+import { AccessField } from "./access-field";
+import { EVERYONE, linkRequest, serviceLabel } from "./link";
 
 /** The providers apps can sign in with, and the templates saying how each app does. */
 export function useSignInOptions(enabled = true) {
@@ -31,10 +32,11 @@ export function LinkForm({ app, oidc, providers, disabled, onDone }: { app: { id
   const refresh = useSignInRefresh(app.id);
   const [picked, setPicked] = useState("");
   const [only, setOnly] = useState(false);
+  const [access, setAccess] = useState(EVERYONE);
   const provider = providers.find((p) => p.id === picked) ?? providers[0];
   const link = useMutation({
     meta: { error: "Couldn't link the app" },
-    mutationFn: () => api.linkSignIn(app.id, linkRequest(oidc, provider.id, only)),
+    mutationFn: () => api.linkSignIn(app.id, linkRequest(oidc, provider.id, only, access)),
     onSuccess: () => {
       toast.success(`${app.name} signs in with ${serviceLabel(provider)}`, { description: "It redeploys with its new settings if it's running." });
       onDone?.();
@@ -48,7 +50,11 @@ export function LinkForm({ app, oidc, providers, disabled, onDone }: { app: { id
   };
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <FloatingSelect label="Provider" value={provider.id} onValueChange={setPicked} options={providerOptions(providers)} />
+      <FloatingSelect label="Provider" value={provider.id} options={providerOptions(providers)} onValueChange={(v) => {
+        setPicked(v);
+        setAccess(EVERYONE); // groups are the provider's
+      }} />
+      <AccessField provider={provider} value={access} onValueChange={setAccess} ownAccounts={!only} />
       {oidc.env.only && (
         <CheckboxField
           label={`Only sign in with ${serviceLabel(provider)}`}

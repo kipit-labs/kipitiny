@@ -23,6 +23,7 @@ import (
 type fakeKipitid struct {
 	mu      sync.Mutex
 	clients map[string]map[string]any
+	groups  []string
 	down    bool
 }
 
@@ -44,6 +45,15 @@ func (f *fakeKipitid) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.clients[id] = b
 		w.WriteHeader(http.StatusCreated)
 		_ = json.NewEncoder(w).Encode(map[string]string{"clientId": id, "clientSecret": "secret-of-" + id})
+	case r.Method == "GET" && r.URL.Path == "/api/provision/groups":
+		_ = json.NewEncoder(w).Encode(f.groups)
+	case r.Method == "GET":
+		_ = json.NewEncoder(w).Encode(f.clients[strings.TrimPrefix(r.URL.Path, "/api/provision/clients/")])
+	case r.Method == "PUT":
+		var b map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&b)
+		id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/provision/clients/"), "/access")
+		maps.Copy(f.clients[id], b)
 	case r.Method == "DELETE" && strings.HasPrefix(r.URL.Path, "/api/provision/clients/"):
 		delete(f.clients, strings.TrimPrefix(r.URL.Path, "/api/provision/clients/"))
 		w.WriteHeader(http.StatusNoContent)

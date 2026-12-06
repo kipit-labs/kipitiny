@@ -95,6 +95,10 @@ func TestInstallTemplateDryRun(t *testing.T) {
 	if _, err := c.InstallTemplate(ctx, "kipitchat", TemplateInstall{NewProject: &NewProject{Name: "chat"}, Values: chat, SignIn: app.ID, DryRun: true}); err != nil {
 		t.Errorf("a provider: %v", err)
 	}
+	if _, err := c.InstallTemplate(ctx, "kipitchat", TemplateInstall{NewProject: &NewProject{Name: "chat"}, Values: chat, SignIn: app.ID, DryRun: true,
+		SignInAccess: domain.SignInAccess{AllowedGroups: []string{"family"}}}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("groups without restricting: %v", err)
+	}
 	// Into a project, the link needs its env permission, which planning the app's own env checks.
 	other, err := c.store.CreateProject(ctx, domain.Project{Name: "other", ServerID: domain.LocalServerID})
 	if err != nil {

@@ -1,13 +1,16 @@
-import type { SignIn, SignInLink, SignInProvider } from "@/api";
+import type { SignIn, SignInAccess, SignInLink, SignInProvider } from "@/api";
 import type { Route } from "./ops";
 import { HttpError, db, invalid, newId, notFound, now, projectOf, save, serviceOf } from "./state";
 
 /* Sign-in links: a kipitid installed in the demo is a provider, as any with its provision secret is to the manager. */
 
+/** The provider keeps who may sign in; the demo keeps it on the link. */
+type DemoLink = SignIn & Partial<SignInAccess>;
+
 /** Links whose app and provider are still there. */
 const links = () => (db.signIns = (db.signIns ?? []).filter((l) => [l.serviceId, l.providerId].every((id) => db.services.some((s) => s.id === id))));
 
-export const signInOf = (id: string) => links().find((l) => l.serviceId === id);
+export const signInOf = (id: string): DemoLink | undefined => links().find((l) => l.serviceId === id);
 
 const named = (id: string) => {
   const s = serviceOf(id);
@@ -36,7 +39,7 @@ export function linkSignIn(id: string, req: SignInLink) {
   if (!s.domain) throw invalid(`${s.name} needs a domain and a port to sign in`);
   const { only, callback: _, ...rest } = req;
   const clientId = s.name === "app" ? projectOf(s.projectId).name : s.name;
-  const link: SignIn = { ...rest, serviceId: id, clientId, createdBy: "demo", createdAt: now() };
+  const link: DemoLink = { ...rest, serviceId: id, clientId, createdBy: "demo", createdAt: now() };
   links().push(link);
   const [name, value] = req.onlyEnv.split("=");
   s.env = { ...s.env, [req.issuerEnv]: provider.issuer, [req.clientIdEnv]: clientId, [req.secretEnv]: newId("secret"), ...(only && { [name]: value }) };
@@ -53,6 +56,26 @@ export const signInRoutes: Route[] = [
     ({ m }) => {
       const l = signInOf(serviceOf(m[1]).id);
       return { signIn: l ? { ...l, provider: providerView(l.providerId) } : null };
+    },
+  ],
+  ["GET", /^\/sign-in-providers\/[^/]+\/groups$/, () => ["family", "friends"]],
+  [
+    "GET",
+    /^\/services\/([^/]+)\/sign-in\/access$/,
+    ({ m }) => {
+      const l = signInOf(serviceOf(m[1]).id);
+      if (!l) throw notFound();
+      return { restricted: !!l.restricted, allowedGroups: l.allowedGroups ?? [] };
+    },
+  ],
+  [
+    "PUT",
+    /^\/services\/([^/]+)\/sign-in\/access$/,
+    ({ m, body }) => {
+      const l = signInOf(serviceOf(m[1]).id);
+      if (!l) throw notFound();
+      Object.assign(l, { restricted: body.restricted, allowedGroups: body.allowedGroups });
+      save();
     },
   ],
   ["PUT", /^\/services\/([^/]+)\/sign-in$/, ({ m, body }) => linkSignIn(m[1], body)],

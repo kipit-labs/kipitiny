@@ -8,7 +8,7 @@ import type { Topology } from "@/features/map/types";
 import type { AnonymizeRules, AppTemplate, CanvasPoint, ComposePlan, GitInput, GitStatus, PreviewSettings, PreviewView, Project, SeedDatabase, TagInfo, TagList, TemplateInstall, TemplateLogo, TemplateResult } from "@/features/projects/types";
 import type { Connection, Deployment, Job, JobInput, JobRun, Maintenance, Service, ServiceInput, ServicePatch, ServiceStats, ServiceUsage, Status, Uptime, UptimeInput } from "@/features/services/types";
 import type { Branding, BrandingInput, ChannelInput, Cleanup, CleanupSettings, Cloudflare, Domain, Email, EmailProvider, EmailSettings, GitProvider, GitProviderInput, GitRepo, Network, NotificationChannel, Notifications, Registry, RegistryInput, ResourceAlerts, SecretConnection, SecretItem, SecretProvider, SecretStep, SecurityReport, Server, ServerInput, ServerNetwork, ServerStats, UpdateInfo, UpdatePreflight } from "@/features/settings/types";
-import type { SignInLink, SignInProvider, SignInView } from "@/features/sign-in/types";
+import type { SignInAccess, SignInLink, SignInProvider, SignInView } from "@/features/sign-in/types";
 import { ApiError, json, progress, request, test } from "@/lib/api";
 
 export * from "@/features/services/types";
@@ -212,6 +212,10 @@ export const api = {
 
   signInProviders: () => request<SignInProvider[]>("/sign-in-providers"),
   /** The app's link to a provider, null without one. */
+  /** The provider's groups an app can be restricted to. */
+  signInGroups: (providerId: string) => request<string[]>(`/sign-in-providers/${providerId}/groups`),
+  signInAccess: (id: string) => request<SignInAccess>(`/services/${id}/sign-in/access`),
+  setSignInAccess: (id: string, access: SignInAccess) => request<void>(`/services/${id}/sign-in/access`, json("PUT", access)),
   signIn: (id: string) => request<{ signIn: SignInView | null }>(`/services/${id}/sign-in`).then((r) => r.signIn),
   linkSignIn: (id: string, link: SignInLink) => request<SignInView>(`/services/${id}/sign-in`, json("PUT", link)),
   /** force unlinks even when the provider can't delete the app's client. */

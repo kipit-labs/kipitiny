@@ -36,11 +36,12 @@ type installTemplateIn struct {
 	DryRun   bool              `json:"dry_run,omitempty" jsonschema:"only return what would be created"`
 	SignIn   string            `json:"sign_in,omitempty" jsonschema:"for a template with oidc: the sign-in provider (a kipitid service) as project/service, linked before the app's first deploy"`
 	Only     bool              `json:"sign_in_only,omitempty" jsonschema:"with sign_in: the provider is the only way in, the app has no accounts of its own"`
+	Groups   []string          `json:"sign_in_groups,omitempty" jsonschema:"with sign_in: only the members of these groups of the provider (and its admins) may sign in; default: everyone"`
 }
 
 func (t *tools) installTemplate(ctx context.Context, _ *mcp.CallToolRequest, in installTemplateIn) (*mcp.CallToolResult, projects.TemplateResult, error) {
 	out, err := mutate(ctx, t.c, "install_template", in.Project, func() (projects.TemplateResult, error) {
-		req := projects.TemplateInstall{Values: in.Values, DryRun: in.DryRun, SignInOnly: in.Only}
+		req := projects.TemplateInstall{Values: in.Values, DryRun: in.DryRun, SignInOnly: in.Only, SignInAccess: groupAccess(in.Groups)}
 		if in.SignIn != "" {
 			sp, err := t.c.FindSignInProvider(ctx, in.SignIn)
 			if err != nil {

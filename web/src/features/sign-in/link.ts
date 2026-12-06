@@ -1,5 +1,5 @@
 import { imageBase, type IconSource } from "@/components/service-icon";
-import { isDatabase, type AppTemplate, type SignInLink, type TemplateOIDC, type TopoProject, type TopoService } from "@/api";
+import { isDatabase, type AppTemplate, type SignInAccess, type SignInLink, type TemplateOIDC, type TopoProject, type TopoService } from "@/api";
 
 /** How app svc signs in with a provider: its template's settings, found by image or icon; undefined for an app no template describes. */
 export function oidcOf(svc: IconSource, templates: AppTemplate[]): TemplateOIDC | undefined {
@@ -20,8 +20,10 @@ export function linkRefusal(
   return "";
 }
 
-export function linkRequest({ profile, callback = "", env }: TemplateOIDC, providerId: string, only: boolean): SignInLink {
-  return { providerId, profile, callback, issuerEnv: env.issuer, clientIdEnv: env.clientId, secretEnv: env.clientSecret, onlyEnv: env.only ?? "", only: only && !!env.only };
+export const EVERYONE: SignInAccess = { restricted: false, allowedGroups: [] };
+
+export function linkRequest({ profile, callback = "", env }: TemplateOIDC, providerId: string, only: boolean, access: SignInAccess): SignInLink {
+  return { providerId, profile, callback, issuerEnv: env.issuer, clientIdEnv: env.clientId, secretEnv: env.clientSecret, onlyEnv: env.only ?? "", only: only && !!env.only, ...access };
 }
 
 const entry = (onlyEnv: string) => {
@@ -44,3 +46,6 @@ export function withOnly(env: Record<string, string>, onlyEnv: string, on: boole
 
 /** A provider or an app by name: its project's when the service is just "app", as templates call it. */
 export const serviceLabel = (s: { name: string; projectName: string }) => (s.name === "app" ? s.projectName : `${s.projectName}/${s.name}`);
+
+export const sameAccess = (a: SignInAccess, b: SignInAccess) =>
+  a.restricted === b.restricted && a.allowedGroups.length === b.allowedGroups.length && a.allowedGroups.every((g) => b.allowedGroups.includes(g));

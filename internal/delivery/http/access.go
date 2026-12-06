@@ -122,8 +122,11 @@ var routeAccess = map[string]access{
 	"DELETE /api/services/{id}/uptime":                         onService(identity.PermSettings),
 	"GET /api/services/{id}/terminal":                          onService(identity.PermTerminal),
 	"GET /api/services/{id}/connection":                        onService(identity.PermEnv),
-	// Core also checks the provider's env permission: linking reads its credential.
+	// Core also checks the provider's env permission or the sign-in feature: these use its credential.
 	"GET /api/sign-in-providers":              anyone,
+	"GET /api/sign-in-providers/{id}/groups":  anyone,
+	"GET /api/services/{id}/sign-in/access":   onService(identity.PermEnv),
+	"PUT /api/services/{id}/sign-in/access":   onService(identity.PermEnv),
 	"GET /api/services/{id}/sign-in":          onService(identity.PermEnv),
 	"PUT /api/services/{id}/sign-in":          onService(identity.PermEnv),
 	"DELETE /api/services/{id}/sign-in":       onService(identity.PermEnv),

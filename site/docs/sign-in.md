@@ -25,9 +25,21 @@ Linking:
 2. writes the issuer, the client ID and the secret into the app's env entries (the secret as a write-only entry);
 3. redeploys the app.
 
-The app needs a domain. Linking needs the **env** permission on the app, and either the **Sign-in providers** [feature](/docs/users#server-features) or the **env** permission on the provider's project. Members don't have the feature by default: a linked kipit app receives the profile of everyone in kipitid.
+The app needs a domain. Linking needs the **env** permission on the app, and either the **Sign-in providers** [feature](/docs/users#server-features) or the **env** permission on the provider's project. Members don't have the feature by default: a linked kipit app receives the profile of everyone who may sign in to it.
 
 On the **Map**, providers stand next to Traefik, outside their project. Each linked app carries its provider's name; select the app or the provider to see the lines between them.
+
+## Who can sign in
+
+**Who can sign in**, when installing or linking an app, is everyone the provider knows, or **Only some groups**. Change it any time from the app's **Sign-in** card, without a redeploy.
+
+The groups are kipitid's, shared by its apps (`family`, `friends`…): add them and choose who is in them in kipitid's **Admin › Groups**. Its admins can always sign in. This needs a kipitid with shared groups: an older one says to update it.
+
+- A **kipit** app only receives the people who may sign in to it. Someone who loses access is signed out of it at its next sync, and their data stays.
+- Any other app refuses them at their next sign-in: a session the app already gave them lasts until it ends there.
+- Groups only count for people signing in with the provider. With accounts of its own, the app is open to those too: turn them off with **Only sign in with…**.
+
+kipitid keeps the choice and its admins can change it there; kipitiny shows what kipitid says. Changing it needs the same permissions as linking. In MCP, it is `groups` in `link_sign_in`, `sign_in_groups` in `install_template`, and `set_sign_in_access`; in the API, `restricted` and `allowedGroups` when linking, `signInAccess` when installing, and `PUT /api/services/{id}/sign-in/access`.
 
 ## The provider as the only way in
 
