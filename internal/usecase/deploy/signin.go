@@ -235,7 +235,15 @@ func (c *Deployer) LinkSignIn(ctx context.Context, serviceID string, req SignInR
 	if err != nil {
 		return SignInView{}, err
 	}
-	cl, err := idp.CreateClient(ctx, domain.ClientRequest{Profile: req.Profile, ClientID: app.Name, Name: app.Name, AppURL: appURL,
+	name := app.Name
+	if name == "app" { // what templates call it: it would name every app the same at the provider
+		project, err := c.store.GetProject(ctx, app.ProjectID)
+		if err != nil {
+			return SignInView{}, err
+		}
+		name = project.Name
+	}
+	cl, err := idp.CreateClient(ctx, domain.ClientRequest{Profile: req.Profile, ClientID: name, Name: name, AppURL: appURL,
 		RedirectURIs: []string{appURL + req.Callback}})
 	if err != nil {
 		return SignInView{}, err
