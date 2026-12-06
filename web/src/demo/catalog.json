@@ -649,6 +649,90 @@
       ]
     },
     {
+      "id": "kipitchat",
+      "title": "kipitchat",
+      "description": "Chat for your friends. Communities with text and voice channels, replies, reactions and push notifications, in a light app you add to the home screen.",
+      "website": "https://github.com/kipit-labs/kipitchat",
+      "docs": "https://github.com/kipit-labs/kipitchat#configuration",
+      "icon": "kipitchat",
+      "notes": "Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.\n\n- Voice goes straight to the server on port **7881**, UDP and TCP: open both in the server's firewall. There is no TURN server, so networks that let only web ports out can't join voice.\n- On the phone, add it to the home screen to install it and get notifications.\n- No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITCHAT_SMTP_HOST`, `KIPITCHAT_SMTP_PORT`, `KIPITCHAT_SMTP_USERNAME`, `KIPITCHAT_SMTP_PASSWORD` and `KIPITCHAT_SMTP_FROM` to the service's environment.\n- To sign in with kipitid, add `KIPITCHAT_OIDC_ISSUER`, `KIPITCHAT_OIDC_CLIENT_ID` and `KIPITCHAT_OIDC_CLIENT_SECRET`, and register the app at kipitid as the [README](https://github.com/kipit-labs/kipitchat#configuration) shows.\n- Accounts and messages are in `kipitchat.db` in the `data` volume: back it up from the **Backups** tab.",
+      "category": "communication",
+      "tags": [
+        "chat",
+        "voice",
+        "discord",
+        "community",
+        "messaging",
+        "kipit labs"
+      ],
+      "inputs": [
+        {
+          "name": "DOMAIN",
+          "label": "Domain",
+          "type": "domain",
+          "placeholder": "chat.example.com",
+          "required": true
+        },
+        {
+          "name": "PUBLIC_IP",
+          "label": "Server's public IPv4",
+          "type": "text",
+          "help": "The address browsers reach the voice port at.",
+          "placeholder": "203.0.113.7",
+          "required": true
+        },
+        {
+          "name": "OPEN_SIGNUP",
+          "label": "Open sign-up",
+          "type": "checkbox",
+          "help": "Anyone may create an account. Off, only the admins' invites let people in."
+        },
+        {
+          "name": "SETUP_TOKEN",
+          "label": "Setup token",
+          "type": "secret",
+          "help": "Asked once, to create the first admin account.",
+          "required": true
+        },
+        {
+          "name": "SECRET_KEY",
+          "label": "",
+          "type": "secret",
+          "generate": 32
+        }
+      ],
+      "project": "kipitchat",
+      "compose": "",
+      "services": [
+        {
+          "name": "app",
+          "kind": "app",
+          "image": "ghcr.io/kipit-labs/kipitchat",
+          "icon": "kipitchat",
+          "port": 8080,
+          "publishedPorts": [
+            {
+              "hostPort": 7881,
+              "containerPort": 7881,
+              "protocol": "udp"
+            },
+            {
+              "hostPort": 7881,
+              "containerPort": 7881,
+              "protocol": "tcp"
+            }
+          ],
+          "volumes": [
+            {
+              "name": "data",
+              "path": "/data"
+            }
+          ],
+          "domainInput": "DOMAIN"
+        }
+      ]
+    },
+    {
       "id": "kipitfit",
       "title": "kipitfit",
       "description": "Workout tracker. Plan routines, log every set at the gym with a rest timer, see your records and progress.",
@@ -744,6 +828,72 @@
       ]
     },
     {
+      "id": "kipitid",
+      "title": "kipitid",
+      "description": "One account for all your apps. Sign-in with passkeys and a second factor, invites, friends, and OpenID Connect for Immich, Jellyfin, Forgejo, Grafana or the kipit apps.",
+      "website": "https://github.com/kipit-labs/kipitid",
+      "docs": "https://github.com/kipit-labs/kipitid#apps-openid-connect",
+      "icon": "kipitid",
+      "notes": "Open the app and create the admin account with the setup token you give here, then add a second factor (an authenticator app or a passkey) from **Settings**: the admin pages need one.\n\n- Connect an app from **Admin › Apps**: give it the issuer `https://<this domain>`, the client ID and the secret shown once. [docs/apps.md](https://github.com/kipit-labs/kipitid/blob/main/docs/apps.md) has the settings for Immich, Jellyfin, Forgejo and Grafana.\n- A kipit app (kipitrek, kipitfit, kipitchat, kipitshare) gets the friends and profile sync too: add it to `KIPITID_CLIENTS` in the service's environment, with `\"profile\": \"kipit\"` and its poke URL, as the [README](https://github.com/kipit-labs/kipitid#apps-openid-connect) shows. To install kipitid with kipitrek and kipitfit already connected, use the **kipit world** template instead.\n- No email is sent: copy invite links from **Admin › Invites**. To email them, add `KIPITID_SMTP_HOST`, `KIPITID_SMTP_PORT`, `KIPITID_SMTP_USERNAME`, `KIPITID_SMTP_PASSWORD` and `KIPITID_SMTP_FROM` to the service's environment.\n- Accounts, friends and signing keys are in the `data` volume: back it up from the **Backups** tab. Keep the secret key apart from those backups, and safe: it is the service's `KIPITID_SECRET_KEY`, and without it kipitid can't open its signing keys.",
+      "category": "security",
+      "tags": [
+        "identity",
+        "sso",
+        "oidc",
+        "passkeys",
+        "accounts",
+        "kipit labs"
+      ],
+      "inputs": [
+        {
+          "name": "DOMAIN",
+          "label": "Domain",
+          "type": "domain",
+          "help": "Where people sign in, and the apps' issuer. Passkeys are bound to it, so keep it.",
+          "placeholder": "id.example.com",
+          "required": true
+        },
+        {
+          "name": "OPEN_SIGNUP",
+          "label": "Open sign-up",
+          "type": "checkbox",
+          "help": "Anyone may create an account. Off, only the admins' invites let people in."
+        },
+        {
+          "name": "SETUP_TOKEN",
+          "label": "Setup token",
+          "type": "secret",
+          "help": "Asked once, to create the first admin account.",
+          "required": true
+        },
+        {
+          "name": "SECRET_KEY",
+          "label": "",
+          "type": "secret",
+          "generate": 32,
+          "hex": true
+        }
+      ],
+      "project": "kipitid",
+      "compose": "",
+      "services": [
+        {
+          "name": "app",
+          "kind": "app",
+          "image": "ghcr.io/kipit-labs/kipitid",
+          "icon": "kipitid",
+          "port": 8080,
+          "volumes": [
+            {
+              "name": "data",
+              "path": "/data"
+            }
+          ],
+          "domainInput": "DOMAIN"
+        }
+      ]
+    },
+    {
       "id": "kipitrek",
       "title": "kipitrek",
       "description": "Import your GPX files and see all your hikes on one map, with stats, elevation profiles, summits and friends.",
@@ -805,6 +955,65 @@
           "image": "postgis/postgis"
         }
       ]
+    },
+    {
+      "id": "kipitshare",
+      "title": "kipitshare",
+      "description": "Share big files with a link. Resumable uploads up to many gigabytes, a password, a download limit and an expiry; recipients need no account.",
+      "website": "https://github.com/kipit-labs/kipitshare",
+      "docs": "https://github.com/kipit-labs/kipitshare#configuration",
+      "icon": "kipitshare",
+      "notes": "Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.\n\n- Files are in the `data` volume, under `library/`: give its disk room. Files copied there by other means show up within seconds. Back it up from the **Backups** tab.\n- Uploads go in 10 MiB pieces, each under Traefik's 60 s limit on a request; on a very slow uplink, lower `KIPITSHARE_CHUNK_MAX`.\n- No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITSHARE_SMTP_HOST`, `KIPITSHARE_SMTP_PORT`, `KIPITSHARE_SMTP_USERNAME`, `KIPITSHARE_SMTP_PASSWORD` and `KIPITSHARE_SMTP_FROM` to the service's environment.\n- To sign in with kipitid, add `KIPITSHARE_OIDC_ISSUER`, `KIPITSHARE_OIDC_CLIENT_ID` and `KIPITSHARE_OIDC_CLIENT_SECRET`, and register the app at kipitid.",
+      "category": "storage",
+      "tags": [
+        "files",
+        "sharing",
+        "transfer",
+        "upload",
+        "wetransfer",
+        "kipit labs"
+      ],
+      "inputs": [
+        {
+          "name": "DOMAIN",
+          "label": "Domain",
+          "type": "domain",
+          "help": "Where you upload, and where the download links point.",
+          "placeholder": "share.example.com",
+          "required": true
+        },
+        {
+          "name": "SETUP_TOKEN",
+          "label": "Setup token",
+          "type": "secret",
+          "help": "Asked once, to create the first admin account.",
+          "required": true
+        },
+        {
+          "name": "SECRET_KEY",
+          "label": "",
+          "type": "secret",
+          "generate": 32
+        }
+      ],
+      "project": "kipitshare",
+      "compose": "",
+      "services": [
+        {
+          "name": "app",
+          "kind": "app",
+          "image": "ghcr.io/kipit-labs/kipitshare",
+          "icon": "kipitshare",
+          "port": 8080,
+          "volumes": [
+            {
+              "name": "data",
+              "path": "/data"
+            }
+          ],
+          "domainInput": "DOMAIN"
+        }
+      ]
     }
   ],
   "logos": [
@@ -817,6 +1026,15 @@
         "beszel-agent"
       ],
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 56 70\"><defs><linearGradient id=\"g\" x1=\"0%\" y1=\"20%\" x2=\"100%\" y2=\"120%\"><stop offset=\"0%\" stop-color=\"#747bff\"/><stop offset=\"100%\" stop-color=\"#24eb5c\"/></linearGradient></defs><path fill=\"url(#g)\" d=\"M35 70H0V0h35q4.4 0 8.2 1.7a21.4 21.4 0 0 1 6.6 4.5q2.9 2.8 4.5 6.6Q56 16.7 56 21a15.4 15.4 0 0 1-.3 3.2 17.6 17.6 0 0 1-.2.8 19.4 19.4 0 0 1-1.5 4 17 17 0 0 1-2.4 3.4 13.5 13.5 0 0 1-2.6 2.3 12.5 12.5 0 0 1-.4.3q1.7 1 3 2.5Q53 39.1 54 41a18.3 18.3 0 0 1 1.5 4 17.4 17.4 0 0 1 .5 3 15.3 15.3 0 0 1 0 1q0 4.4-1.7 8.2a21.4 21.4 0 0 1-4.5 6.6q-2.8 2.9-6.6 4.6Q39.4 70 35 70ZM14 14v14h21a7 7 0 0 0 2.3-.3 6.6 6.6 0 0 0 .4-.2Q39 27 40 26a6.9 6.9 0 0 0 1.5-2.2q.5-1.3.5-2.8a7 7 0 0 0-.4-2.3 6.6 6.6 0 0 0-.1-.4Q40.9 17 40 16a7 7 0 0 0-2.3-1.4 6.9 6.9 0 0 0-2.5-.6 7.9 7.9 0 0 0-.2 0H14Zm0 28v14h21a7 7 0 0 0 2.3-.4 6.6 6.6 0 0 0 .4-.1Q39 54.9 40 54a7 7 0 0 0 1.5-2.2 6.9 6.9 0 0 0 .5-2.6 7.9 7.9 0 0 0 0-.2 7 7 0 0 0-.4-2.3 6.6 6.6 0 0 0-.1-.4Q40.9 45 40 44a7 7 0 0 0-2.3-1.5 6.9 6.9 0 0 0-2.5-.6 7.9 7.9 0 0 0-.2 0H14Z\"/></svg>"
+    },
+    {
+      "name": "kipitchat",
+      "label": "kipitchat",
+      "color": "#FF9F1C",
+      "images": [
+        "kipitchat"
+      ],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 26 26\"><rect x=\"1\" y=\"1\" width=\"24\" height=\"24\" rx=\"5\" fill=\"#2e2114\"/><g transform=\"translate(4.6 12.9) scale(.55) translate(-5 -6.5)\"><path d=\"M8 6.5h10a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-6.5l-4 3.5v-3.6A3 3 0 0 1 5 14.5v-5a3 3 0 0 1 3-3Z\" fill=\"#ff9f1c\"/><g fill=\"#2e2114\"><circle cx=\"9.5\" cy=\"12\" r=\"1.25\"/><circle cx=\"13\" cy=\"12\" r=\"1.25\"/><circle cx=\"16.5\" cy=\"12\" r=\"1.25\"/></g></g></svg>"
     },
     {
       "name": "kipitfit",
@@ -844,6 +1062,15 @@
         "kipitrek"
       ],
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 26 26\"><rect x=\"1\" y=\"1\" width=\"24\" height=\"24\" rx=\"5\" fill=\"#1a2b22\"/><path d=\"M5.5 20 9.5 13.5 13.5 20Z\" fill=\"#ff6b4a\" stroke=\"#ff6b4a\" stroke-width=\"1\" stroke-linejoin=\"round\"/></svg>"
+    },
+    {
+      "name": "kipitshare",
+      "label": "kipitshare",
+      "color": "#38BDF8",
+      "images": [
+        "kipitshare"
+      ],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 26 26\"><rect x=\"1\" y=\"1\" width=\"24\" height=\"24\" rx=\"5\" fill=\"#0c2533\"/><g transform=\"translate(4.6 12.9) scale(.55) translate(-5 -6.5)\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 4v10\"/><path d=\"m8.5 9.5 4.5 4.5 4.5-4.5\"/><path d=\"M5 16v2.5A1.5 1.5 0 0 0 6.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16\"/></g></svg>"
     },
     {
       "name": "mailpit",

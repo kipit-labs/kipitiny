@@ -1,0 +1,64 @@
+# kipitid alone: accounts, friends and an OpenID Connect provider for other
+# apps. Its SQLite database (signing keys included, sealed with the secret
+# key) is in a volume. kipit world installs it with kipitrek and kipitfit.
+x-template:
+  title: kipitid
+  description: One account for all your apps. Sign-in with passkeys and a second factor, invites, friends, and OpenID Connect for Immich, Jellyfin, Forgejo, Grafana or the kipit apps.
+  website: https://github.com/kipit-labs/kipitid
+  docs: https://github.com/kipit-labs/kipitid#apps-openid-connect
+  icon: kipitid
+  category: security
+  tags: [identity, sso, oidc, passkeys, accounts, kipit labs]
+  notes: |
+    Open the app and create the admin account with the setup token you give here, then add a second factor (an authenticator app or a passkey) from **Settings**: the admin pages need one.
+
+    - Connect an app from **Admin › Apps**: give it the issuer `https://<this domain>`, the client ID and the secret shown once. [docs/apps.md](https://github.com/kipit-labs/kipitid/blob/main/docs/apps.md) has the settings for Immich, Jellyfin, Forgejo and Grafana.
+    - A kipit app (kipitrek, kipitfit, kipitchat, kipitshare) gets the friends and profile sync too: add it to `KIPITID_CLIENTS` in the service's environment, with `"profile": "kipit"` and its poke URL, as the [README](https://github.com/kipit-labs/kipitid#apps-openid-connect) shows. To install kipitid with kipitrek and kipitfit already connected, use the **kipit world** template instead.
+    - No email is sent: copy invite links from **Admin › Invites**. To email them, add `KIPITID_SMTP_HOST`, `KIPITID_SMTP_PORT`, `KIPITID_SMTP_USERNAME`, `KIPITID_SMTP_PASSWORD` and `KIPITID_SMTP_FROM` to the service's environment.
+    - Accounts, friends and signing keys are in the `data` volume: back it up from the **Backups** tab. Keep the secret key apart from those backups, and safe: it is the service's `KIPITID_SECRET_KEY`, and without it kipitid can't open its signing keys.
+  logo:
+    label: kipitid
+    color: "#FF4FA3"
+    images: [kipitid]
+  inputs:
+    - name: DOMAIN
+      label: Domain
+      type: domain
+      required: true
+      placeholder: id.example.com
+      help: Where people sign in, and the apps' issuer. Passkeys are bound to it, so keep it.
+    - name: OPEN_SIGNUP
+      label: Open sign-up
+      type: checkbox
+      help: Anyone may create an account. Off, only the admins' invites let people in.
+    - name: SETUP_TOKEN
+      label: Setup token
+      type: secret
+      required: true
+      help: Asked once, to create the first admin account.
+    # Seals the signing keys, as 64 hex characters.
+    - name: SECRET_KEY
+      generate: 32
+      hex: true
+name: kipitid
+services:
+  app:
+    image: ghcr.io/kipit-labs/kipitid:0.7.0
+    expose: ["8080"]
+    environment:
+      KIPITID_APP_URL: https://${DOMAIN}
+      KIPITID_REGISTRATION_ENABLED: ${OPEN_SIGNUP}
+      KIPITID_SETUP_TOKEN: ${SETUP_TOKEN}
+      KIPITID_SECRET_KEY: ${SECRET_KEY}
+      # Traefik, on a Docker network, sets X-Forwarded-For.
+      KIPITID_REAL_IP_HEADER: X-Forwarded-For
+      KIPITID_TRUSTED_PROXIES: 172.16.0.0/12,192.168.0.0/16,10.0.0.0/8
+    volumes:
+      - data:/data
+    x-kipitiny:
+      domain: ${DOMAIN}
+      icon: kipitid
+      health_path: /api/health
+      secrets: [KIPITID_SETUP_TOKEN, KIPITID_SECRET_KEY]
+volumes:
+  data: {}
