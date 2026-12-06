@@ -21,7 +21,13 @@ export interface TemplateOIDC {
   env: { issuer: string; clientId: string; clientSecret: string; only?: string };
 }
 
-export interface SignInLink {
+/** Who may sign in to an app: everyone its provider knows, or only its admins and the members of some groups. */
+export interface SignInAccess {
+  restricted: boolean;
+  allowedGroups: string[];
+}
+
+export interface SignInLink extends SignInAccess {
   providerId: string;
   profile: TemplateOIDC["profile"];
   callback: string;

@@ -19,13 +19,22 @@ func TestSignInRoutes(t *testing.T) {
 	t.Setenv("DOCKER_HOST", "unix:///nonexistent/docker.sock")
 	ctx := context.Background()
 	m := newMembers(t)
-	clients := map[string]bool{}
+	clients, access := map[string]bool{}, `{"restricted":false}`
 	idp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case "POST":
 			clients["chat"] = true
 			w.WriteHeader(http.StatusCreated)
 			_, _ = w.Write([]byte(`{"clientId":"chat","clientSecret":"s"}`))
+		case "GET":
+			if strings.HasSuffix(r.URL.Path, "/groups") {
+				_, _ = w.Write([]byte(`["family"]`))
+				return
+			}
+			_, _ = w.Write([]byte(access))
+		case "PUT":
+			b, _ := io.ReadAll(r.Body)
+			access = string(b)
 		case "DELETE":
 			delete(clients, strings.TrimPrefix(r.URL.Path, "/api/provision/clients/"))
 			w.WriteHeader(http.StatusNoContent)
@@ -92,7 +101,28 @@ func TestSignInRoutes(t *testing.T) {
 	if len(linked) != 1 || len(linked[0].Apps) != 1 || linked[0].Apps[0].Name != "chat" {
 		t.Errorf("providers = %+v", linked)
 	}
+	var groups []string
+	do("GET", "/api/sign-in-providers/"+provider.ID+"/groups", "", 200, &groups)
+	if len(groups) != 1 || groups[0] != "family" {
+		t.Errorf("groups = %v", groups)
+	}
+	do("GET", "/api/sign-in-providers/"+app.ID+"/groups", "", 400, nil)
+	var who struct {
+		Restricted    bool
+		AllowedGroups []string
+	}
+	do("GET", "/api/services/"+app.ID+"/sign-in/access", "", 200, &who)
+	if who.Restricted || who.AllowedGroups == nil {
+		t.Errorf("access = %+v", who)
+	}
+	do("PUT", "/api/services/"+app.ID+"/sign-in/access", `{"restricted":true,"allowedGroups":["work"]}`, 400, nil)
+	do("PUT", "/api/services/"+app.ID+"/sign-in/access", `{"restricted":true,"allowedGroups":["family"]}`, 204, nil)
+	do("GET", "/api/services/"+app.ID+"/sign-in/access", "", 200, &who)
+	if !who.Restricted || len(who.AllowedGroups) != 1 {
+		t.Errorf("access after = %+v", who)
+	}
 	do("DELETE", "/api/services/"+app.ID+"/sign-in", "", 204, nil)
+	do("GET", "/api/services/"+app.ID+"/sign-in/access", "", 404, nil)
 	do("GET", "/api/services/"+app.ID+"/sign-in", "", 200, &got)
 	if got.SignIn != nil || len(clients) != 0 {
 		t.Errorf("after unlinking: %+v, kipitid has %v", got, clients)

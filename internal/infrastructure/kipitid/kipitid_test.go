@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/kipit-labs/kipitiny/internal/domain"
@@ -98,5 +99,53 @@ func TestErrors(t *testing.T) {
 	}
 	if _, err := New("http://127.0.0.1:1", "k").CreateClient(context.Background(), domain.ClientRequest{}); err == nil {
 		t.Error("kipitid unreachable: no error")
+	}
+}
+
+// Who may sign in: sent with a client only when restricted (an older kipitid refuses fields it doesn't know), read
+// from the client, changed on its own route.
+func TestAccess(t *testing.T) {
+	ctx := context.Background()
+	c, got := fake(t, http.StatusOK, `{"id":"chat","restricted":true,"allowedGroups":["family"],"name":"chat"}`)
+	family := domain.SignInAccess{Restricted: true, AllowedGroups: []string{"family"}}
+	if a, err := c.Access(ctx, "chat"); err != nil || !reflect.DeepEqual(a, family) {
+		t.Errorf("access = %+v, %v", a, err)
+	}
+	if err := c.SetAccess(ctx, "chat", family); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{"method": "PUT", "path": "/api/provision/clients/chat/access", "auth": "Bearer key",
+		"body": map[string]any{"restricted": true, "allowedGroups": []any{"family"}}}
+	if !reflect.DeepEqual((*got)[1], want) {
+		t.Errorf("sent %v", (*got)[1])
+	}
+	if _, err := c.CreateClient(ctx, domain.ClientRequest{Profile: "kipit", Access: family}); err != nil {
+		t.Fatal(err)
+	}
+	if body := (*got)[2]["body"].(map[string]any); body["restricted"] != true || !reflect.DeepEqual(body["allowedGroups"], []any{"family"}) {
+		t.Errorf("a restricted client: %v", body)
+	}
+
+	c, got = fake(t, http.StatusOK, `["family","friends"]`)
+	if gs, err := c.Groups(ctx); err != nil || !reflect.DeepEqual(gs, []string{"family", "friends"}) || (*got)[0]["path"] != "/api/provision/groups" {
+		t.Errorf("groups = %v, %v, asked %v", gs, err, *got)
+	}
+	c, _ = fake(t, http.StatusNotFound, `{"code":"not_found","error":"not found"}`)
+	if _, err := c.Groups(ctx); !errors.Is(err, domain.ErrInvalid) || !strings.Contains(err.Error(), "update it") {
+		t.Errorf("groups of an older kipitid: %v", err)
+	}
+	// A route kipitid doesn't have asks for a session before anything else.
+	old, _ := fake(t, http.StatusUnauthorized, `{"code":"signed_out","error":"sign in first"}`)
+	if _, err := old.Groups(ctx); !errors.Is(err, domain.ErrInvalid) || !strings.Contains(err.Error(), "update it") {
+		t.Errorf("a kipitid without the route: %v", err)
+	}
+	if _, err := old.CreateClient(ctx, domain.ClientRequest{Profile: "kipit"}); !errors.Is(err, domain.ErrInvalid) || !strings.Contains(err.Error(), "update it") {
+		t.Errorf("a kipitid without the provision API: %v", err)
+	}
+	_, err := c.Access(ctx, "chat")
+	for _, err := range []error{err, c.SetAccess(ctx, "chat", family)} {
+		if !errors.Is(err, domain.ErrInvalid) || !strings.Contains(err.Error(), "link it again") {
+			t.Errorf("a client gone at kipitid: %v", err)
+		}
 	}
 }

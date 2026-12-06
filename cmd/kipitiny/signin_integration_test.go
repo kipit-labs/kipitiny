@@ -18,7 +18,7 @@ import (
 // fakeKipitid is the outside service of the sign-in journey: a kipitid's provision API, for the secret "provision".
 func fakeKipitid(t *testing.T) (url string, clients func() []string) {
 	var mu sync.Mutex
-	ids := []string{}
+	ids, access := []string{}, domain.SignInAccess{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -31,8 +31,24 @@ func fakeKipitid(t *testing.T) (url string, clients func() []string) {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		var req struct{ ClientID, AppURL string }
+		if r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/groups") {
+			_ = json.NewEncoder(w).Encode([]string{"family", "friends"})
+			return
+		}
+		if r.Method == http.MethodGet {
+			_ = json.NewEncoder(w).Encode(access)
+			return
+		}
+		if r.Method == http.MethodPut {
+			_ = json.NewDecoder(r.Body).Decode(&access)
+			return
+		}
+		var req struct {
+			ClientID, AppURL string
+			domain.SignInAccess
+		}
 		_ = json.NewDecoder(r.Body).Decode(&req)
+		access = req.SignInAccess
 		ids = append(ids, req.ClientID+" "+req.AppURL)
 		w.WriteHeader(http.StatusCreated)
 		_ = json.NewEncoder(w).Encode(map[string]string{"clientId": req.ClientID, "clientSecret": "s3cret"})
@@ -83,7 +99,7 @@ func TestAPISignInLink(t *testing.T) {
 	}
 
 	link := map[string]any{"providerId": provider.ID, "profile": "kipit", "issuerEnv": "ISSUER", "clientIdEnv": "CLIENT", "secretEnv": "SECRET",
-		"onlyEnv": "LOCAL_LOGIN=false", "only": true}
+		"onlyEnv": "LOCAL_LOGIN=false", "only": true, "restricted": true, "allowedGroups": []string{"family"}}
 	// Whoever sets the app's environment links it once given the providers, without access to the provider's project.
 	tokenID, token := admin.tokenFor(chat.ID, "env")
 	member := a.withToken(t, token)
@@ -95,6 +111,20 @@ func TestAPISignInLink(t *testing.T) {
 		t.Errorf("clients at the provider: %q", got)
 	}
 	env("the linked app redeployed", map[string]string{"ISSUER": issuer, "CLIENT": "chat", "SECRET": "s3cret", "LOCAL_LOGIN": "false"})
+	// Linked for the family; its friends are let in later, without a redeploy.
+	var who domain.SignInAccess
+	member.do(http.MethodGet, "/api/services/"+app.ID+"/sign-in/access", nil, &who, http.StatusOK)
+	if !who.Restricted || !slices.Equal(who.AllowedGroups, []string{"family"}) {
+		t.Errorf("who may sign in: %+v", who)
+	}
+	var groups []string
+	member.do(http.MethodGet, "/api/sign-in-providers/"+provider.ID+"/groups", nil, &groups, http.StatusOK)
+	who.AllowedGroups = groups
+	member.do(http.MethodPut, "/api/services/"+app.ID+"/sign-in/access", who, nil, http.StatusNoContent)
+	member.do(http.MethodGet, "/api/services/"+app.ID+"/sign-in/access", nil, &who, http.StatusOK)
+	if !slices.Equal(who.AllowedGroups, []string{"family", "friends"}) {
+		t.Errorf("who may sign in after: %+v", who)
+	}
 	admin.do(http.MethodPut, "/api/services/"+app.ID+"/sign-in", link, nil, http.StatusConflict)
 	admin.do(http.MethodPatch, "/api/services/"+app.ID, map[string]any{"env": map[string]string{}}, nil, http.StatusBadRequest)
 

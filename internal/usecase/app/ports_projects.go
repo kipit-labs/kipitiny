@@ -41,8 +41,8 @@ func (p projectsPorts) SignInCleanup(ctx context.Context, svcs ...domain.Service
 	return p.c.SignInCleanup(ctx, svcs...)
 }
 
-func (p projectsPorts) CheckSignInProvider(ctx context.Context, providerID string) error {
-	return p.c.CheckSignInProvider(ctx, providerID)
+func (p projectsPorts) CheckSignInProvider(ctx context.Context, providerID string, access domain.SignInAccess) error {
+	return p.c.CheckSignInProvider(ctx, providerID, access)
 }
 
 func (p projectsPorts) LinkSignIn(ctx context.Context, serviceID string, req deploy.SignInRequest) (deploy.SignInView, error) {

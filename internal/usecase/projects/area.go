@@ -102,6 +102,6 @@ type Manager interface {
 	// Sign-in: SignInCleanup refuses deleting a provider in use, and returns what deletes the deleted apps'
 	// clients. LinkSignIn links an installed app.
 	SignInCleanup(ctx context.Context, svcs ...domain.Service) (func(), error)
-	CheckSignInProvider(ctx context.Context, providerID string) error
+	CheckSignInProvider(ctx context.Context, providerID string, access domain.SignInAccess) error
 	LinkSignIn(ctx context.Context, serviceID string, req deploy.SignInRequest) (deploy.SignInView, error)
 }

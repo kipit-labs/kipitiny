@@ -1,6 +1,6 @@
 import type { Backup } from "@/features/backups/types";
 import type { Maintenance, ServiceKind } from "@/features/services/types";
-import type { TemplateOIDC } from "@/features/sign-in/types";
+import type { SignInAccess, TemplateOIDC } from "@/features/sign-in/types";
 
 export type Project = {
   id: string;
@@ -149,6 +149,8 @@ export interface TemplateInstall {
   signIn?: string;
   /** Makes it the app's only way in. */
   signInOnly?: boolean;
+  /** Who may sign in with it. */
+  signInAccess?: SignInAccess;
   dryRun?: boolean;
 }
 

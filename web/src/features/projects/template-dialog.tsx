@@ -16,6 +16,7 @@ import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { StepNode, Stepper, type StepState } from "@kipit-labs/kipitidy/stepper";
 import { OWN_ACCOUNTS, SignInFields } from "@/features/sign-in/install-fields";
+import { EVERYONE } from "@/features/sign-in/link";
 import { useSignInOptions } from "@/features/sign-in/link-form";
 import { useDocsUrl } from "@/lib/docs";
 import { api, isDatabase, type AppTemplate, type Deployment, type Service, type TemplateInstall, type TemplateResult } from "../../api";
@@ -143,6 +144,7 @@ function InstallForm({
   const { providers } = useSignInOptions(!!t.oidc);
   const [pickedSignIn, setSignIn] = useState("");
   const [signInOnly, setSignInOnly] = useState(true);
+  const [signInAccess, setSignInAccess] = useState(EVERYONE);
   const signIn = pickedSignIn || (providers.length === 1 ? providers[0].id : OWN_ACCOUNTS);
   const linked = signIn !== OWN_ACCOUNTS;
 
@@ -150,7 +152,7 @@ function InstallForm({
     ...(projectId ? { projectId } : { newProject: { name: name.trim(), serverId } }),
     // Unset optional inputs take the template's default.
     values: Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim())),
-    ...(linked && { signIn, signInOnly: signInOnly && !!t.oidc?.env.only }),
+    ...(linked && { signIn, signInOnly: signInOnly && !!t.oidc?.env.only, signInAccess }),
     dryRun,
   });
   const preview = useMutation({
@@ -309,6 +311,12 @@ function InstallForm({
             value={signIn}
             onValueChange={(v) => {
               setSignIn(v);
+              setSignInAccess(EVERYONE); // groups are the provider's
+              changed();
+            }}
+            access={signInAccess}
+            onAccessChange={(v) => {
+              setSignInAccess(v);
               changed();
             }}
             only={signInOnly}

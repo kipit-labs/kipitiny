@@ -40,6 +40,18 @@ type IdentityProvider interface {
 	CreateClient(ctx context.Context, req ClientRequest) (OIDCClient, error)
 	// DeleteClient deletes client id; one already gone is no error.
 	DeleteClient(ctx context.Context, id string) error
+	// Access is who may sign in to client id; SetAccess changes it.
+	Access(ctx context.Context, id string) (SignInAccess, error)
+	SetAccess(ctx context.Context, id string, a SignInAccess) error
+	// Groups are the groups of people a client can be restricted to.
+	Groups(ctx context.Context) ([]string, error)
+}
+
+// SignInAccess is who may sign in to an app: everyone the provider knows, or, restricted, its admins and the members
+// of the allowed groups.
+type SignInAccess struct {
+	Restricted    bool     `json:"restricted"`
+	AllowedGroups []string `json:"allowedGroups"`
 }
 
 // ClientRequest is the client an app needs: a kipit app is described by its URL, any other by its redirect URIs.
@@ -50,6 +62,7 @@ type ClientRequest struct {
 	Name         string
 	AppURL       string
 	RedirectURIs []string
+	Access       SignInAccess
 }
 
 // OIDCClient is a client made at a provider.

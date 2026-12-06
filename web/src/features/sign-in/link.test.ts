@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppTemplate } from "@/api";
-import { isOnly, linkRefusal, linkRequest, oidcOf, serviceLabel, withOnly } from "./link";
+import { EVERYONE, isOnly, linkRefusal, linkRequest, oidcOf, sameAccess, serviceLabel, withOnly } from "./link";
 
 const oidc = { service: "app", profile: "kipit" as const, env: { issuer: "ISS", clientId: "ID", clientSecret: "SEC", only: "LOCAL=false" } };
 const templates = [
@@ -35,9 +35,19 @@ describe("linkRefusal", () => {
 
 describe("linkRequest", () => {
   it("fills what the template says", () =>
-    expect(linkRequest(oidc, "p", true)).toEqual({ providerId: "p", profile: "kipit", callback: "", issuerEnv: "ISS", clientIdEnv: "ID", secretEnv: "SEC", onlyEnv: "LOCAL=false", only: true }));
+    expect(linkRequest(oidc, "p", true, { restricted: true, allowedGroups: ["family"] })).toEqual({ restricted: true, allowedGroups: ["family"], providerId: "p", profile: "kipit", callback: "", issuerEnv: "ISS", clientIdEnv: "ID", secretEnv: "SEC", onlyEnv: "LOCAL=false", only: true }));
   it("never asks for the only way in from an app without one", () =>
-    expect(linkRequest({ ...oidc, env: { ...oidc.env, only: undefined } }, "p", true)).toMatchObject({ onlyEnv: "", only: false }));
+    expect(linkRequest({ ...oidc, env: { ...oidc.env, only: undefined } }, "p", true, EVERYONE)).toMatchObject({ onlyEnv: "", only: false }));
+});
+
+describe("sameAccess", () => {
+  const only = (...allowedGroups: string[]) => ({ restricted: true, allowedGroups });
+  it.each([
+    ["the same groups in another order", only("a", "b"), only("b", "a"), true],
+    ["a group less", only("a", "b"), only("a"), false],
+    ["another group", only("a"), only("b"), false],
+    ["admins only and everyone", only(), EVERYONE, false],
+  ])("compares %s", (_, a, b, same) => expect(sameAccess(a, b)).toBe(same));
 });
 
 describe("the only way in", () => {

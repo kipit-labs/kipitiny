@@ -1,9 +1,9 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Clock, ExternalLink, Fingerprint, KeyRound, Unlink } from "lucide-react";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { api, type Service, type SignInApp, type SignInView } from "@/api";
+import { api, type Service, type SignInAccess, type SignInApp, type SignInView } from "@/api";
 import { ErrorText } from "@/components/common";
 import { timeAgo } from "@/lib/format";
 import { Button } from "@kipit-labs/kipitidy/button";
@@ -12,7 +12,8 @@ import { Meta, MetaItem } from "@kipit-labs/kipitidy/meta";
 import { Mono } from "@kipit-labs/kipitidy/mono";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Switch } from "@kipit-labs/kipitidy/switch";
-import { isOnly, oidcOf, serviceLabel, withOnly } from "./link";
+import { AccessField } from "./access-field";
+import { isOnly, oidcOf, sameAccess, serviceLabel, withOnly } from "./link";
 import { LinkForm, useSignInOptions, useSignInRefresh } from "./link-form";
 
 /** What unlinking does to an app, said before it happens. */
@@ -47,7 +48,7 @@ export function SignInSection({ svc, projectName, gitManaged, canDeploy, busy }:
         <SignInApps apps={provider.apps} />
       </Section>
     );
-  if (link.data) return <Linked svc={svc} projectName={projectName} link={link.data} gitManaged={gitManaged} canDeploy={canDeploy} busy={busy} />;
+  if (link.data) return <Linked canRestrict={providers.some((p) => p.id === link.data!.providerId)} svc={svc} projectName={projectName} link={link.data} gitManaged={gitManaged} canDeploy={canDeploy} busy={busy} />;
   const oidc = oidcOf(svc, templates);
   // A git project's environment is its compose file's: there is nothing to link here.
   if (link.data === undefined || !oidc || !providers.length || gitManaged) return null;
@@ -69,7 +70,7 @@ export function SignInSection({ svc, projectName, gitManaged, canDeploy, busy }:
   );
 }
 
-function Linked({ svc, projectName, link, gitManaged, canDeploy, busy }: Props & { link: SignInView }) {
+function Linked({ svc, projectName, link, gitManaged, canDeploy, busy, canRestrict }: Props & { link: SignInView; canRestrict: boolean }) {
   const refresh = useSignInRefresh(svc.id);
   const provider = serviceLabel(link.provider);
   const name = serviceLabel({ name: svc.name, projectName });
@@ -140,6 +141,7 @@ function Linked({ svc, projectName, link, gitManaged, canDeploy, busy }: Props &
             {link.createdBy && ` by ${link.createdBy}`}
           </MetaItem>
         </Meta>
+        <Access serviceId={svc.id} name={name} link={link} canChange={canRestrict} ownAccounts={!link.onlyEnv || !isOnly(svc.env, link.onlyEnv)} />
         {link.onlyEnv && !gitManaged && (
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -176,6 +178,45 @@ function Linked({ svc, projectName, link, gitManaged, canDeploy, busy }: Props &
         )}
       </div>
     </Section>
+  );
+}
+
+/** Who may sign in to a linked app, as its provider says: its admins may have changed it there. */
+function Access({ serviceId, name, link, canChange, ownAccounts }: { serviceId: string; name: string; link: SignInView; canChange: boolean; ownAccounts: boolean }) {
+  const qc = useQueryClient();
+  const queryKey = ["sign-in-access", serviceId, link.clientId];
+  const saved = useQuery({ queryKey, queryFn: () => api.signInAccess(serviceId) });
+  const [draft, setDraft] = useState<SignInAccess | null>(null);
+  const save = useMutation({
+    meta: { error: "Couldn't change who can sign in" },
+    mutationFn: (access: SignInAccess) => api.setSignInAccess(serviceId, access),
+    onSuccess: (_, access) => {
+      qc.setQueryData(queryKey, access);
+      setDraft(null);
+      toast.success(access.restricted ? `Only the groups you picked can sign in to ${name}` : `Everyone in ${serviceLabel(link.provider)} can sign in to ${name}`);
+    },
+  });
+  if (!saved.data) return <ErrorText error={saved.error} />;
+  if (!canChange)
+    return (
+      <p className="text-sm text-muted-foreground">
+        {saved.data.restricted ? `Only some groups can sign in: ${saved.data.allowedGroups.join(", ") || "admins"}.` : `Everyone in ${serviceLabel(link.provider)} can sign in.`}
+      </p>
+    );
+  return (
+    <div className="space-y-3">
+      <AccessField provider={link.provider} value={draft ?? saved.data} onValueChange={setDraft} ownAccounts={ownAccounts} disabled={save.isPending} />
+      {draft && !sameAccess(draft, saved.data) && (
+        <div className="flex gap-2">
+          <Button size="sm" loading={save.isPending} onClick={() => save.mutate(draft)}>
+            Save who can sign in
+          </Button>
+          <Button size="sm" variant="ghost" disabled={save.isPending} onClick={() => setDraft(null)}>
+            Cancel
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }
 

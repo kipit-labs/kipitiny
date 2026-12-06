@@ -16,6 +16,8 @@ import (
 	"github.com/kipit-labs/kipitiny/internal/domain"
 )
 
+const groupsPath = "/api/provision/groups"
+
 // Client is a kipitid's provision API.
 type Client struct {
 	BaseURL string // where the manager reaches kipitid: its address on the proxy network, or its public URL
@@ -37,6 +39,9 @@ func (c *Client) CreateClient(ctx context.Context, req domain.ClientRequest) (do
 		body["redirectURIs"] = req.RedirectURIs
 		body["postLogoutRedirectURIs"] = []string{req.AppURL + "/"}
 	}
+	if req.Access.Restricted { // a kipitid without shared groups refuses fields it doesn't know
+		body["restricted"], body["allowedGroups"] = true, req.Access.AllowedGroups
+	}
 	var out struct{ ClientID, ClientSecret string }
 	if err := c.do(ctx, http.MethodPost, "/api/provision/clients", body, &out); err != nil {
 		return domain.OIDCClient{}, err
@@ -47,6 +52,25 @@ func (c *Client) CreateClient(ctx context.Context, req domain.ClientRequest) (do
 // DeleteClient deletes client id; kipitid answers 204 for one already gone.
 func (c *Client) DeleteClient(ctx context.Context, id string) error {
 	return c.do(ctx, http.MethodDelete, "/api/provision/clients/"+url.PathEscape(id), nil, nil)
+}
+
+// Access is who may sign in to client id.
+func (c *Client) Access(ctx context.Context, id string) (domain.SignInAccess, error) {
+	a := domain.SignInAccess{AllowedGroups: []string{}}
+	err := c.do(ctx, http.MethodGet, "/api/provision/clients/"+url.PathEscape(id), nil, &a)
+	return a, err
+}
+
+// SetAccess changes who may sign in to client id.
+func (c *Client) SetAccess(ctx context.Context, id string, a domain.SignInAccess) error {
+	return c.do(ctx, http.MethodPut, "/api/provision/clients/"+url.PathEscape(id)+"/access", a, nil)
+}
+
+// Groups are kipitid's shared groups.
+func (c *Client) Groups(ctx context.Context) ([]string, error) {
+	groups := []string{}
+	err := c.do(ctx, http.MethodGet, groupsPath, nil, &groups)
+	return groups, err
 }
 
 func (c *Client) do(ctx context.Context, method, path string, body, out any) error {
@@ -89,9 +113,17 @@ func (c *Client) do(ctx context.Context, method, path string, body, out any) err
 func answerErr(res *http.Response) error {
 	var e struct{ Code, Error string }
 	_ = json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&e)
+	// A kipitid asks for a session on a route it doesn't have, rather than answer 404.
+	noRoute := res.StatusCode == http.StatusUnauthorized && e.Code == "signed_out"
 	switch {
+	case res.Request.URL.Path == groupsPath && (noRoute || res.StatusCode == http.StatusNotFound):
+		return fmt.Errorf("%w: this kipitid has no groups shared by apps: update it", domain.ErrInvalid)
+	case noRoute:
+		return fmt.Errorf("%w: this kipitid is too old for it: update it", domain.ErrInvalid)
 	case res.StatusCode == http.StatusNotFound && e.Code == "not_found" && res.Request.Method == http.MethodPost:
 		return fmt.Errorf("%w: kipitid has no provision API: update it and set KIPITID_PROVISION_SECRET", domain.ErrInvalid)
+	case res.StatusCode == http.StatusNotFound && res.Request.Method != http.MethodDelete:
+		return fmt.Errorf("%w: kipitid doesn't have this app's client any more: unlink the app, then link it again", domain.ErrInvalid)
 	case res.StatusCode == http.StatusUnauthorized:
 		return fmt.Errorf("%w: kipitid refused its KIPITID_PROVISION_SECRET", domain.ErrInvalid)
 	case res.StatusCode == http.StatusConflict:

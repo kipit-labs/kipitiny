@@ -10,7 +10,7 @@ import { connection, passwordManager, progressed, scheduled, secretConnections, 
 import { cleanupStart, cleanupView } from "./routes-c";
 import { HttpError, MASK, db, dbDemo, demoTagList, demoTags, invalid, isDb, nameRe, newId, notFound, now, projectOf, save, serviceOf, view } from "./state";
 import { hostStats, securityReport, topology } from "./stats";
-import { linkRequest } from "@/features/sign-in/link";
+import { EVERYONE, linkRequest } from "@/features/sign-in/link";
 import { linkSignIn } from "./sign-in";
 import { compose, demoNotices, demoPreviewSettings, demoSeedRules, previewSeed, previewSettings } from "./views";
 
@@ -261,7 +261,7 @@ export const routesA: Route[] = [
           updatedAt: now(),
         });
         db.services.push(s);
-        if (body.signIn && t.oidc?.service === s.name) linkSignIn(s.id, linkRequest(t.oidc, body.signIn, !!body.signInOnly));
+        if (body.signIn && t.oidc?.service === s.name) linkSignIn(s.id, linkRequest(t.oidc, body.signIn, !!body.signInOnly, body.signInAccess ?? EVERYONE));
         const start = Date.now() + (isDb(s) ? 0 : dbsFor);
         scheduled.push({ serviceId: s.id, start, end: start + (isDb(s) ? 2400 : 3000) });
       }

@@ -27,6 +27,8 @@ type TemplateInstall struct {
 	SignIn string `json:"signIn,omitempty"`
 	// SignInOnly makes it the app's only way in: no password or sign-up of the app's own.
 	SignInOnly bool `json:"signInOnly,omitempty"`
+	// SignInAccess is who may sign in to it with the provider.
+	SignInAccess domain.SignInAccess `json:"signInAccess,omitzero"`
 }
 
 // NewProject is a project to create on a server (this one when empty).
@@ -75,7 +77,7 @@ func (c *Projects) InstallTemplate(ctx context.Context, id string, in TemplateIn
 	}
 	opts := deploy.ApplyOptions{Env: env, Deploy: true}
 	if in.SignIn != "" {
-		if opts.AfterDatabases, err = c.signInHook(ctx, t, in.SignIn, in.SignInOnly); err != nil {
+		if opts.AfterDatabases, err = c.signInHook(ctx, t, in); err != nil {
 			return TemplateResult{}, err
 		}
 	}
@@ -127,22 +129,22 @@ func serviceNames(cs []deploy.ServiceChange) []string {
 	return names
 }
 
-// signInHook checks that the app can sign in with provider providerID, and links it once created, before its first
+// signInHook checks that the app can sign in with in's provider, and links it once created, before its first
 // deploy: a failure leaves it installed without, to link later.
-func (c *Projects) signInHook(ctx context.Context, t templates.Template, providerID string, only bool) (func(context.Context, map[string]string), error) {
+func (c *Projects) signInHook(ctx context.Context, t templates.Template, in TemplateInstall) (func(context.Context, map[string]string), error) {
 	if t.OIDC == nil {
 		return nil, fmt.Errorf("%w: %s doesn't sign in with a provider", ErrInvalid, t.ID)
 	}
-	if only && t.OIDC.Env.Only == "" {
+	if in.SignInOnly && t.OIDC.Env.Only == "" {
 		return nil, fmt.Errorf("%w: %s can't turn its own sign-in off", ErrInvalid, t.ID)
 	}
-	if err := c.mgr.CheckSignInProvider(ctx, providerID); err != nil {
+	if err := c.mgr.CheckSignInProvider(ctx, in.SignIn, in.SignInAccess); err != nil {
 		return nil, err
 	}
 	actor, hasActor := identity.ActorFrom(ctx)
 	o := *t.OIDC
-	req := deploy.SignInRequest{ProviderID: providerID, Profile: o.Profile, Callback: o.Callback, IssuerEnv: o.Env.Issuer,
-		ClientIDEnv: o.Env.ClientID, SecretEnv: o.Env.ClientSecret, OnlyEnv: o.Env.Only, Only: only}
+	req := deploy.SignInRequest{ProviderID: in.SignIn, Profile: o.Profile, Callback: o.Callback, IssuerEnv: o.Env.Issuer,
+		ClientIDEnv: o.Env.ClientID, SecretEnv: o.Env.ClientSecret, OnlyEnv: o.Env.Only, Only: in.SignInOnly, SignInAccess: in.SignInAccess}
 	return func(bg context.Context, created map[string]string) {
 		id, ok := created[o.Service]
 		if !ok {

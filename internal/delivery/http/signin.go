@@ -3,6 +3,7 @@ package http
 import (
 	"net/http"
 
+	"github.com/kipit-labs/kipitiny/internal/domain"
 	"github.com/kipit-labs/kipitiny/internal/usecase/deploy"
 )
 
@@ -37,6 +38,36 @@ func (a *API) linkSignIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, v)
+}
+
+func (a *API) signInGroups(w http.ResponseWriter, r *http.Request) {
+	groups, err := a.core.SignInGroups(r.Context(), r.PathValue("id"))
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, groups)
+}
+
+func (a *API) signInAccess(w http.ResponseWriter, r *http.Request) {
+	access, err := a.core.SignInAccess(r.Context(), r.PathValue("id"))
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, access)
+}
+
+func (a *API) setSignInAccess(w http.ResponseWriter, r *http.Request) {
+	var access domain.SignInAccess
+	if !decode(w, r, &access) {
+		return
+	}
+	if err := a.core.SetSignInAccess(r.Context(), r.PathValue("id"), access); err != nil {
+		a.fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (a *API) unlinkSignIn(w http.ResponseWriter, r *http.Request) {

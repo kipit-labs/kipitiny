@@ -1,6 +1,7 @@
-import type { SignInProvider, TemplateOIDC } from "@/api";
+import type { SignInAccess, SignInProvider, TemplateOIDC } from "@/api";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
+import { AccessField } from "./access-field";
 import { serviceLabel } from "./link";
 import { providerOptions } from "./link-form";
 
@@ -15,6 +16,8 @@ export function SignInFields(props: {
   onValueChange: (v: string) => void;
   only: boolean;
   onOnlyChange: (v: boolean) => void;
+  access: SignInAccess;
+  onAccessChange: (v: SignInAccess) => void;
 }) {
   const provider = props.providers.find((p) => p.id === props.value);
   return (
@@ -25,6 +28,7 @@ export function SignInFields(props: {
         onValueChange={props.onValueChange}
         options={[...providerOptions(props.providers), { value: OWN_ACCOUNTS, label: "Its own accounts" }]}
       />
+      {provider && <AccessField provider={provider} value={props.access} onValueChange={props.onAccessChange} ownAccounts={!props.only || !props.oidc.env.only} />}
       {provider && props.oidc.env.only && (
         <CheckboxField
           label={`Only sign in with ${serviceLabel(provider)}`}
