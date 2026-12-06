@@ -1,5 +1,5 @@
 import { imageBase, type IconSource } from "@/components/service-icon";
-import { isDatabase, type AppTemplate, type SignInAccess, type SignInLink, type TemplateOIDC, type TopoProject, type TopoService } from "@/api";
+import { isDatabase, type AppTemplate, type Deployment, type SignIn, type SignInAccess, type SignInLink, type TemplateOIDC, type TopoProject, type TopoService } from "@/api";
 
 /** How app svc signs in with a provider: its template's settings, found by image or icon; undefined for an app no template describes. */
 export function oidcOf(svc: IconSource, templates: AppTemplate[]): TemplateOIDC | undefined {
@@ -46,6 +46,12 @@ export function withOnly(env: Record<string, string>, onlyEnv: string, on: boole
 
 /** A provider or an app by name: its project's when the service is just "app", as templates call it. */
 export const serviceLabel = (s: { name: string; projectName: string }) => (s.name === "app" ? s.projectName : `${s.projectName}/${s.name}`);
+
+/** Whether the app runs without its link's settings, the deploy that should have brought them having failed. */
+export function linkNotRunning(link: Pick<SignIn, "createdAt">, deployments: Pick<Deployment, "status" | "createdAt">[]) {
+  const since = deployments.filter((d) => Date.parse(d.createdAt) >= Date.parse(link.createdAt));
+  return (since[0]?.status === "failed" || since[0]?.status === "skipped") && !since.some((d) => d.status === "succeeded");
+}
 
 /** Who administers a kipit app: its provider names its admins only once they passed a second factor there. */
 export const adminsNote = (provider: string) => `${provider}'s admins are its admins once they sign in with a second factor.`;

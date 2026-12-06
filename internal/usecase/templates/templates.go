@@ -42,6 +42,8 @@ type Template struct {
 	// and the docs: what to do after installing, ports to open, caveats.
 	// Paragraphs, lists, **bold**, `code` and [links](…) only.
 	Notes string `json:"notes,omitempty"`
+	// AccountsNotes come before Notes, about the app's own accounts: left out when a provider is the only way in.
+	AccountsNotes string `json:"accountsNotes,omitempty"`
 	// Category is one of Categories; Tags are extra words to search by.
 	Category string   `json:"category"`
 	Tags     []string `json:"tags"`
@@ -90,6 +92,8 @@ type Input struct {
 	// base64url without padding, or as hex with Hex.
 	Generate int  `json:"generate,omitempty"`
 	Hex      bool `json:"hex,omitempty" yaml:"hex"`
+	// OwnAccounts is an input only the app's own accounts need: not asked when a provider is the only way in.
+	OwnAccounts bool `json:"ownAccounts,omitempty" yaml:"ownAccounts"`
 }
 
 // Logo is a service logo a template brings: the UI shows it for services
@@ -203,6 +207,7 @@ func parse(id string, data, svg []byte) (Template, *Logo, error) {
 			Docs        string   `yaml:"docs"`
 			Icon        string   `yaml:"icon"`
 			Notes       string   `yaml:"notes"`
+			Accounts    string   `yaml:"accountsNotes"`
 			Category    string   `yaml:"category"`
 			Tags        []string `yaml:"tags"`
 			Logo        *struct {
@@ -228,7 +233,7 @@ func parse(id string, data, svg []byte) (Template, *Logo, error) {
 		return Template{}, nil, fmt.Errorf("category is one of %s", strings.Join(Categories, ", "))
 	}
 	t := Template{ID: id, Title: x.Title, Description: x.Description, Website: x.Website, Docs: x.Docs,
-		Icon: x.Icon, Notes: strings.TrimSpace(x.Notes), Category: x.Category, Tags: x.Tags, Inputs: x.Inputs, Project: doc.Name, Compose: string(data), OIDC: x.OIDC}
+		Icon: x.Icon, Notes: strings.TrimSpace(x.Notes), AccountsNotes: strings.TrimSpace(x.Accounts), Category: x.Category, Tags: x.Tags, Inputs: x.Inputs, Project: doc.Name, Compose: string(data), OIDC: x.OIDC}
 	if t.Inputs == nil {
 		t.Inputs = []Input{}
 	}
@@ -250,7 +255,10 @@ func parse(id string, data, svg []byte) (Template, *Logo, error) {
 			return Template{}, nil, fmt.Errorf("oidc needs a profile (kipit, or oidc with a callback) and env issuer, clientId and clientSecret")
 		}
 	}
-	if notesHeadingRe.MatchString(t.Notes) {
+	if ownAccounts := func(in Input) bool { return in.OwnAccounts }; (t.AccountsNotes != "" || slices.ContainsFunc(t.Inputs, ownAccounts)) && (t.OIDC == nil || t.OIDC.Env.Only == "") {
+		return Template{}, nil, fmt.Errorf("accountsNotes and ownAccounts go with oidc's env only")
+	}
+	if notesHeadingRe.MatchString(t.Notes) || notesHeadingRe.MatchString(t.AccountsNotes) {
 		return Template{}, nil, fmt.Errorf("notes have no headings: the docs put them under the template's own")
 	}
 
@@ -337,6 +345,15 @@ func checkSVG(svg []byte) error {
 		}
 	}
 	return nil
+}
+
+// ProviderOnly is the template installed with a provider as its only way in: what its own accounts need is optional.
+func (t Template) ProviderOnly() Template {
+	t.Inputs = slices.Clone(t.Inputs)
+	for i := range t.Inputs {
+		t.Inputs[i].Required = t.Inputs[i].Required && !t.Inputs[i].OwnAccounts
+	}
+	return t
 }
 
 // Render checks the user's values against the inputs and returns the .env

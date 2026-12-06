@@ -99,6 +99,17 @@ func TestInstallTemplateDryRun(t *testing.T) {
 		SignInAccess: domain.SignInAccess{AllowedGroups: []string{"family"}}}); !errors.Is(err, ErrInvalid) {
 		t.Errorf("groups without restricting: %v", err)
 	}
+	// What only the app's own accounts need isn't asked when the provider is the only way in.
+	noToken := map[string]string{"DOMAIN": "chat.example.com", "PUBLIC_IP": "203.0.113.1"}
+	for only, want := range map[bool]error{true: nil, false: ErrInvalid} {
+		in := TemplateInstall{NewProject: &NewProject{Name: "chat"}, Values: noToken, SignIn: app.ID, SignInOnly: only, DryRun: true}
+		if _, err := c.InstallTemplate(ctx, "kipitchat", in); !errors.Is(err, want) {
+			t.Errorf("no setup token, only %v: %v", only, err)
+		}
+	}
+	if _, err := c.InstallTemplate(ctx, "kipitchat", TemplateInstall{NewProject: &NewProject{Name: "chat"}, Values: noToken, SignInOnly: true, DryRun: true}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("no setup token and no provider: %v", err)
+	}
 	// Into a project, the link needs its env permission, which planning the app's own env checks.
 	other, err := c.store.CreateProject(ctx, domain.Project{Name: "other", ServerID: domain.LocalServerID})
 	if err != nil {

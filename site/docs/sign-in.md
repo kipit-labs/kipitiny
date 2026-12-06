@@ -45,7 +45,7 @@ kipitid keeps the choice and its admins can change it there; kipitiny shows what
 
 **Only sign in with…** turns the app's own passwords and sign-up off, so opening the app goes to the provider. It is on by default when installing, and off when linking an app already in use: accounts that exist only in the app are locked out. Change it any time from the app's **Sign-in** card, which redeploys it.
 
-The app then needs no admin of its own: a kipit app's admins are kipitid's, once signed in with a second factor. The setup token the template asks for isn't used.
+The app then needs no admin of its own: a kipit app's admins are kipitid's, once signed in with a second factor. The install form then leaves out what only the app's own accounts need, such as the setup token. If the link fails during the install, the app keeps its own accounts and prints a setup token in its logs.
 
 It is an entry of the app's environment (`KIPITCHAT_LOCAL_LOGIN=false`), given as `onlyEnv` with `only` to the API and MCP (`signInOnly`, `sign_in_only` when installing). Unlinking removes it: without it or a provider, no one could sign in.
 

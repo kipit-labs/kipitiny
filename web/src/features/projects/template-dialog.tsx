@@ -133,8 +133,7 @@ function InstallForm({
   const qc = useQueryClient();
   const navigate = useNavigate();
   const servers = useQuery({ queryKey: ["servers"], queryFn: api.servers, enabled: !projectId });
-  const asked = t.inputs.filter((i) => !i.generate);
-  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(asked.map((i) => [i.name, i.default ?? ""])));
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(t.inputs.filter((i) => !i.generate).map((i) => [i.name, i.default ?? ""])));
   const [name, setName] = useState(t.project);
   const [serverId, setServerId] = useState("local");
   const [plan, setPlan] = useState<TemplateResult["plan"] | null>(null);
@@ -147,12 +146,15 @@ function InstallForm({
   const [signInAccess, setSignInAccess] = useState(EVERYONE);
   const signIn = pickedSignIn || (providers.length === 1 ? providers[0].id : OWN_ACCOUNTS);
   const linked = signIn !== OWN_ACCOUNTS;
+  const providerOnly = linked && signInOnly && !!t.oidc?.env.only;
+  const asked = t.inputs.filter((i) => !i.generate && !(i.ownAccounts && providerOnly));
+  const notes = [!providerOnly && t.accountsNotes, t.notes].filter(Boolean).join("\n\n");
 
   const body = (dryRun: boolean): TemplateInstall => ({
     ...(projectId ? { projectId } : { newProject: { name: name.trim(), serverId } }),
     // Unset optional inputs take the template's default.
-    values: Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim())),
-    ...(linked && { signIn, signInOnly: signInOnly && !!t.oidc?.env.only, signInAccess }),
+    values: Object.fromEntries(asked.map((i) => [i.name, values[i.name]]).filter(([, v]) => v.trim())),
+    ...(linked && { signIn, signInOnly: providerOnly, signInAccess }),
     dryRun,
   });
   const preview = useMutation({
@@ -225,7 +227,7 @@ function InstallForm({
         </DialogDescription>
       </DialogHeader>
       <div className="space-y-4">
-        {t.notes && <Notes markdown={t.notes} />}
+        {notes && <Notes markdown={notes} />}
         {!projectId && (
           <div className="grid gap-3 sm:grid-cols-2">
             <FloatingInput
@@ -250,6 +252,28 @@ function InstallForm({
               />
             )}
           </div>
+        )}
+        {t.oidc && providers.length > 0 && (
+          <SignInFields
+            oidc={t.oidc}
+            providers={providers}
+            value={signIn}
+            onValueChange={(v) => {
+              setSignIn(v);
+              setSignInAccess(EVERYONE); // groups are the provider's
+              changed();
+            }}
+            access={signInAccess}
+            onAccessChange={(v) => {
+              setSignInAccess(v);
+              changed();
+            }}
+            only={signInOnly}
+            onOnlyChange={(v) => {
+              setSignInOnly(v);
+              changed();
+            }}
+          />
         )}
         {asked.map((i) =>
           i.type === "checkbox" ? (
@@ -303,28 +327,6 @@ function InstallForm({
               }}
             />
           ),
-        )}
-        {t.oidc && providers.length > 0 && (
-          <SignInFields
-            oidc={t.oidc}
-            providers={providers}
-            value={signIn}
-            onValueChange={(v) => {
-              setSignIn(v);
-              setSignInAccess(EVERYONE); // groups are the provider's
-              changed();
-            }}
-            access={signInAccess}
-            onAccessChange={(v) => {
-              setSignInAccess(v);
-              changed();
-            }}
-            only={signInOnly}
-            onOnlyChange={(v) => {
-              setSignInOnly(v);
-              changed();
-            }}
-          />
         )}
         {generated.length > 0 && (
           <p className="text-xs text-muted-foreground">
@@ -463,7 +465,7 @@ function DeployProgress({ projectId, deploying, signInService }: { projectId: st
       {pending === -1 && rows.length > 0 && <p className="text-sm font-medium animate-in fade-in">Everything is up.</p>}
       {link.data === null && (
         <p role="alert" className="text-sm text-amber-600 dark:text-amber-400">
-          {app!.s.name} couldn&apos;t be linked to the provider: it was installed with its own accounts. Link it from its page once the provider answers.
+          {app!.s.name} couldn&apos;t be linked to the provider: it was installed with its own accounts. Link it from its page once the provider answers. If you gave no setup token, its logs have one.
         </p>
       )}
     </>

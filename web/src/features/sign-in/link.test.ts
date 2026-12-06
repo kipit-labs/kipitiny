@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppTemplate } from "@/api";
-import { EVERYONE, isOnly, linkRefusal, linkRequest, oidcOf, sameAccess, serviceLabel, withOnly } from "./link";
+import { EVERYONE, isOnly, linkNotRunning, linkRefusal, linkRequest, oidcOf, sameAccess, serviceLabel, withOnly } from "./link";
 
 const oidc = { service: "app", profile: "kipit" as const, env: { issuer: "ISS", clientId: "ID", clientSecret: "SEC", only: "LOCAL=false" } };
 const templates = [
@@ -48,6 +48,22 @@ describe("sameAccess", () => {
     ["another group", only("a"), only("b"), false],
     ["admins only and everyone", only(), EVERYONE, false],
   ])("compares %s", (_, a, b, same) => expect(sameAccess(a, b)).toBe(same));
+});
+
+describe("linkNotRunning", () => {
+  const link = { createdAt: "2026-12-06T10:00:00Z" };
+  const before = { status: "succeeded", createdAt: "2026-12-06T09:00:00Z" } as const;
+  const after = (status: "running" | "succeeded" | "failed" | "skipped", minute: number) => ({ status, createdAt: `2026-12-06T10:0${minute}:00.5Z` });
+  it.each([
+    ["its redeploy failed", [after("failed", 1), before], true],
+    ["its first deploy was skipped", [after("skipped", 1)], true],
+    ["its redeploy runs", [after("running", 1), before], false],
+    ["its redeploy worked", [after("succeeded", 1), before], false],
+    ["a later deploy failed", [after("failed", 2), after("succeeded", 1)], false],
+    ["it was linked while stopped", [before], false],
+    ["an app stopped after a failed deploy was linked", [{ ...before, status: "failed" as const }], false],
+    ["it was never deployed", [], false],
+  ])("when %s", (_, deployments, want) => expect(linkNotRunning(link, deployments)).toBe(want));
 });
 
 describe("the only way in", () => {

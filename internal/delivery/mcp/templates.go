@@ -35,7 +35,7 @@ type installTemplateIn struct {
 	Values   map[string]string `json:"values,omitempty" jsonschema:"the template's inputs by name; generated ones are not given"`
 	DryRun   bool              `json:"dry_run,omitempty" jsonschema:"only return what would be created"`
 	SignIn   string            `json:"sign_in,omitempty" jsonschema:"for a template with oidc: the sign-in provider (a kipitid service) as project/service, linked before the app's first deploy"`
-	Only     bool              `json:"sign_in_only,omitempty" jsonschema:"with sign_in: the provider is the only way in, the app has no accounts of its own"`
+	Only     bool              `json:"sign_in_only,omitempty" jsonschema:"with sign_in: the provider is the only way in, the app has no accounts of its own, and inputs with ownAccounts aren't needed"`
 	Groups   []string          `json:"sign_in_groups,omitempty" jsonschema:"with sign_in: only the members of these groups of the provider (and its admins) may sign in; default: everyone"`
 }
 

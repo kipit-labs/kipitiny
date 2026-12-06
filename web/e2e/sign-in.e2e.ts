@@ -76,6 +76,14 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   await expect(page.getByRole("option", { name: "Its own accounts" })).toBeVisible();
   await page.getByRole("option", { name: new RegExp(`^${id} `) }).click();
   await expect(form.getByRole("checkbox", { name: `Only sign in with ${id}` })).toBeChecked();
+  // What only its own accounts need is asked only with them.
+  const token = form.getByLabel("Setup token");
+  await expect(form.getByLabel("Server's public IPv4")).toBeVisible();
+  await expect(token).toBeHidden();
+  await expect(form.getByText("create the admin account")).toBeHidden();
+  await form.getByRole("checkbox", { name: `Only sign in with ${id}` }).click();
+  await expect(token).toBeVisible();
+  await expect(form.getByText("create the admin account")).toBeVisible();
   await pick(form, "Who can sign in", "Only some groups");
   await expect(form.getByRole("group", { name: "Groups that can sign in" }).getByRole("checkbox", { name: "friends" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -148,6 +156,9 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   // The providers page links apps of every project, once unlinking has redeployed this one: until then it is refused, and
   // the app's page may not know of that deploy yet.
   await expect.poll(async () => (await deploys()).slice(0, -before).map((d) => d.status), { timeout: 30_000 }).toEqual(["succeeded"]);
+  // An image that can't be pulled: linking redeploys the app, and fails.
+  const broken = await page.request.patch(`/api/services/${svc.id}`, { data: { image: "127.0.0.1:1/none:1" } });
+  expect(broken.ok(), await broken.text()).toBeTruthy();
   await sidebar(page, "Sign-in providers");
   const card = main.getByRole("group", { name: id, exact: true });
   await expect(card.getByText("No app signs in with it yet.")).toBeVisible();
@@ -179,4 +190,10 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   await main.getByText(id, { exact: true }).first().dispatchEvent("click");
   await panel.getByRole("link", { name: chat, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/services/${svc.id}`));
+
+  // The app's page says the link isn't in use: its redeploy failed.
+  const failed = main.getByRole("alert").filter({ hasText: `no one can sign in with ${id}` });
+  await expect(failed).toBeVisible({ timeout: 30_000 });
+  await failed.getByRole("link", { name: "See the deployment" }).click();
+  await expect(page.getByRole("tab", { name: "Deployments" })).toHaveAttribute("aria-selected", "true");
 });

@@ -655,7 +655,8 @@
       "website": "https://github.com/kipit-labs/kipitchat",
       "docs": "https://github.com/kipit-labs/kipitchat#configuration",
       "icon": "kipitchat",
-      "notes": "Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.\n\n- Voice goes straight to the server on port **7881**, UDP and TCP: open both in the server's firewall. There is no TURN server, so networks that let only web ports out can't join voice.\n- On the phone, add it to the home screen to install it and get notifications.\n- No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITCHAT_SMTP_HOST`, `KIPITCHAT_SMTP_PORT`, `KIPITCHAT_SMTP_USERNAME`, `KIPITCHAT_SMTP_PASSWORD` and `KIPITCHAT_SMTP_FROM` to the service's environment.\n- Accounts and messages are in `kipitchat.db` in the `data` volume: back it up from the **Backups** tab.\n- With a kipitid on this kipitiny, pick it as the app's **Sign-in**, here or later from the app's page: [sign-in providers](/docs/sign-in). When it is the only way in, the setup token isn't used: kipitid's admins are the app's.",
+      "notes": "- Voice goes straight to the server on port **7881**, UDP and TCP: open both in the server's firewall. There is no TURN server, so networks that let only web ports out can't join voice.\n- On the phone, add it to the home screen to install it and get notifications.\n- Accounts and messages are in `kipitchat.db` in the `data` volume: back it up from the **Backups** tab.",
+      "accountsNotes": "Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.\n\n- No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITCHAT_SMTP_HOST`, `KIPITCHAT_SMTP_PORT`, `KIPITCHAT_SMTP_USERNAME`, `KIPITCHAT_SMTP_PASSWORD` and `KIPITCHAT_SMTP_FROM` to the service's environment.\n- With a kipitid on this kipitiny, pick it as the app's **Sign-in**, here or later from the app's page: [sign-in providers](/docs/sign-in).",
       "category": "communication",
       "tags": [
         "chat",
@@ -685,14 +686,16 @@
           "name": "OPEN_SIGNUP",
           "label": "Open sign-up",
           "type": "checkbox",
-          "help": "Anyone may create an account. Off, only the admins' invites let people in."
+          "help": "Anyone may create an account. Off, only the admins' invites let people in.",
+          "ownAccounts": true
         },
         {
           "name": "SETUP_TOKEN",
           "label": "Setup token",
           "type": "secret",
           "help": "Asked once, to create the first admin account.",
-          "required": true
+          "required": true,
+          "ownAccounts": true
         },
         {
           "name": "SECRET_KEY",
@@ -749,7 +752,8 @@
       "website": "https://github.com/kipit-labs/kipitfit",
       "docs": "https://github.com/kipit-labs/kipitfit#configuration",
       "icon": "kipitfit",
-      "notes": "Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.\n\n- On the phone, add it to the home screen to install it.\n- Accounts and workouts are in `kipitfit.db` in the `data` volume: browse it from the **Data** tab, back it up from the **Backups** tab.\n- Exercise pictures come from a pack, imported once into the `s3` service (a [Garage](https://garagehq.deuxfleurs.fr) bucket only the app reaches). The app's image has no shell, so run it from the server's terminal (**Settings › Servers**): `docker exec $(docker ps -q -f name=^kipitfit-app-1-) /kipitfit pack import repdb-free`, with your project's name in place of `kipitfit` if you changed it. Running it again skips the pictures already there.\n- Back up the `garage-meta` and `garage-data` volumes of `s3` too.\n- Upgrading an install from before 0.10.0: back up `kipitfit.db` and add a `KIPITFIT_SECRET_KEY` secret (any long random string) to `app` before deploying the new image. Everyone signs in again; to go back, restore the backup.",
+      "notes": "- On the phone, add it to the home screen to install it.\n- Accounts and workouts are in `kipitfit.db` in the `data` volume: browse it from the **Data** tab, back it up from the **Backups** tab.\n- Exercise pictures come from a pack, imported once into the `s3` service (a [Garage](https://garagehq.deuxfleurs.fr) bucket only the app reaches). The app's image has no shell, so run it from the server's terminal (**Settings › Servers**): `docker exec $(docker ps -q -f name=^kipitfit-app-1-) /kipitfit pack import repdb-free`, with your project's name in place of `kipitfit` if you changed it. Running it again skips the pictures already there.\n- Back up the `garage-meta` and `garage-data` volumes of `s3` too.\n- Upgrading an install from before 0.10.0: back up `kipitfit.db` and add a `KIPITFIT_SECRET_KEY` secret (any long random string) to `app` before deploying the new image. Everyone signs in again; to go back, restore the backup.",
+      "accountsNotes": "Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.\n\n- With a kipitid on this kipitiny, pick it as the app's **Sign-in**, here or later from the app's page: [sign-in providers](/docs/sign-in).",
       "category": "sport",
       "tags": [
         "workout",
@@ -772,7 +776,8 @@
           "label": "Setup token",
           "type": "secret",
           "help": "Asked once, to create the first admin account.",
-          "required": true
+          "required": true,
+          "ownAccounts": true
         },
         {
           "name": "SECRET_KEY",
@@ -927,7 +932,8 @@
       "website": "https://github.com/kipit-labs/kipitrek",
       "docs": "https://github.com/kipit-labs/kipitrek#self-hosting",
       "icon": "kipitrek",
-      "notes": "Open the app and create the admin account with the setup token you give here. Invite everyone else from the admin pages (**account menu › Admin › Invites**): each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.\n\n- No email is sent: accounts sign in without verifying, and invites and password resets are links the admin copies. To email them, add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `SMTP_FROM` to the service's environment.\n- Hikes are in the `db` database: back it up from its **Backups** tab.\n- Upgrading an install from before 2.0.0, which migrates only from 1.8.0: deploy 1.8.0 first if it's older, back up `db`, add a `SECRET_KEY` secret (any long random string) to `app` and **stop** it, then set its image to 2.0.0 and deploy. Stopped first, because kipitiny starts the new version before stopping the old one, and an older version must never run on the migrated database. Everyone signs in again; to go back, restore the backup.",
+      "notes": "- Hikes are in the `db` database: back it up from its **Backups** tab.\n- Upgrading an install from before 2.0.0, which migrates only from 1.8.0: deploy 1.8.0 first if it's older, back up `db`, add a `SECRET_KEY` secret (any long random string) to `app` and **stop** it, then set its image to 2.0.0 and deploy. Stopped first, because kipitiny starts the new version before stopping the old one, and an older version must never run on the migrated database. Everyone signs in again; to go back, restore the backup.",
+      "accountsNotes": "Open the app and create the admin account with the setup token you give here. Invite everyone else from the admin pages (**account menu › Admin › Invites**): each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.\n\n- No email is sent: accounts sign in without verifying, and invites and password resets are links the admin copies. To email them, add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `SMTP_FROM` to the service's environment.\n- With a kipitid on this kipitiny, pick it as the app's **Sign-in**, here or later from the app's page: [sign-in providers](/docs/sign-in).",
       "category": "sport",
       "tags": [
         "gpx",
@@ -949,14 +955,16 @@
           "name": "OPEN_SIGNUP",
           "label": "Open sign-up",
           "type": "checkbox",
-          "help": "Anyone may create an account. Off, only the admins' invites let people in."
+          "help": "Anyone may create an account. Off, only the admins' invites let people in.",
+          "ownAccounts": true
         },
         {
           "name": "SETUP_TOKEN",
           "label": "Setup token",
           "type": "secret",
           "help": "Asked once, to create the first admin account.",
-          "required": true
+          "required": true,
+          "ownAccounts": true
         },
         {
           "name": "SECRET_KEY",
@@ -1000,7 +1008,8 @@
       "website": "https://github.com/kipit-labs/kipitshare",
       "docs": "https://github.com/kipit-labs/kipitshare#configuration",
       "icon": "kipitshare",
-      "notes": "Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.\n\n- Files are in the `data` volume, under `library/`: give its disk room. Files copied there by other means show up within seconds. Back it up from the **Backups** tab.\n- Uploads go in 10 MiB pieces, each under Traefik's 60 s limit on a request; on a very slow uplink, lower `KIPITSHARE_CHUNK_MAX`.\n- No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITSHARE_SMTP_HOST`, `KIPITSHARE_SMTP_PORT`, `KIPITSHARE_SMTP_USERNAME`, `KIPITSHARE_SMTP_PASSWORD` and `KIPITSHARE_SMTP_FROM` to the service's environment.\n- With a kipitid on this kipitiny, pick it as the app's **Sign-in**, here or later from the app's page: [sign-in providers](/docs/sign-in). When it is the only way in, the setup token isn't used: kipitid's admins are the app's.",
+      "notes": "- Files are in the `data` volume, under `library/`: give its disk room. Files copied there by other means show up within seconds. Back it up from the **Backups** tab.\n- Uploads go in 10 MiB pieces, each under Traefik's 60 s limit on a request; on a very slow uplink, lower `KIPITSHARE_CHUNK_MAX`.",
+      "accountsNotes": "Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.\n\n- No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITSHARE_SMTP_HOST`, `KIPITSHARE_SMTP_PORT`, `KIPITSHARE_SMTP_USERNAME`, `KIPITSHARE_SMTP_PASSWORD` and `KIPITSHARE_SMTP_FROM` to the service's environment.\n- With a kipitid on this kipitiny, pick it as the app's **Sign-in**, here or later from the app's page: [sign-in providers](/docs/sign-in).",
       "category": "storage",
       "tags": [
         "files",
@@ -1024,7 +1033,8 @@
           "label": "Setup token",
           "type": "secret",
           "help": "Asked once, to create the first admin account.",
-          "required": true
+          "required": true,
+          "ownAccounts": true
         },
         {
           "name": "SECRET_KEY",

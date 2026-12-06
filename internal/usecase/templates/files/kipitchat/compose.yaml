@@ -9,14 +9,15 @@ x-template:
   icon: kipitchat
   category: communication
   tags: [chat, voice, discord, community, messaging, kipit labs]
-  notes: |
+  accountsNotes: |
     Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.
 
+    - No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITCHAT_SMTP_HOST`, `KIPITCHAT_SMTP_PORT`, `KIPITCHAT_SMTP_USERNAME`, `KIPITCHAT_SMTP_PASSWORD` and `KIPITCHAT_SMTP_FROM` to the service's environment.
+    - With a kipitid on this kipitiny, pick it as the app's **Sign-in**, here or later from the app's page: [sign-in providers](/docs/sign-in).
+  notes: |
     - Voice goes straight to the server on port **7881**, UDP and TCP: open both in the server's firewall. There is no TURN server, so networks that let only web ports out can't join voice.
     - On the phone, add it to the home screen to install it and get notifications.
-    - No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITCHAT_SMTP_HOST`, `KIPITCHAT_SMTP_PORT`, `KIPITCHAT_SMTP_USERNAME`, `KIPITCHAT_SMTP_PASSWORD` and `KIPITCHAT_SMTP_FROM` to the service's environment.
     - Accounts and messages are in `kipitchat.db` in the `data` volume: back it up from the **Backups** tab.
-    - With a kipitid on this kipitiny, pick it as the app's **Sign-in**, here or later from the app's page: [sign-in providers](/docs/sign-in). When it is the only way in, the setup token isn't used: kipitid's admins are the app's.
   oidc:
     profile: kipit
     env: {issuer: KIPITCHAT_OIDC_ISSUER, clientId: KIPITCHAT_OIDC_CLIENT_ID, clientSecret: KIPITCHAT_OIDC_CLIENT_SECRET, only: KIPITCHAT_LOCAL_LOGIN=false}
@@ -40,11 +41,13 @@ x-template:
       label: Open sign-up
       type: checkbox
       help: Anyone may create an account. Off, only the admins' invites let people in.
+      ownAccounts: true
     - name: SETUP_TOKEN
       label: Setup token
       type: secret
       required: true
       help: Asked once, to create the first admin account.
+      ownAccounts: true
     # Seals the authenticator apps' keys and the Web Push key.
     - name: SECRET_KEY
       generate: 32

@@ -38,7 +38,7 @@ export function LinkForm({ app, oidc, providers, disabled, onDone }: { app: { id
     meta: { error: "Couldn't link the app" },
     mutationFn: () => api.linkSignIn(app.id, linkRequest(oidc, provider.id, only, access)),
     onSuccess: () => {
-      toast.success(`${app.name} signs in with ${serviceLabel(provider)}`, { description: "It redeploys with its new settings if it's running." });
+      toast.success(`${app.name} is linked to ${serviceLabel(provider)}`, { description: "It redeploys with its new settings if it's running." });
       onDone?.();
     },
     // Linked but not redeployed fails too.
