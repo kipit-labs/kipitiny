@@ -82,10 +82,11 @@ export const signInRoutes: Route[] = [
   [
     "DELETE",
     /^\/services\/([^/]+)\/sign-in$/,
-    ({ m }) => {
+    ({ m, q }) => {
       const s = serviceOf(m[1]);
       const l = signInOf(s.id);
       if (!l) throw notFound();
+      if (l.profile === "kipit" && q.get("force") !== "true") throw invalid("this app holds its provider's people: once unlinked it won't start until linked again. Unlink it with force if that's wanted");
       const gone = [l.issuerEnv, l.clientIdEnv, l.secretEnv, l.onlyEnv?.split("=")[0]];
       s.env = Object.fromEntries(Object.entries(s.env).filter(([k]) => !gone.includes(k)));
       s.secrets = s.secrets.filter((k) => k !== l.secretEnv);

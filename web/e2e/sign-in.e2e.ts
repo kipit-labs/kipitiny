@@ -125,7 +125,11 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   const deploys = async (): Promise<{ status: string }[]> => (await page.request.get(`/api/services/${svc.id}/deployments`)).json();
   const before = (await deploys()).length;
   await main.getByRole("button", { name: "Unlink" }).click();
-  await page.getByRole("alertdialog", { name: `Unlink ${chat} from ${id}?` }).getByRole("button", { name: "Unlink" }).click();
+  // A kipit app won't start without its provider: its name is typed to unlink it.
+  const unlinking = page.getByRole("alertdialog", { name: `Unlink ${chat} from ${id}?` });
+  await expect(unlinking.getByRole("button", { name: "Unlink anyway" })).toBeDisabled();
+  await unlinking.getByRole("textbox", { name: `Type "${chat}" to confirm` }).fill(chat);
+  await unlinking.getByRole("button", { name: "Unlink anyway" }).click();
   await expect(main.getByRole("button", { name: "Link", exact: true })).toBeVisible();
   expect([...kipitid.clients]).toEqual([]);
   await page.getByRole("tab", { name: "Environment" }).click();

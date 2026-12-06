@@ -164,7 +164,13 @@ func TestSignInLink(t *testing.T) {
 		t.Errorf("deleting the provider in use = %v", err)
 	}
 
-	if err := c.UnlinkSignIn(ctx, w.chat.ID, false); err != nil {
+	// A kipit app holds kipitid's people and won't start without it: unlinking it is refused, unless forced.
+	err = c.UnlinkSignIn(ctx, w.chat.ID, false)
+	isErr(t, "unlinking a kipit app", err, ErrInvalid)
+	if app, _ := c.store.GetService(ctx, w.chat.ID); len(w.idp.clients) != 1 || app.Env["CHAT_OIDC_CLIENT_ID"] != "chat" {
+		t.Errorf("after a refused unlink: kipitid has %v, the app %v", w.idp.clients, app.Env)
+	}
+	if err := c.UnlinkSignIn(ctx, w.chat.ID, true); err != nil {
 		t.Fatal(err)
 	}
 	if len(w.idp.clients) != 0 {
@@ -247,7 +253,7 @@ func TestSignInRefusals(t *testing.T) {
 	if ps, err := c.SignInProviders(stranger); err != nil || len(ps) != 1 || len(ps[0].Apps) != 0 {
 		t.Errorf("providers of someone seeing no app = %+v, %v", ps, err)
 	}
-	if err := c.UnlinkSignIn(linker, w.chat.ID, false); err != nil {
+	if err := c.UnlinkSignIn(linker, w.chat.ID, true); err != nil {
 		t.Fatal(err)
 	}
 	// Without the env permission on chat itself.
@@ -288,7 +294,9 @@ func TestSignInProviderDown(t *testing.T) {
 	}
 
 	w.idp.down = false
-	if _, err := c.LinkSignIn(ctx, w.chat.ID, kipitRequest(w.kipitid.ID)); err != nil {
+	req := kipitRequest(w.kipitid.ID)
+	req.Profile, req.Callback = "oidc", "/cb"
+	if _, err := c.LinkSignIn(ctx, w.chat.ID, req); err != nil {
 		t.Fatal(err)
 	}
 	w.idp.down = true
@@ -349,7 +357,7 @@ func TestSignInOnly(t *testing.T) {
 		if _, err := c.updateService(ctx, w.chat.ID, ServicePatch{Env: env, Secrets: app.Secrets}); err != nil {
 			t.Fatalf("%s: changing it: %v", name, err)
 		}
-		if err := c.UnlinkSignIn(ctx, w.chat.ID, false); err != nil {
+		if err := c.UnlinkSignIn(ctx, w.chat.ID, true); err != nil {
 			t.Fatal(err)
 		}
 		if app, _ = c.store.GetService(ctx, w.chat.ID); len(app.Env) != 1 {

@@ -269,7 +269,7 @@ func newServer(c *app.App, version string, dryRun bool) *mcp.Server {
 	addTool(s, &mcp.Tool{Name: "set_sign_in_access",
 		Description: "Change who may sign in to a linked app: everyone its provider knows, or the members of some of the provider's groups. People are put in groups at the provider. A kipit app also stops holding the people who can't sign in to it. The app isn't redeployed."}, t.setSignInAccess)
 	addTool(s, &mcp.Tool{Name: "unlink_sign_in", Annotations: &mcp.ToolAnnotations{DestructiveHint: &yes},
-		Description: "Stop an app signing in with its provider: its client is deleted there, the env entries the link set removed, and the app redeployed. A kipit app that synced kipitid's people refuses to start without it: it is down until linked again."}, t.unlinkSignIn)
+		Description: "Stop an app signing in with its provider: its client is deleted there, the env entries the link set removed, and the app redeployed. A kipit app is refused without force: once it synced kipitid's people it doesn't start without it, so it is down until linked again."}, t.unlinkSignIn)
 	addTool(s, &mcp.Tool{Name: "get_connection",
 		Description: "A database service's host, port, user, password and URL, as apps of its project reach it."}, t.getConnection)
 

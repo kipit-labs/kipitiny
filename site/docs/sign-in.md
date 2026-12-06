@@ -53,8 +53,8 @@ It is an entry of the app's environment (`KIPITCHAT_LOCAL_LOGIN=false`), given a
 
 **Unlink** in the app's **Sign-in** card, deleting its line on the map, `unlink_sign_in` (MCP) or `DELETE /api/services/{id}/sign-in` deletes the client at the provider, removes the three entries and redeploys the app. If the provider doesn't answer, nothing changes: try again once it's up, or use **Unlink anyway** (`force` in MCP, `?force=true` in the API) when it is gone for good.
 
-**Don't unlink a kipit app in use.** Once kipitchat, kipitshare or kipitfit has synced kipitid's people, it refuses to start without kipitid (`this database holds kipitid's people`), even if no one has signed in yet: its redeploy fails, and the version left running can't sign anyone in. Linking it again to the same kipitid brings it back.
+**A kipit app is only unlinked by force.** Once kipitchat, kipitshare or kipitfit has synced kipitid's people, it refuses to start without kipitid (`this database holds kipitid's people`), even if no one has signed in yet: its redeploy fails, and the version left running can't sign anyone in. So its **Sign-in** card asks you to type the app's name, the API and MCP need `force`, and the map refuses. Linking it again to the same kipitid brings it back. Forced while kipitid doesn't answer, the client stays there: delete it in kipitid's **Admin › Apps**.
 
-While linked, the three entries (marked **Set by sign-in** in the **Environment** tab) and the app's domain can't change: the client is bound to them. To change the domain, unlink, change it, then link again: a kipit app is down in between.
+While linked, the three entries (marked **Set by sign-in** in the **Environment** tab) and the app's domain can't change: the client is bound to them. To change the domain, unlink (by force for a kipit app, which is down in between), change it, then link again.
 
 Deleting an app deletes its client too (if the provider is down, the client stays: delete it in kipitid's **Admin › Apps**). A provider, or a project holding one, can't be deleted while apps that stay sign in with it: unlink them first.

@@ -138,7 +138,8 @@ func TestAPISignInLink(t *testing.T) {
 	}
 	admin.do(http.MethodDelete, "/api/services/"+provider.ID, nil, nil, http.StatusBadRequest) // an app signs in with it
 
-	admin.do(http.MethodDelete, "/api/services/"+app.ID+"/sign-in", nil, nil, http.StatusNoContent)
+	admin.do(http.MethodDelete, "/api/services/"+app.ID+"/sign-in", nil, nil, http.StatusBadRequest) // a kipit app: only forced
+	admin.do(http.MethodDelete, "/api/services/"+app.ID+"/sign-in?force=true", nil, nil, http.StatusNoContent)
 	if got := clients(); len(got) != 0 {
 		t.Errorf("clients left at the provider: %q", got)
 	}
