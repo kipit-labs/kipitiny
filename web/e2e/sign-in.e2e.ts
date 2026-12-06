@@ -89,7 +89,7 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   await pick(main, "Who can sign in", "Only some groups");
   await main.getByRole("checkbox", { name: "family" }).click();
   await main.getByRole("button", { name: "Link", exact: true }).click();
-  await expect(main.getByText("People sign in with")).toBeVisible();
+  await expect(main.getByRole("button", { name: "Unlink" })).toBeVisible();
   expect([...kipitid.clients]).toEqual([chat]);
   expect(kipitid.access).toEqual({ restricted: true, allowedGroups: ["family"] });
 
