@@ -258,9 +258,9 @@ function frameSize(children: MapNode[], min: Size): Size {
   return { w, h };
 }
 
-/** Lines of a network or a database reference can be selected and deleted; the others are read-only. Those that carry traffic flow. */
+/** Lines of a network, a database reference or a sign-in link can be selected and deleted; the others are read-only. Those that carry traffic flow. */
 function edge(source: string, target: string, kind: EdgeKind): Edge {
-  const editable = kind === "db" || kind === "net";
+  const editable = kind === "db" || kind === "net" || kind === "signin";
   return { id: `${kind}:${source}:${target}`, source, target, type: "smoothstep", data: { kind }, selectable: editable, deletable: editable, focusable: editable, animated: kind !== "net" && kind !== "signin", className: `map-edge-${kind}` };
 }
 

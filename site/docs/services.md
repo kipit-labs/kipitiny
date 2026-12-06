@@ -68,9 +68,10 @@ order: 3
   Deploy, Restart or Stop. You can also edit from it:
   - drag a service's bottom dot onto a network to make it join (right away),
     or onto a database of its project to add a secret variable referencing it
-    (`DATABASE_URL={{ db.<name>.URL }}`, applied on its next deploy);
+    (`DATABASE_URL={{ db.<name>.URL }}`, applied on its next deploy), or onto a
+    [sign-in provider](/docs/sign-in) of any project to sign in with it;
   - select such a line and press Delete to undo it (the variables that
-    reference the database are removed);
+    reference the database are removed, the app is unlinked from the provider);
   - **Add** creates a project or a network, and the **+** on a project adds a
     service or database to it.
 - Health, uptime checks and notifications: see [Monitoring](/docs/monitoring).

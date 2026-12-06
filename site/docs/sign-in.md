@@ -14,8 +14,8 @@ kipitiny reaches it at its address on the proxy network when it runs on this ser
 
 ## Linking an app
 
-- **Installing a template** that signs in with a provider (kipitrek, kipitfit, kipitchat, kipitshare): give the provider as `sign_in` (MCP `install_template`) or `signIn` (API). The app is linked before its first deploy; if that fails, it is installed unlinked and the manager's log says why.
-- **An app already running:** `link_sign_in` (MCP) or `PUT /api/services/{id}/sign-in`, with the provider, the profile and the three env entries to fill.
+- **Installing a template** that signs in with a provider (kipitrek, kipitfit, kipitchat, kipitshare): pick the provider in the form's **Sign-in** (`sign_in` in MCP's `install_template`, `signIn` in the API). With one provider, it is picked already. The app is linked before its first deploy; if that fails, it is installed with its own accounts, the form says so and the manager's log says why.
+- **An app already running:** the **Sign-in** card of its **Overview** tab, or a line drawn from the app to the provider on the **Map**. Both know the apps of those templates, by their image or icon. For any other app, use `link_sign_in` (MCP) or `PUT /api/services/{id}/sign-in`, with the provider, the profile and the three env entries to fill.
 
 Linking:
 
@@ -25,12 +25,22 @@ Linking:
 
 The app needs a domain. Linking needs the **env** permission on the app and on the provider's project, since kipitiny uses the provider's secret.
 
+The provider's own **Overview** tab lists the apps signing in with it, and the map draws a line to it from each.
+
+## The provider as the only way in
+
+**Only sign in with…** turns the app's own passwords and sign-up off, so opening the app goes to the provider. It is on by default when installing, and off when linking an app already in use: accounts that exist only in the app are locked out. Change it any time from the app's **Sign-in** card, which redeploys it.
+
+The app then needs no admin of its own: a kipit app's admins are kipitid's, once signed in with a second factor. The setup token the template asks for isn't used.
+
+It is an entry of the app's environment (`KIPITCHAT_LOCAL_LOGIN=false`), given as `onlyEnv` with `only` to the API and MCP (`signInOnly`, `sign_in_only` when installing). Unlinking removes it: without it or a provider, no one could sign in.
+
 ## Unlinking
 
-`unlink_sign_in` (MCP) or `DELETE /api/services/{id}/sign-in` deletes the client at the provider, removes the three entries and redeploys the app. If the provider doesn't answer, nothing changes: try again once it's up, or pass `force` (`?force=true`) when it is gone for good.
+**Unlink** in the app's **Sign-in** card, deleting its line on the map, `unlink_sign_in` (MCP) or `DELETE /api/services/{id}/sign-in` deletes the client at the provider, removes the three entries and redeploys the app. If the provider doesn't answer, nothing changes: try again once it's up, or use **Unlink anyway** (`force` in MCP, `?force=true` in the API) when it is gone for good.
 
-**Don't unlink a kipit app in use.** Once kipitchat, kipitshare or kipitfit has synced kipitid's people, it refuses to start without kipitid (`this database holds kipitid's people`), even if no one has signed in yet. Linking it again to the same kipitid brings it back.
+**Don't unlink a kipit app in use.** Once kipitchat, kipitshare or kipitfit has synced kipitid's people, it refuses to start without kipitid (`this database holds kipitid's people`), even if no one has signed in yet: its redeploy fails, and the version left running can't sign anyone in. Linking it again to the same kipitid brings it back.
 
-While linked, the three entries and the app's domain can't change: the client is bound to them. To change the domain, unlink, change it, then link again: a kipit app is down in between.
+While linked, the three entries (marked **Set by sign-in** in the **Environment** tab) and the app's domain can't change: the client is bound to them. To change the domain, unlink, change it, then link again: a kipit app is down in between.
 
 Deleting an app deletes its client too (if the provider is down, the client stays: delete it in kipitid's **Admin › Apps**). A provider, or a project holding one, can't be deleted while apps that stay sign in with it: unlink them first.

@@ -19,6 +19,7 @@ export function EnvironmentCard({ svc, gitManaged, canEdit }: { svc: ServiceT; g
   const databases = siblings.data?.flatMap((s) => (isDatabase(s.kind) ? [{ name: s.name, kind: s.kind }] : []));
   const [rows, setRows] = useState<EnvRow[]>(() => envRows(svc.env, svc.secrets));
   const dirty = !sameEnv(rows, svc.env, svc.secrets);
+  const signIn = useQuery({ queryKey: ["sign-in", svc.id], queryFn: () => api.signIn(svc.id), enabled: !isDb && canEdit });
   const formId = useId();
   const save = useMutation({
     meta: { error: "Couldn't save the environment" },
@@ -59,6 +60,7 @@ export function EnvironmentCard({ svc, gitManaged, canEdit }: { svc: ServiceT; g
           secretVars={project.data?.secrets}
           databases={databases}
           passwordManagers
+          locked={signIn.data ? [signIn.data.issuerEnv, signIn.data.clientIdEnv, signIn.data.secretEnv] : undefined}
           readOnly={readOnly}
         />
       </form>

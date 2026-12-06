@@ -1,5 +1,6 @@
 import type { Backup } from "@/features/backups/types";
 import type { Maintenance, ServiceKind } from "@/features/services/types";
+import type { TemplateOIDC } from "@/features/sign-in/types";
 
 export type Project = {
   id: string;
@@ -112,6 +113,8 @@ export interface AppTemplate {
   /** The default project name. */
   project: string;
   compose: string;
+  /** Set when the app can sign in with a provider. */
+  oidc?: TemplateOIDC;
 }
 
 /** A service logo a template brings, for services whose icon is name or whose image is one of images. */
@@ -142,6 +145,10 @@ export interface TemplateInstall {
   projectId?: string;
   newProject?: { name: string; serverId?: string };
   values: Record<string, string>;
+  /** The provider the app signs in with; unset keeps its own accounts. */
+  signIn?: string;
+  /** Makes it the app's only way in. */
+  signInOnly?: boolean;
   dryRun?: boolean;
 }
 

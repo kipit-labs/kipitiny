@@ -1,0 +1,121 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	moby "github.com/moby/moby/client"
+
+	"github.com/kipit-labs/kipitiny/internal/domain"
+)
+
+// fakeKipitid is the outside service of the sign-in journey: a kipitid's provision API, for the secret "provision".
+func fakeKipitid(t *testing.T) (url string, clients func() []string) {
+	var mu sync.Mutex
+	ids := []string{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if r.Header.Get("Authorization") != "Bearer provision" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		if r.Method == http.MethodDelete {
+			ids = ids[:0]
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		var req struct{ ClientID, AppURL string }
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		ids = append(ids, req.ClientID+" "+req.AppURL)
+		w.WriteHeader(http.StatusCreated)
+		_ = json.NewEncoder(w).Encode(map[string]string{"clientId": req.ClientID, "clientSecret": "s3cret"})
+	}))
+	t.Cleanup(srv.Close)
+	return srv.URL, func() []string {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]string{}, ids...)
+	}
+}
+
+func TestAPISignInLink(t *testing.T) {
+	a := newTestApp(t)
+	admin := a.admin(t)
+	issuer, clients := fakeKipitid(t)
+	id := admin.project("id")
+	var provider service
+	admin.do(http.MethodPost, "/api/projects/"+id.ID+"/services", map[string]any{"name": "app", "kind": "app", "image": "traefik/whoami:v1.10",
+		"replicas": 1, "env": map[string]string{"KIPITID_PROVISION_SECRET": "provision", "KIPITID_APP_URL": issuer}}, &provider, http.StatusCreated)
+	chat := admin.project("chat")
+	app := admin.deployed(chat.ID, `{"name": "app", "kind": "app", "image": "traefik/whoami:v1.10", "port": 80, "replicas": 1,
+		"domain": "chat.localhost", "healthcheck": {"test": ["NONE"]}}`)
+
+	// env is what the running container has, once its deploy for a change is done.
+	env := func(what string, want map[string]string) {
+		t.Helper()
+		eventually(t, what, 2*time.Minute, func() bool {
+			var ds []struct{ Status string }
+			admin.do(http.MethodGet, "/api/services/"+app.ID+"/deployments", nil, &ds, http.StatusOK)
+			cts, err := a.dk.ListContainers(t.Context(), map[string]string{domain.LabelService: app.ID})
+			if err != nil {
+				t.Fatal(err)
+			}
+			// The replaced replica is kept, stopped, to roll back to.
+			cts = slices.DeleteFunc(cts, func(c domain.Container) bool { return c.State != domain.StateRunning })
+			if ds[0].Status == string(domain.DeploymentRunning) || len(cts) != 1 {
+				return false
+			}
+			got := containerEnv(t, a, cts[0].ID)
+			for k, v := range want {
+				if got[k] != v {
+					return false
+				}
+			}
+			return true
+		})
+	}
+
+	link := map[string]any{"providerId": provider.ID, "profile": "kipit", "issuerEnv": "ISSUER", "clientIdEnv": "CLIENT", "secretEnv": "SECRET",
+		"onlyEnv": "LOCAL_LOGIN=false", "only": true}
+	admin.do(http.MethodPut, "/api/services/"+app.ID+"/sign-in", link, nil, http.StatusOK)
+	if got := clients(); len(got) != 1 || got[0] != "chat https://chat.localhost" {
+		t.Errorf("clients at the provider: %q", got)
+	}
+	env("the linked app redeployed", map[string]string{"ISSUER": issuer, "CLIENT": "chat", "SECRET": "s3cret", "LOCAL_LOGIN": "false"})
+	admin.do(http.MethodPut, "/api/services/"+app.ID+"/sign-in", link, nil, http.StatusConflict)
+	admin.do(http.MethodPatch, "/api/services/"+app.ID, map[string]any{"env": map[string]string{}}, nil, http.StatusBadRequest)
+
+	var apps []struct{ ServiceID, ProjectName string }
+	admin.do(http.MethodGet, "/api/services/"+provider.ID+"/sign-ins", nil, &apps, http.StatusOK)
+	if len(apps) != 1 || apps[0].ServiceID != app.ID || apps[0].ProjectName != "chat" {
+		t.Errorf("the provider's apps: %+v", apps)
+	}
+	admin.do(http.MethodDelete, "/api/services/"+provider.ID, nil, nil, http.StatusBadRequest) // an app signs in with it
+
+	admin.do(http.MethodDelete, "/api/services/"+app.ID+"/sign-in", nil, nil, http.StatusNoContent)
+	if got := clients(); len(got) != 0 {
+		t.Errorf("clients left at the provider: %q", got)
+	}
+	env("the unlinked app redeployed", map[string]string{"ISSUER": "", "CLIENT": "", "SECRET": "", "LOCAL_LOGIN": ""})
+}
+
+func containerEnv(t *testing.T, a *testApp, id string) map[string]string {
+	t.Helper()
+	res, err := a.dk.ContainerInspect(t.Context(), id, moby.ContainerInspectOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := map[string]string{}
+	for _, e := range res.Container.Config.Env {
+		k, v, _ := strings.Cut(e, "=")
+		env[k] = v
+	}
+	return env
+}

@@ -61,7 +61,7 @@ export function useServiceLogos(): Logos {
 export type IconSource = { icon?: string; kind?: ServiceKind; image?: string };
 
 /** The image's base name (ghcr.io/n8n-io/n8n:1 → n8n), as core.IconHint. */
-function imageBase(image: string) {
+export function imageBase(image: string) {
   const name = image.split("@")[0];
   const colon = name.lastIndexOf(":");
   const repo = colon > name.lastIndexOf("/") ? name.slice(0, colon) : name;

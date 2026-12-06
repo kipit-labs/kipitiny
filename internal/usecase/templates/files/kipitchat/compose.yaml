@@ -16,7 +16,7 @@ x-template:
     - On the phone, add it to the home screen to install it and get notifications.
     - No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITCHAT_SMTP_HOST`, `KIPITCHAT_SMTP_PORT`, `KIPITCHAT_SMTP_USERNAME`, `KIPITCHAT_SMTP_PASSWORD` and `KIPITCHAT_SMTP_FROM` to the service's environment.
     - Accounts and messages are in `kipitchat.db` in the `data` volume: back it up from the **Backups** tab.
-    - To sign in with kipitid, add `KIPITCHAT_OIDC_ISSUER`, `KIPITCHAT_OIDC_CLIENT_ID` and `KIPITCHAT_OIDC_CLIENT_SECRET`, and register the app at kipitid as the [README](https://github.com/kipit-labs/kipitchat#configuration) shows.
+    - With a kipitid on this kipitiny, pick it as the app's **Sign-in**, here or later from the app's page: [sign-in providers](/docs/sign-in). When it is the only way in, the setup token isn't used: kipitid's admins are the app's.
   oidc:
     profile: kipit
     env: {issuer: KIPITCHAT_OIDC_ISSUER, clientId: KIPITCHAT_OIDC_CLIENT_ID, clientSecret: KIPITCHAT_OIDC_CLIENT_SECRET, only: KIPITCHAT_LOCAL_LOGIN=false}
