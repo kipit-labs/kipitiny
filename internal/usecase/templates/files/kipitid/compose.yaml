@@ -13,7 +13,7 @@ x-template:
     Open the app and create the admin account with the setup token you give here, then add a second factor (an authenticator app or a passkey) from **Settings**: the admin pages need one.
 
     - Connect an app from **Admin › Apps**: give it the issuer `https://<this domain>`, the client ID and the secret shown once. [docs/apps.md](https://github.com/kipit-labs/kipitid/blob/main/docs/apps.md) has the settings for Immich, Jellyfin, Forgejo and Grafana.
-    - A kipit app (kipitrek, kipitfit, kipitchat, kipitshare) gets the friends and profile sync too: pick this kipitid as its **Sign-in** when you install it, or later from its page ([sign-in providers](/docs/sign-in), with a kipitid newer than 0.7.0). To install kipitid with kipitrek and kipitfit already connected, use the **kipit world** template instead.
+    - A kipit app (kipitrek, kipitfit, kipitchat, kipitshare) gets the friends and profile sync too: pick this kipitid as its **Sign-in** when you install it, or later from its page ([sign-in providers](/docs/sign-in)). To install kipitid with kipitrek and kipitfit already connected, use the **kipit world** template instead.
     - No email is sent: copy invite links from **Admin › Invites**. To email them, add `KIPITID_SMTP_HOST`, `KIPITID_SMTP_PORT`, `KIPITID_SMTP_USERNAME`, `KIPITID_SMTP_PASSWORD` and `KIPITID_SMTP_FROM` to the service's environment.
     - Accounts, friends and signing keys are in the `data` volume: back it up from the **Backups** tab. Keep the secret key apart from those backups, and safe: it is the service's `KIPITID_SECRET_KEY`, and without it kipitid can't open its signing keys.
   logo:
@@ -47,7 +47,7 @@ x-template:
 name: kipitid
 services:
   app:
-    image: ghcr.io/kipit-labs/kipitid:0.7.0
+    image: ghcr.io/kipit-labs/kipitid:0.8.0
     expose: ["8080"]
     environment:
       KIPITID_APP_URL: https://${DOMAIN}
