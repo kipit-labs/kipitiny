@@ -1,0 +1,55 @@
+package domain
+
+import (
+	"context"
+	"time"
+)
+
+// SignInRepository stores which apps sign in with which provider.
+type SignInRepository interface {
+	// GetSignIn is the link of app serviceID, ErrNotFound without one.
+	GetSignIn(ctx context.Context, serviceID string) (SignIn, error)
+	// ListSignIns lists the links to provider providerID, every link when "".
+	ListSignIns(ctx context.Context, providerID string) ([]SignIn, error)
+	CreateSignIn(ctx context.Context, s SignIn) (SignIn, error)
+	DeleteSignIn(ctx context.Context, serviceID string) error
+}
+
+// SignIn links an app to a sign-in provider (an OpenID Connect provider the manager runs, kipitid for now): the
+// client made there, and the app's env entries the link set, which only unlinking changes.
+type SignIn struct {
+	ServiceID  string `bun:"service_id,pk" json:"serviceId"`
+	ProviderID string `bun:"provider_id" json:"providerId"`
+	ClientID   string `bun:"client_id" json:"clientId"`
+	// Profile is what the app may do at the provider: kipit (a kipit app, synced with its people) or oidc.
+	Profile string `bun:"profile" json:"profile"`
+	// The app's env entries holding the issuer, the client ID and its secret.
+	IssuerEnv   string    `bun:"issuer_env" json:"issuerEnv"`
+	ClientIDEnv string    `bun:"client_id_env" json:"clientIdEnv"`
+	SecretEnv   string    `bun:"secret_env" json:"secretEnv"`
+	CreatedBy   string    `bun:"created_by" json:"createdBy"`
+	CreatedAt   time.Time `bun:"created_at" json:"createdAt"`
+}
+
+// IdentityProvider is a sign-in provider's API for its clients, reached with the credential the manager holds for it.
+type IdentityProvider interface {
+	// CreateClient makes a client and returns it with its secret, shown this once.
+	CreateClient(ctx context.Context, req ClientRequest) (OIDCClient, error)
+	// DeleteClient deletes client id; one already gone is no error.
+	DeleteClient(ctx context.Context, id string) error
+}
+
+// ClientRequest is the client an app needs: a kipit app is described by its URL, any other by its redirect URIs.
+// ClientID is a wish: the provider may pick another when it is taken.
+type ClientRequest struct {
+	Profile      string
+	ClientID     string
+	Name         string
+	AppURL       string
+	RedirectURIs []string
+}
+
+// OIDCClient is a client made at a provider.
+type OIDCClient struct {
+	ID, Secret string
+}

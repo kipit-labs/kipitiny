@@ -14,6 +14,9 @@ x-template:
     - No email is sent: accounts sign in without verifying, and invites and password resets are links the admin copies. To email them, add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and `SMTP_FROM` to the service's environment.
     - Hikes are in the `db` database: back it up from its **Backups** tab.
     - Upgrading an install from before 2.0.0, which migrates only from 1.8.0: deploy 1.8.0 first if it's older, back up `db`, add a `SECRET_KEY` secret (any long random string) to `app` and **stop** it, then set its image to 2.0.0 and deploy. Stopped first, because kipitiny starts the new version before stopping the old one, and an older version must never run on the migrated database. Everyone signs in again; to go back, restore the backup.
+  oidc:
+    profile: kipit
+    env: {issuer: OIDC_ISSUER, clientId: OIDC_CLIENT_ID, clientSecret: OIDC_CLIENT_SECRET}
   logo:
     label: kipitrek
     color: "#FF6B4A"

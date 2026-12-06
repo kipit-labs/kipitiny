@@ -655,7 +655,7 @@
       "website": "https://github.com/kipit-labs/kipitchat",
       "docs": "https://github.com/kipit-labs/kipitchat#configuration",
       "icon": "kipitchat",
-      "notes": "Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.\n\n- Voice goes straight to the server on port **7881**, UDP and TCP: open both in the server's firewall. There is no TURN server, so networks that let only web ports out can't join voice.\n- On the phone, add it to the home screen to install it and get notifications.\n- No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITCHAT_SMTP_HOST`, `KIPITCHAT_SMTP_PORT`, `KIPITCHAT_SMTP_USERNAME`, `KIPITCHAT_SMTP_PASSWORD` and `KIPITCHAT_SMTP_FROM` to the service's environment.\n- To sign in with kipitid, add `KIPITCHAT_OIDC_ISSUER`, `KIPITCHAT_OIDC_CLIENT_ID` and `KIPITCHAT_OIDC_CLIENT_SECRET`, and register the app at kipitid as the [README](https://github.com/kipit-labs/kipitchat#configuration) shows.\n- Accounts and messages are in `kipitchat.db` in the `data` volume: back it up from the **Backups** tab.",
+      "notes": "Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.\n\n- Voice goes straight to the server on port **7881**, UDP and TCP: open both in the server's firewall. There is no TURN server, so networks that let only web ports out can't join voice.\n- On the phone, add it to the home screen to install it and get notifications.\n- No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITCHAT_SMTP_HOST`, `KIPITCHAT_SMTP_PORT`, `KIPITCHAT_SMTP_USERNAME`, `KIPITCHAT_SMTP_PASSWORD` and `KIPITCHAT_SMTP_FROM` to the service's environment.\n- Accounts and messages are in `kipitchat.db` in the `data` volume: back it up from the **Backups** tab.\n- To sign in with kipitid, add `KIPITCHAT_OIDC_ISSUER`, `KIPITCHAT_OIDC_CLIENT_ID` and `KIPITCHAT_OIDC_CLIENT_SECRET`, and register the app at kipitid as the [README](https://github.com/kipit-labs/kipitchat#configuration) shows.",
       "category": "communication",
       "tags": [
         "chat",
@@ -703,6 +703,15 @@
       ],
       "project": "kipitchat",
       "compose": "",
+      "oidc": {
+        "service": "app",
+        "profile": "kipit",
+        "env": {
+          "issuer": "KIPITCHAT_OIDC_ISSUER",
+          "clientId": "KIPITCHAT_OIDC_CLIENT_ID",
+          "clientSecret": "KIPITCHAT_OIDC_CLIENT_SECRET"
+        }
+      },
       "services": [
         {
           "name": "app",
@@ -794,6 +803,15 @@
       ],
       "project": "kipitfit",
       "compose": "",
+      "oidc": {
+        "service": "app",
+        "profile": "kipit",
+        "env": {
+          "issuer": "KIPITFIT_OIDC_ISSUER",
+          "clientId": "KIPITFIT_OIDC_CLIENT_ID",
+          "clientSecret": "KIPITFIT_OIDC_CLIENT_SECRET"
+        }
+      },
       "services": [
         {
           "name": "app",
@@ -872,6 +890,13 @@
           "type": "secret",
           "generate": 32,
           "hex": true
+        },
+        {
+          "name": "PROVISION_SECRET",
+          "label": "",
+          "type": "secret",
+          "generate": 32,
+          "hex": true
         }
       ],
       "project": "kipitid",
@@ -940,6 +965,15 @@
       ],
       "project": "kipitrek",
       "compose": "",
+      "oidc": {
+        "service": "app",
+        "profile": "kipit",
+        "env": {
+          "issuer": "OIDC_ISSUER",
+          "clientId": "OIDC_CLIENT_ID",
+          "clientSecret": "OIDC_CLIENT_SECRET"
+        }
+      },
       "services": [
         {
           "name": "app",
@@ -998,6 +1032,15 @@
       ],
       "project": "kipitshare",
       "compose": "",
+      "oidc": {
+        "service": "app",
+        "profile": "kipit",
+        "env": {
+          "issuer": "KIPITSHARE_OIDC_ISSUER",
+          "clientId": "KIPITSHARE_OIDC_CLIENT_ID",
+          "clientSecret": "KIPITSHARE_OIDC_CLIENT_SECRET"
+        }
+      },
       "services": [
         {
           "name": "app",

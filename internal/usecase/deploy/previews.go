@@ -310,7 +310,7 @@ func (c *Deployer) DeployPreview(ctx context.Context, parentID, name string, opt
 	}
 	apply := ApplyOptions{Env: secretVars, Prune: true, Deploy: true, Commit: opts.Commit}
 	if len(seeds) > 0 {
-		apply.afterDatabases = func(ctx context.Context, created map[string]string) { c.seedPreview(ctx, p, seeds, created) }
+		apply.AfterDatabases = func(ctx context.Context, created map[string]string) { c.seedPreview(ctx, p, seeds, created) }
 	}
 	a, err := c.applyCompose(ctx, p.ID, data, apply, false)
 	if a == nil {

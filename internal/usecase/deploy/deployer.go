@@ -29,6 +29,8 @@ type Deployer struct {
 	cron domain.Cron
 	mgr  Manager
 	log  *slog.Logger
+	// newProvider reaches a sign-in provider at baseURL with its credential.
+	newProvider func(baseURL, secret string) domain.IdentityProvider
 	// bg ends when the manager stops: deploys and loops run under it.
 	bg context.Context
 	// probes: server ID -> *domain.Mount of the health probe (nil: none

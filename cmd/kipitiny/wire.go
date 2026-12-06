@@ -18,6 +18,7 @@ import (
 	"github.com/kipit-labs/kipitiny/internal/infrastructure/docker"
 	"github.com/kipit-labs/kipitiny/internal/infrastructure/git"
 	"github.com/kipit-labs/kipitiny/internal/infrastructure/gitprovider"
+	"github.com/kipit-labs/kipitiny/internal/infrastructure/kipitid"
 	"github.com/kipit-labs/kipitiny/internal/infrastructure/notify"
 	"github.com/kipit-labs/kipitiny/internal/infrastructure/protonpass"
 	"github.com/kipit-labs/kipitiny/internal/infrastructure/registry"
@@ -120,9 +121,10 @@ func newApp(cfg config.Config, st domain.Store, local *docker.Client, log *slog.
 		OpenStorage: func(t domain.BackupTarget) (data.Storage, error) {
 			return storage.Open(t, storage.Env{DataDir: cfg.DataDir})
 		},
-		SMTP:         smtp.Client{},
-		Channels:     notify.Channels{},
-		NewAnalytics: func(baseURL, token string) monitoring.Analytics { return analyticsclient.New(baseURL, token) },
+		SMTP:                smtp.Client{},
+		Channels:            notify.Channels{},
+		NewAnalytics:        func(baseURL, token string) monitoring.Analytics { return analyticsclient.New(baseURL, token) },
+		NewIdentityProvider: func(baseURL, secret string) domain.IdentityProvider { return kipitid.New(baseURL, secret) },
 	}, log)
 }
 

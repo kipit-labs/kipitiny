@@ -37,6 +37,18 @@ func (p projectsPorts) Restricted(ctx context.Context, a identity.Actor, t domai
 
 func (p projectsPorts) Notify(e notify.Event, path, key string) { p.c.Notify(e, path, key) }
 
+func (p projectsPorts) SignInCleanup(ctx context.Context, svcs ...domain.Service) (func(), error) {
+	return p.c.SignInCleanup(ctx, svcs...)
+}
+
+func (p projectsPorts) CheckSignInProvider(ctx context.Context, providerID string) error {
+	return p.c.CheckSignInProvider(ctx, providerID)
+}
+
+func (p projectsPorts) LinkSignIn(ctx context.Context, serviceID string, req deploy.SignInRequest) (deploy.SignInView, error) {
+	return p.c.LinkSignIn(ctx, serviceID, req)
+}
+
 func (p projectsPorts) ApplyCompose(ctx context.Context, projectID string, data []byte, opts deploy.ApplyOptions) (deploy.ComposePlan, error) {
 	return p.c.ApplyCompose(ctx, projectID, data, opts)
 }

@@ -40,6 +40,10 @@ x-template:
     - name: SECRET_KEY
       generate: 32
       hex: true
+    # Lets kipitiny make the apps' clients (a sign-in link).
+    - name: PROVISION_SECRET
+      generate: 32
+      hex: true
 name: kipitid
 services:
   app:
@@ -50,6 +54,7 @@ services:
       KIPITID_REGISTRATION_ENABLED: ${OPEN_SIGNUP}
       KIPITID_SETUP_TOKEN: ${SETUP_TOKEN}
       KIPITID_SECRET_KEY: ${SECRET_KEY}
+      KIPITID_PROVISION_SECRET: ${PROVISION_SECRET}
       # Traefik, on a Docker network, sets X-Forwarded-For.
       KIPITID_REAL_IP_HEADER: X-Forwarded-For
       KIPITID_TRUSTED_PROXIES: 172.16.0.0/12,192.168.0.0/16,10.0.0.0/8
@@ -59,6 +64,6 @@ services:
       domain: ${DOMAIN}
       icon: kipitid
       health_path: /api/health
-      secrets: [KIPITID_SETUP_TOKEN, KIPITID_SECRET_KEY]
+      secrets: [KIPITID_SETUP_TOKEN, KIPITID_SECRET_KEY, KIPITID_PROVISION_SECRET]
 volumes:
   data: {}

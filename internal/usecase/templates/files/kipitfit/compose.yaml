@@ -17,6 +17,9 @@ x-template:
     - Exercise pictures come from a pack, imported once into the `s3` service (a [Garage](https://garagehq.deuxfleurs.fr) bucket only the app reaches). The app's image has no shell, so run it from the server's terminal (**Settings › Servers**): `docker exec $(docker ps -q -f name=^kipitfit-app-1-) /kipitfit pack import repdb-free`, with your project's name in place of `kipitfit` if you changed it. Running it again skips the pictures already there.
     - Back up the `garage-meta` and `garage-data` volumes of `s3` too.
     - Upgrading an install from before 0.10.0: back up `kipitfit.db` and add a `KIPITFIT_SECRET_KEY` secret (any long random string) to `app` before deploying the new image. Everyone signs in again; to go back, restore the backup.
+  oidc:
+    profile: kipit
+    env: {issuer: KIPITFIT_OIDC_ISSUER, clientId: KIPITFIT_OIDC_CLIENT_ID, clientSecret: KIPITFIT_OIDC_CLIENT_SECRET}
   logo:
     label: kipitfit
     color: "#3DD6B0"

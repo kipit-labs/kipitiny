@@ -92,6 +92,7 @@ func (e env) toolArgs(t *testing.T, tool *mcp.Tool, s seeded) map[string]any {
 		"network": "x", "networks": []string{}, "path": "data/x", "paths": []string{"data/x"}, "from": "data/x", "to": "data/y",
 		"query": "select 1", "table": "x", "collection": "x", "key": "x", "provider": "x", "repo": "x/y", "repo_url": "https://example.com/x.git", "after": "0",
 		"tags": []string{"x"}, "steps": []string{"page:/", "page:/x"}, "visit": "x", "kind": "pixel", "id": "x", "job": "x", "storage": "local", "issue": 1, "status": "resolved",
+		"profile": "kipit", "issuerEnv": "I", "clientIdEnv": "C", "secretEnv": "S",
 	}
 	out := map[string]any{}
 	for k := range schema.Properties {

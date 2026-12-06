@@ -64,6 +64,8 @@ var toolAccess = map[string]toolNeed{
 	"get_audit_log":          adminOnly,
 	"get_cleanup":            adminOnly,
 	"get_connection":         onProject(identity.PermEnv),
+	"link_sign_in":           onProject(identity.PermEnv),
+	"unlink_sign_in":         onProject(identity.PermEnv),
 	"get_deployment_log":     viewOnly,
 	"get_funnel":             viewOnly,
 	"get_issue":              viewOnly,

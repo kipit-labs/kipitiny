@@ -16,6 +16,9 @@ x-template:
     - Uploads go in 10 MiB pieces, each under Traefik's 60 s limit on a request; on a very slow uplink, lower `KIPITSHARE_CHUNK_MAX`.
     - No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITSHARE_SMTP_HOST`, `KIPITSHARE_SMTP_PORT`, `KIPITSHARE_SMTP_USERNAME`, `KIPITSHARE_SMTP_PASSWORD` and `KIPITSHARE_SMTP_FROM` to the service's environment.
     - To sign in with kipitid, add `KIPITSHARE_OIDC_ISSUER`, `KIPITSHARE_OIDC_CLIENT_ID` and `KIPITSHARE_OIDC_CLIENT_SECRET`, and register the app at kipitid.
+  oidc:
+    profile: kipit
+    env: {issuer: KIPITSHARE_OIDC_ISSUER, clientId: KIPITSHARE_OIDC_CLIENT_ID, clientSecret: KIPITSHARE_OIDC_CLIENT_SECRET}
   logo:
     label: kipitshare
     color: "#38BDF8"

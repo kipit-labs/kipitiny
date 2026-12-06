@@ -72,6 +72,15 @@ func (c *Projects) DeleteProject(ctx context.Context, id, confirm string) error 
 // previews go first.
 func (c *Projects) RemoveProject(ctx context.Context, p domain.Project) error {
 	id := p.ID
+	svcs, err := c.store.ListServices(ctx, id)
+	if err != nil {
+		return err
+	}
+	// Before its previews go: refused, nothing is deleted.
+	deleteClients, err := c.mgr.SignInCleanup(ctx, svcs...)
+	if err != nil {
+		return err
+	}
 	all, err := c.store.ListProjects(ctx)
 	if err != nil {
 		return err
@@ -82,10 +91,6 @@ func (c *Projects) RemoveProject(ctx context.Context, p domain.Project) error {
 				return fmt.Errorf("preview %s: %w", child.Preview.Name, err)
 			}
 		}
-	}
-	svcs, err := c.store.ListServices(ctx, id)
-	if err != nil {
-		return err
 	}
 	// Hold every service so nothing (deploy, backup, reconciler) recreates
 	// containers while the project goes away.
@@ -104,6 +109,7 @@ func (c *Projects) RemoveProject(ctx context.Context, p domain.Project) error {
 	if err := c.store.DeleteProject(ctx, id); err != nil {
 		return err
 	}
+	deleteClients()
 	for _, s := range svcs {
 		c.mgr.RemoveDeployLogs(s.ID)
 		c.ForgetServiceJobs(s.ID)

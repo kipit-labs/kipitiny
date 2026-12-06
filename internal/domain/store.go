@@ -22,6 +22,7 @@ type Store interface {
 	RegistryRepository
 	MonitoringRepository
 	ServerRepository
+	SignInRepository
 
 	// FailRunningOperations marks backups, restores and job runs left
 	// running by a previous process as failed.

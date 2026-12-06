@@ -91,6 +91,8 @@ type Adapters struct {
 	SMTP         monitoring.SMTP
 	Channels     monitoring.Channels
 	NewAnalytics func(baseURL, token string) monitoring.Analytics
+	// NewIdentityProvider reaches a sign-in provider (kipitid) at baseURL with its credential.
+	NewIdentityProvider func(baseURL, secret string) domain.IdentityProvider
 }
 
 // New builds the use cases on a's adapters.
@@ -103,6 +105,7 @@ func New(cfg config.Config, s domain.Store, a Adapters, log *slog.Logger) *App {
 	c.Network = network.New(bg, &c.cfg, s, a.NewDNS, networkPorts{c}, log)
 	c.Data = data.New(bg, &c.cfg, s, a.Crypt, a.Cron, a.OpenStorage, &c.steps, dataPorts{c}, log)
 	c.Deployer = deploy.New(bg, &c.cfg, s, a.Cron, &c.probes, deployPorts{c}, log)
+	c.SetIdentityProviders(a.NewIdentityProvider)
 	c.Projects = projects.New(bg, &c.cfg, s, a.Cron, a.Git, a.GitProviders, projectsPorts{c}, log)
 	return c
 }
