@@ -172,6 +172,10 @@ func smokeValues(t *testing.T, tpl templates.Template) map[string]string {
 			values[in.Name] = "smoke-test"
 		}
 	}
+	// kipitchat refuses to start without an IPv4 to announce for voice.
+	if tpl.ID == "kipitchat" {
+		values["PUBLIC_IP"] = "127.0.0.1"
+	}
 	// The Beszel agent refuses to start without a valid public key.
 	if tpl.ID == "beszel-agent" {
 		pub, _, err := ed25519.GenerateKey(rand.Reader)
