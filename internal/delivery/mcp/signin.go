@@ -69,7 +69,7 @@ func (t *tools) setSignInAccess(ctx context.Context, _ *mcp.CallToolRequest, in 
 
 type unlinkSignInIn struct {
 	Service string `json:"service" jsonschema:"the app as project/service, or its ID"`
-	Force   bool   `json:"force,omitempty" jsonschema:"unlink even if the provider can't delete the client (it is gone for good)"`
+	Force   bool   `json:"force,omitempty" jsonschema:"unlink a kipit app, which then won't start until linked again, or any app whose provider can't delete the client (it is gone for good). Ask the person first"`
 }
 
 func (t *tools) unlinkSignIn(ctx context.Context, _ *mcp.CallToolRequest, in unlinkSignInIn) (*mcp.CallToolResult, deleted, error) {

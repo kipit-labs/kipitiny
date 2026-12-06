@@ -17,9 +17,8 @@ import { isOnly, oidcOf, sameAccess, serviceLabel, withOnly } from "./link";
 import { LinkForm, useSignInOptions, useSignInRefresh } from "./link-form";
 
 /** What unlinking does to an app, said before it happens. */
-export const unlinkWarning = (app: string, provider: string, profile?: string) =>
-  `${app}'s client at ${provider} and its settings are deleted, and people can't sign in with ${provider} any more.` +
-  (profile === "oidc" ? "" : ` Once ${provider}'s people are in ${app}, it may refuse to start until you link it again.`);
+export const unlinkWarning = (app: string, provider: string) =>
+  `${app}'s client at ${provider} and its settings are deleted, and people can't sign in with ${provider} any more.`;
 
 type Props = { svc: Service; projectName: string; gitManaged: boolean; canDeploy: boolean; busy: boolean };
 
@@ -75,6 +74,8 @@ function Linked({ svc, projectName, link, gitManaged, canDeploy, busy, canRestri
   const provider = serviceLabel(link.provider);
   const name = serviceLabel({ name: svc.name, projectName });
   const onlyId = useId();
+  // Refused by the server unless forced: typing the app's name is what forces it.
+  const kipit = link.profile === "kipit";
   const unlink = useMutation({
     mutationFn: (force: boolean) => api.unlinkSignIn(svc.id, force),
     onSuccess: () => toast.success(`${name} no longer signs in with ${provider}`),
@@ -123,9 +124,10 @@ function Linked({ svc, projectName, link, gitManaged, canDeploy, busy, canRestri
                 </Button>
               }
               title={`Unlink ${name} from ${provider}?`}
-              description={unlinkWarning(name, provider, link.profile)}
-              confirmLabel="Unlink"
-              onConfirm={() => unlink.mutate(false)}
+              description={kipit ? `${name} holds ${provider}'s people and won't start without it: it will be down until you link it again. ${unlinkWarning(name, provider)}` : unlinkWarning(name, provider)}
+              confirmLabel={kipit ? "Unlink anyway" : "Unlink"}
+              typeToConfirm={kipit ? name : undefined}
+              onConfirm={() => unlink.mutate(kipit)}
             />
           )}
         </>

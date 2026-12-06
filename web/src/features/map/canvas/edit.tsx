@@ -26,7 +26,8 @@ import { Mono } from "@kipit-labs/kipitidy/mono";
  *   service → network created by hand: the service joins it (live, no restart);
  *   app → database of its project: an env variable references it (next deploy);
  *   app → sign-in provider, any project's: the app signs in with it (redeployed).
- * Deleting such a line undoes it. Other lines (routing, tunnel) are read-only.
+ * Deleting such a line undoes it, except a kipit app's sign-in: it won't start without its provider, so it is unlinked
+ * from its own page. Other lines (routing, tunnel) are read-only.
  */
 
 type Found = { svc: TopoService; project: TopoProject; server: ServerTopology };
@@ -129,6 +130,12 @@ export function useCanvasEdits(servers: ServerTopology[]) {
     const owned = editable.filter((e) => e.data?.kind !== "net").map((e) => find(e.source)).find((f) => f?.project.gitPath);
     if (owned) {
       toast.error(`${owned.project.name} follows ${owned.project.gitPath} in git`, { description: "Change the service's environment in that file." });
+      return false;
+    }
+    const kipit = editable.filter((e) => e.data?.kind === "signin").map((e) => find(e.source)).find((f) => f && oidcOf(f.svc, templates)?.profile === "kipit");
+    if (kipit) {
+      const name = serviceLabel({ name: kipit.svc.name, projectName: kipit.project.name });
+      toast.error(`${name} won't start without ${kipit.svc.signIn ? serviceLabel(kipit.svc.signIn) : "its provider"}`, { description: "To unlink it anyway, use the Sign-in card of its page." });
       return false;
     }
     const lines = editable.map((e) => {

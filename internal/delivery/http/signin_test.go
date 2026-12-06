@@ -121,7 +121,8 @@ func TestSignInRoutes(t *testing.T) {
 	if !who.Restricted || len(who.AllowedGroups) != 1 {
 		t.Errorf("access after = %+v", who)
 	}
-	do("DELETE", "/api/services/"+app.ID+"/sign-in", "", 204, nil)
+	do("DELETE", "/api/services/"+app.ID+"/sign-in", "", 400, nil) // a kipit app: only forced
+	do("DELETE", "/api/services/"+app.ID+"/sign-in?force=true", "", 204, nil)
 	do("GET", "/api/services/"+app.ID+"/sign-in/access", "", 404, nil)
 	do("GET", "/api/services/"+app.ID+"/sign-in", "", 200, &got)
 	if got.SignIn != nil || len(clients) != 0 {

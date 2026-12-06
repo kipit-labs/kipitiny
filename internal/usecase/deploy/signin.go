@@ -156,8 +156,9 @@ func (c *Deployer) LinkSignIn(ctx context.Context, serviceID string, req SignInR
 	return SignInView{SignIn: link, Provider: view}, c.redeploy(app)
 }
 
-// UnlinkSignIn deletes app serviceID's client at its provider and the env entries the link set, and redeploys it. With
-// force, a provider that can't delete the client (gone for good, its secret removed) doesn't stop it.
+// UnlinkSignIn deletes app serviceID's client at its provider and the env entries the link set, and redeploys it. A
+// kipit app is unlinked only with force: once it synced the provider's people, it doesn't start without it. With force,
+// a provider that can't delete the client (gone for good, its secret removed) doesn't stop it either.
 func (c *Deployer) UnlinkSignIn(ctx context.Context, serviceID string, force bool) error {
 	unlock, err := c.mgr.LockService(serviceID)
 	if err != nil {
@@ -175,6 +176,9 @@ func (c *Deployer) UnlinkSignIn(ctx context.Context, serviceID string, force boo
 	p, err := c.store.GetService(ctx, link.ProviderID)
 	if err != nil {
 		return err
+	}
+	if link.Profile == "kipit" && !force {
+		return fmt.Errorf("%w: this app holds its provider's people: once unlinked it won't start until linked again. Unlink it with force if that's wanted", ErrInvalid)
 	}
 	if err := c.deleteClient(ctx, p, link.ClientID); err != nil {
 		if !force {
