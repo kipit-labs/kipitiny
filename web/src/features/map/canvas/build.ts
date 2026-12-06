@@ -34,7 +34,7 @@ export type NetworkData = { kind: "network"; net: TopoNetwork; serverId: string;
 export type MapNodeData = ServiceData | ProjectData | ServerData | InfraData | NetworkData;
 export type MapNode = Node<MapNodeData>;
 
-export type EdgeKind = "web" | "tunnel" | "db" | "net";
+export type EdgeKind = "web" | "tunnel" | "db" | "net" | "signin";
 
 type Size = { w: number; h: number };
 
@@ -171,6 +171,13 @@ export function buildGraph(
     }
     nodes.push(...inner);
   }
+  // What apps sign in with, often another project's: drawn once every node is known.
+  const drawn = new Set(nodes.map((n) => n.id));
+  for (const n of nodes) {
+    if (n.data.kind !== "service" || !n.data.svc.signIn) continue;
+    const provider = `svc:${n.data.svc.signIn.id}`;
+    if (drawn.has(provider)) edges.push(edge(n.id, provider, "signin"));
+  }
   for (const n of nodes) {
     n.deletable = false;
     // Frames move by their title; the rest lets clicks through to the lines.
@@ -251,10 +258,10 @@ function frameSize(children: MapNode[], min: Size): Size {
   return { w, h };
 }
 
-/** Lines of a network or a database reference can be selected and deleted; the others only show traffic. All but network lines flow. */
+/** Lines of a network or a database reference can be selected and deleted; the others are read-only. Those that carry traffic flow. */
 function edge(source: string, target: string, kind: EdgeKind): Edge {
   const editable = kind === "db" || kind === "net";
-  return { id: `${kind}:${source}:${target}`, source, target, type: "smoothstep", data: { kind }, selectable: editable, deletable: editable, focusable: editable, animated: kind !== "net", className: `map-edge-${kind}` };
+  return { id: `${kind}:${source}:${target}`, source, target, type: "smoothstep", data: { kind }, selectable: editable, deletable: editable, focusable: editable, animated: kind !== "net" && kind !== "signin", className: `map-edge-${kind}` };
 }
 
 /**

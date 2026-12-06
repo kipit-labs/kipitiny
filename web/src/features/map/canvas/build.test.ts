@@ -150,6 +150,16 @@ describe("buildGraph", () => {
     expect(ids(build([s], {}, new Map(), "p1").nodes)).not.toContain("net:n2");
   });
 
+  it("draws what an app signs in with, across projects and servers, when the provider is on the map", () => {
+    const signIn = { id: "id", name: "app", projectName: "kipitid" };
+    const chat = project("chat", [svc("chat", { signIn })]);
+    const kipitid = project("kipitid", [svc("id")]);
+    const line = expect.objectContaining({ id: "signin:svc:chat:svc:id", source: "svc:chat", target: "svc:id", animated: false });
+    expect(build([server("a", [chat, kipitid])]).edges).toEqual([line]);
+    expect(build([server("a", [chat]), server("b", [kipitid])]).edges).toEqual([line]);
+    expect(build([server("a", [chat])], {}, new Map(), "chat").edges).toEqual([]);
+  });
+
   it("makes nothing deletable and moves frames by their title", () => {
     const g = build([server("a", [project("p1", [svc("web")])]), server("b", [])]);
     expect(g.nodes.every((n) => n.deletable === false)).toBe(true);

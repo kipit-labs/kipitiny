@@ -293,6 +293,28 @@ func TestSignInClientName(t *testing.T) {
 	}
 }
 
+// The map says what an app signs in with, unless the caller can't see the provider's project.
+func TestSignInTopology(t *testing.T) {
+	ctx := context.Background()
+	w := newSignInWorld(t)
+	if _, err := w.c.LinkSignIn(ctx, w.chat.ID, kipitRequest(w.kipitid.ID)); err != nil {
+		t.Fatal(err)
+	}
+	svcs, err := w.c.store.ListAllServices(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := TopoSignIn{ID: w.kipitid.ID, Name: "kipitid", ProjectName: "world"}
+	if got, err := w.c.topoSignIns(ctx, svcs); err != nil || len(got) != 1 || *got[w.chat.ID] != want {
+		t.Errorf("sign-ins = %v, %v", got, err)
+	}
+	outsider := identity.WithActor(ctx, identity.Actor{Kind: "user", Name: "bob", Role: domain.RoleMember,
+		Grants: map[string][]string{w.appsPrj.ID: {string(identity.PermView)}}})
+	if got, err := w.c.topoSignIns(outsider, svcs); err != nil || len(got) != 0 {
+		t.Errorf("by someone who can't see the provider = %v, %v", got, err)
+	}
+}
+
 // Deleting services: refused while an app staying signs in with one; the clients of the apps deleted go only once the
 // returned func is called, and a provider down doesn't fail it.
 func TestSignInCleanup(t *testing.T) {

@@ -18,6 +18,11 @@
   stroke: var(--color-violet-500);
   stroke-dasharray: 2 4;
 }
+.react-flow__edge.map-edge-signin path.react-flow__edge-path,
+.map-legend-signin path {
+  stroke: var(--color-pink-500);
+  stroke-dasharray: 2 4;
+}
 .react-flow__edge path.react-flow__edge-path {
   stroke-width: 1.5;
 }
