@@ -1,0 +1,60 @@
+# kipitshare: send big files to people without an account, as a link with a
+# password, a download count and an expiry. One binary; its SQLite database
+# and the files themselves in one volume.
+x-template:
+  title: kipitshare
+  description: Share big files with a link. Resumable uploads up to many gigabytes, a password, a download limit and an expiry; recipients need no account.
+  website: https://github.com/kipit-labs/kipitshare
+  docs: https://github.com/kipit-labs/kipitshare#configuration
+  icon: kipitshare
+  category: storage
+  tags: [files, sharing, transfer, upload, wetransfer, kipit labs]
+  notes: |
+    Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.
+
+    - Files are in the `data` volume, under `library/`: give its disk room. Files copied there by other means show up within seconds. Back it up from the **Backups** tab.
+    - Uploads go in 10 MiB pieces, each under Traefik's 60 s limit on a request; on a very slow uplink, lower `KIPITSHARE_CHUNK_MAX`.
+    - No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITSHARE_SMTP_HOST`, `KIPITSHARE_SMTP_PORT`, `KIPITSHARE_SMTP_USERNAME`, `KIPITSHARE_SMTP_PASSWORD` and `KIPITSHARE_SMTP_FROM` to the service's environment.
+    - To sign in with kipitid, add `KIPITSHARE_OIDC_ISSUER`, `KIPITSHARE_OIDC_CLIENT_ID` and `KIPITSHARE_OIDC_CLIENT_SECRET`, and register the app at kipitid.
+  logo:
+    label: kipitshare
+    color: "#38BDF8"
+    images: [kipitshare]
+  inputs:
+    - name: DOMAIN
+      label: Domain
+      type: domain
+      required: true
+      placeholder: share.example.com
+      help: Where you upload, and where the download links point.
+    - name: SETUP_TOKEN
+      label: Setup token
+      type: secret
+      required: true
+      help: Asked once, to create the first admin account.
+    # Seals the authenticator apps' keys.
+    - name: SECRET_KEY
+      generate: 32
+name: kipitshare
+services:
+  app:
+    image: ghcr.io/kipit-labs/kipitshare:0.1.1
+    expose: ["8080"]
+    environment:
+      KIPITSHARE_APP_URL: https://${DOMAIN}
+      KIPITSHARE_COOKIE_SECURE: "true"
+      KIPITSHARE_SETUP_TOKEN: ${SETUP_TOKEN}
+      KIPITSHARE_SECRET_KEY: ${SECRET_KEY}
+      KIPITSHARE_CHUNK_MAX: "10485760"
+      # Traefik, on a Docker network, sets X-Forwarded-For.
+      KIPITSHARE_REAL_IP_HEADER: X-Forwarded-For
+      KIPITSHARE_TRUSTED_PROXIES: 172.16.0.0/12,192.168.0.0/16,10.0.0.0/8
+    volumes:
+      - data:/data
+    x-kipitiny:
+      domain: ${DOMAIN}
+      icon: kipitshare
+      health_path: /api/health
+      secrets: [KIPITSHARE_SETUP_TOKEN, KIPITSHARE_SECRET_KEY]
+volumes:
+  data: {}
