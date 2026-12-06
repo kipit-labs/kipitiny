@@ -8,7 +8,7 @@ order: 23
 
 ## Providers
 
-A provider is an app service whose environment has `KIPITID_PROVISION_SECRET`: the **kipitid** template generates it. The secret lets kipitiny make and delete the clients of the apps it links, and nothing else: kipitid only deletes the clients it made this way. It needs a kipitid newer than 0.7.0, with the provision API: an older one refuses the link and says to update it.
+A provider is an app service whose environment has `KIPITID_PROVISION_SECRET`: the **kipitid** template generates it. The secret lets kipitiny make and delete the clients of the apps it links, and nothing else: kipitid only deletes the clients it made this way. It needs kipitid 0.8.0 or later: an older one refuses the link and says to update it.
 
 kipitiny reaches it at its address on the proxy network when it runs on this server, else at its public URL (`KIPITID_APP_URL`), which is also the issuer the apps get.
 
