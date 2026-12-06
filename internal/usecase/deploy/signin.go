@@ -25,7 +25,9 @@ type SignInProvider struct {
 	ProjectName string `json:"projectName"`
 	Kind        string `json:"kind"`
 	Issuer      string `json:"issuer"`
-	preview     bool
+	// Apps sign in with it, those the caller may see; listed by SignInProviders only.
+	Apps    []SignInApp `json:"apps,omitempty"`
+	preview bool
 }
 
 // SignInRequest links an app: to which provider, as what, and the env entries to fill. Callback is where an oidc
@@ -72,15 +74,28 @@ func providerKind(svc domain.Service) string {
 	return ""
 }
 
-// SignInProviders lists the providers whose environment the caller may read.
+// mayUseProvider fails unless the caller may link apps to a provider of project projectID: the manager reads its
+// credential for them, so they hold the feature, or may read its env.
+func mayUseProvider(ctx context.Context, projectID string) error {
+	if identity.CheckFeature(ctx, identity.FeatureSignIn) == nil {
+		return nil
+	}
+	return identity.Check(ctx, projectID, identity.PermEnv)
+}
+
+// SignInProviders lists the providers the caller may link apps to, with their apps.
 func (c *Deployer) SignInProviders(ctx context.Context) ([]SignInProvider, error) {
 	svcs, err := c.store.ListAllServices(ctx)
 	if err != nil {
 		return nil, err
 	}
+	links, err := c.store.ListSignIns(ctx, "")
+	if err != nil {
+		return nil, err
+	}
 	out := []SignInProvider{}
 	for _, s := range svcs {
-		if providerKind(s) == "" || identity.Check(ctx, s.ProjectID, identity.PermEnv) != nil {
+		if providerKind(s) == "" || mayUseProvider(ctx, s.ProjectID) != nil {
 			continue
 		}
 		p, _, err := c.providerView(ctx, s)
@@ -88,11 +103,51 @@ func (c *Deployer) SignInProviders(ctx context.Context) ([]SignInProvider, error
 			c.log.Warn("sign-in: read a provider", "provider", s.Name, "err", err)
 			continue
 		}
-		if !p.preview { // a preview's copy of a provider signs in no app
-			out = append(out, p)
+		if p.preview { // a preview's copy of a provider signs in no app
+			continue
 		}
+		if p.Apps, err = c.signInApps(ctx, s.ID, links, svcs); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
 	}
 	return out, nil
+}
+
+// signInApps are the apps of svcs linked to provider providerID that the caller may see.
+func (c *Deployer) signInApps(ctx context.Context, providerID string, links []domain.SignIn, svcs []domain.Service) ([]SignInApp, error) {
+	var out []SignInApp
+	for _, l := range links {
+		i := slices.IndexFunc(svcs, func(s domain.Service) bool { return s.ID == l.ServiceID })
+		if l.ProviderID != providerID || i < 0 || !identity.Visible(ctx, svcs[i].ProjectID) {
+			continue
+		}
+		project, err := c.store.GetProject(ctx, svcs[i].ProjectID)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, SignInApp{SignIn: l, Name: svcs[i].Name, ProjectID: project.ID, ProjectName: project.Name})
+	}
+	return out, nil
+}
+
+// FindSignInProvider is the provider named ref (project/service, or its ID) among those the caller may link apps to.
+func (c *Deployer) FindSignInProvider(ctx context.Context, ref string) (SignInProvider, error) {
+	ps, err := c.SignInProviders(ctx)
+	if err != nil {
+		return SignInProvider{}, err
+	}
+	names := make([]string, len(ps))
+	for i, p := range ps {
+		names[i] = p.ProjectName + "/" + p.Name
+		if ref == p.ID || ref == names[i] {
+			return p, nil
+		}
+	}
+	if len(names) == 0 {
+		return SignInProvider{}, fmt.Errorf("%w: no sign-in provider %s: you have none to link apps to", domain.ErrNotFound, ref)
+	}
+	return SignInProvider{}, fmt.Errorf("%w: no sign-in provider %s; there is %s", domain.ErrNotFound, ref, strings.Join(names, ", "))
 }
 
 func (c *Deployer) signInProvider(ctx context.Context, s domain.Service) (SignInProvider, error) {
@@ -175,34 +230,6 @@ func (c *Deployer) SignInOf(ctx context.Context, serviceID string) (*SignInView,
 	return &SignInView{SignIn: link, Provider: view}, err
 }
 
-// SignInsTo lists the apps signing in with provider providerID.
-func (c *Deployer) SignInsTo(ctx context.Context, providerID string) ([]SignInApp, error) {
-	p, err := c.store.GetService(ctx, providerID)
-	if err != nil {
-		return nil, err
-	}
-	if err := identity.Check(ctx, p.ProjectID, identity.PermEnv); err != nil {
-		return nil, err
-	}
-	links, err := c.store.ListSignIns(ctx, providerID)
-	if err != nil {
-		return nil, err
-	}
-	out := []SignInApp{}
-	for _, l := range links {
-		app, err := c.store.GetService(ctx, l.ServiceID)
-		if err != nil {
-			return nil, err
-		}
-		project, err := c.store.GetProject(ctx, app.ProjectID)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, SignInApp{SignIn: l, Name: app.Name, ProjectID: app.ProjectID, ProjectName: project.Name})
-	}
-	return out, nil
-}
-
 // LinkSignIn links app serviceID to req's provider and redeploys it.
 func (c *Deployer) LinkSignIn(ctx context.Context, serviceID string, req SignInRequest) (SignInView, error) {
 	unlock, err := c.mgr.LockService(serviceID)
@@ -222,7 +249,6 @@ func (c *Deployer) LinkSignIn(ctx context.Context, serviceID string, req SignInR
 	if err := req.check(); err != nil {
 		return SignInView{}, err
 	}
-	// The manager reads the provider's credential for the caller: they need its env.
 	if err := c.CheckSignInProvider(ctx, req.ProviderID); err != nil {
 		return SignInView{}, err
 	}
@@ -431,7 +457,7 @@ func (c *Deployer) CheckSignInProvider(ctx context.Context, providerID string) e
 	} else if err != nil {
 		return err
 	}
-	if err := identity.Check(ctx, p.ProjectID, identity.PermEnv); err != nil {
+	if err := mayUseProvider(ctx, p.ProjectID); err != nil {
 		return err
 	}
 	if providerKind(p) == "" {

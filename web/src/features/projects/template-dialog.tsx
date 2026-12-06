@@ -22,11 +22,12 @@ import { api, isDatabase, type AppTemplate, type Deployment, type Service, type 
 
 /**
  * Installs a one-click app: into projectId when given, else into a new
- * project (then opened).
+ * project (then opened). template: install that one, without the gallery.
  */
-export function TemplateDialog({ projectId }: { projectId?: string }) {
+export function TemplateDialog({ projectId, template }: { projectId?: string; template?: AppTemplate }) {
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<AppTemplate | null>(null);
+  const shown = template ?? picked;
   return (
     <Dialog
       open={open}
@@ -36,14 +37,14 @@ export function TemplateDialog({ projectId }: { projectId?: string }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
+        <Button size="sm" variant={template ? "default" : "outline"}>
           <LayoutGrid data-icon="inline-start" />
-          {projectId ? "Add an app" : "From a template"}
+          {template ? `Install ${template.title}` : projectId ? "Add an app" : "From a template"}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl">
-        {picked ? (
-          <InstallForm key={picked.id} template={picked} projectId={projectId} onBack={() => setPicked(null)} onDone={() => setOpen(false)} />
+        {shown ? (
+          <InstallForm key={shown.id} template={shown} projectId={projectId} onBack={() => (template ? setOpen(false) : setPicked(null))} onDone={() => setOpen(false)} />
         ) : (
           <>
             <DialogHeader>
@@ -161,6 +162,7 @@ function InstallForm({
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ["projects"] });
       qc.invalidateQueries({ queryKey: ["topology"] });
+      qc.invalidateQueries({ queryKey: ["sign-in-providers"] });
       if (res.projectId) {
         qc.invalidateQueries({ queryKey: ["services", res.projectId] });
         qc.invalidateQueries({ queryKey: ["project", res.projectId] });

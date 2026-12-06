@@ -84,7 +84,13 @@ func TestAPISignInLink(t *testing.T) {
 
 	link := map[string]any{"providerId": provider.ID, "profile": "kipit", "issuerEnv": "ISSUER", "clientIdEnv": "CLIENT", "secretEnv": "SECRET",
 		"onlyEnv": "LOCAL_LOGIN=false", "only": true}
-	admin.do(http.MethodPut, "/api/services/"+app.ID+"/sign-in", link, nil, http.StatusOK)
+	// Whoever sets the app's environment links it once given the providers, without access to the provider's project.
+	tokenID, token := admin.tokenFor(chat.ID, "env")
+	member := a.withToken(t, token)
+	member.do(http.MethodPut, "/api/services/"+app.ID+"/sign-in", link, nil, http.StatusNotFound)
+	admin.do(http.MethodPut, "/api/tokens/"+tokenID, map[string]any{"name": "ci", "restricted": true, "features": []string{"sign-in-providers"},
+		"grants": map[string][]string{chat.ID: {"env"}}}, nil, http.StatusOK)
+	member.do(http.MethodPut, "/api/services/"+app.ID+"/sign-in", link, nil, http.StatusOK)
 	if got := clients(); len(got) != 1 || got[0] != "chat https://chat.localhost" {
 		t.Errorf("clients at the provider: %q", got)
 	}
@@ -92,10 +98,13 @@ func TestAPISignInLink(t *testing.T) {
 	admin.do(http.MethodPut, "/api/services/"+app.ID+"/sign-in", link, nil, http.StatusConflict)
 	admin.do(http.MethodPatch, "/api/services/"+app.ID, map[string]any{"env": map[string]string{}}, nil, http.StatusBadRequest)
 
-	var apps []struct{ ServiceID, ProjectName string }
-	admin.do(http.MethodGet, "/api/services/"+provider.ID+"/sign-ins", nil, &apps, http.StatusOK)
-	if len(apps) != 1 || apps[0].ServiceID != app.ID || apps[0].ProjectName != "chat" {
-		t.Errorf("the provider's apps: %+v", apps)
+	var providers []struct {
+		ID   string
+		Apps []struct{ ServiceID, ProjectName string }
+	}
+	admin.do(http.MethodGet, "/api/sign-in-providers", nil, &providers, http.StatusOK)
+	if len(providers) != 1 || providers[0].ID != provider.ID || len(providers[0].Apps) != 1 || providers[0].Apps[0].ServiceID != app.ID || providers[0].Apps[0].ProjectName != "chat" {
+		t.Errorf("the providers: %+v", providers)
 	}
 	admin.do(http.MethodDelete, "/api/services/"+provider.ID, nil, nil, http.StatusBadRequest) // an app signs in with it
 

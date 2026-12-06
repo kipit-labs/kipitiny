@@ -3,7 +3,7 @@ import { Clock, ExternalLink, Fingerprint, KeyRound, Unlink } from "lucide-react
 import { useId } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { api, type Service, type SignInView } from "@/api";
+import { api, type Service, type SignInApp, type SignInView } from "@/api";
 import { ErrorText } from "@/components/common";
 import { timeAgo } from "@/lib/format";
 import { Button } from "@kipit-labs/kipitidy/button";
@@ -29,7 +29,24 @@ type Props = { svc: Service; projectName: string; gitManaged: boolean; canDeploy
 export function SignInSection({ svc, projectName, gitManaged, canDeploy, busy }: Props) {
   const { providers, templates } = useSignInOptions();
   const link = useQuery({ queryKey: ["sign-in", svc.id], queryFn: () => api.signIn(svc.id) });
-  if (providers.some((p) => p.id === svc.id)) return <SignInApps providerId={svc.id} />;
+  const provider = providers.find((p) => p.id === svc.id);
+  if (provider)
+    return (
+      <Section
+        title="Apps signing in here"
+        description={
+          <>
+            Link apps of any project in{" "}
+            <Link to="/sign-in-providers" className="font-medium text-foreground underline underline-offset-2">
+              Sign-in providers
+            </Link>
+            .
+          </>
+        }
+      >
+        <SignInApps apps={provider.apps} />
+      </Section>
+    );
   if (link.data) return <Linked svc={svc} projectName={projectName} link={link.data} gitManaged={gitManaged} canDeploy={canDeploy} busy={busy} />;
   const oidc = oidcOf(svc, templates);
   // A git project's environment is its compose file's: there is nothing to link here.
@@ -163,30 +180,24 @@ function Linked({ svc, projectName, link, gitManaged, canDeploy, busy }: Props &
 }
 
 /** The apps signing in with a provider. */
-function SignInApps({ providerId }: { providerId: string }) {
-  const apps = useQuery({ queryKey: ["sign-ins", providerId], queryFn: () => api.signInApps(providerId) });
+export function SignInApps({ apps = [] }: { apps?: SignInApp[] }) {
+  if (!apps.length) return <p className="text-sm text-muted-foreground">No app signs in with it yet.</p>;
   return (
-    <Section title="Apps signing in here" description="Link an app from its own page, or by drawing a line from it to this provider on the map.">
-      <ErrorText error={apps.error} />
-      {apps.data?.length === 0 && <p className="text-sm text-muted-foreground">None yet.</p>}
-      {!!apps.data?.length && (
-        <ul className="-my-2 divide-y">
-          {apps.data.map((a) => (
-            <li key={a.serviceId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
-              <Link to={`/services/${a.serviceId}`} className="flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline">
-                <Fingerprint className="size-4 text-muted-foreground" />
-                {serviceLabel(a)}
-              </Link>
-              <Meta>
-                <MetaItem icon={KeyRound}>
-                  <Mono>{a.clientId}</Mono>
-                </MetaItem>
-                <MetaItem icon={Clock}>{timeAgo(a.createdAt)}</MetaItem>
-              </Meta>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Section>
+    <ul className="-my-2 divide-y">
+      {apps.map((a) => (
+        <li key={a.serviceId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
+          <Link to={`/services/${a.serviceId}`} className="flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline">
+            <Fingerprint className="size-4 text-muted-foreground" />
+            {serviceLabel(a)}
+          </Link>
+          <Meta>
+            <MetaItem icon={KeyRound}>
+              <Mono>{a.clientId}</Mono>
+            </MetaItem>
+            <MetaItem icon={Clock}>{timeAgo(a.createdAt)}</MetaItem>
+          </Meta>
+        </li>
+      ))}
+    </ul>
   );
 }

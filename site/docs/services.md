@@ -68,8 +68,11 @@ order: 3
   Deploy, Restart or Stop. You can also edit from it:
   - drag a service's bottom dot onto a network to make it join (right away),
     or onto a database of its project to add a secret variable referencing it
-    (`DATABASE_URL={{ db.<name>.URL }}`, applied on its next deploy), or onto a
-    [sign-in provider](/docs/sign-in) of any project to sign in with it;
+    (`DATABASE_URL={{ db.<name>.URL }}`, applied on its next deploy);
+  - drag an app's pink dot (top left) onto a [sign-in provider](/docs/sign-in) to sign in
+    with it. Providers stand next to Traefik, outside their project, as apps of
+    every project use them. Each linked app carries its provider's name; select
+    the app or the provider to see the lines;
   - select such a line and press Delete to undo it (the variables that
     reference the database are removed, the app is unlinked from the provider);
   - **Add** creates a project or a network, and the **+** on a project adds a

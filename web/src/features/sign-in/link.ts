@@ -1,10 +1,23 @@
 import { imageBase, type IconSource } from "@/components/service-icon";
-import type { AppTemplate, SignInLink, TemplateOIDC } from "@/api";
+import { isDatabase, type AppTemplate, type SignInLink, type TemplateOIDC, type TopoProject, type TopoService } from "@/api";
 
 /** How app svc signs in with a provider: its template's settings, found by image or icon; undefined for an app no template describes. */
 export function oidcOf(svc: IconSource, templates: AppTemplate[]): TemplateOIDC | undefined {
   const names = [svc.image && imageBase(svc.image), svc.icon].filter(Boolean);
   return templates.find((t) => t.oidc && names.includes(t.icon))?.oidc;
+}
+
+/** Why an app can't be linked to a provider from the UI, or "". */
+export function linkRefusal(
+  svc: Pick<TopoService, "name" | "kind" | "image" | "icon" | "domain" | "signIn" | "provider">,
+  project: Pick<TopoProject, "name" | "gitPath">,
+  templates: AppTemplate[],
+) {
+  if (svc.provider || isDatabase(svc.kind) || !oidcOf(svc, templates)) return `kipitiny doesn't know how ${svc.name} signs in with a provider; link it through the API or MCP`;
+  if (svc.signIn) return `${svc.name} already signs in with ${serviceLabel(svc.signIn)}: unlink it first`;
+  if (project.gitPath) return `${project.name} follows ${project.gitPath} in git: set ${svc.name}'s sign-in there`;
+  if (!svc.domain) return `${svc.name} needs a domain: the provider sends people back to it`;
+  return "";
 }
 
 export function linkRequest({ profile, callback = "", env }: TemplateOIDC, providerId: string, only: boolean): SignInLink {

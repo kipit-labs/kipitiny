@@ -127,7 +127,6 @@ var routeAccess = map[string]access{
 	"GET /api/services/{id}/sign-in":          onService(identity.PermEnv),
 	"PUT /api/services/{id}/sign-in":          onService(identity.PermEnv),
 	"DELETE /api/services/{id}/sign-in":       onService(identity.PermEnv),
-	"GET /api/services/{id}/sign-ins":         onService(identity.PermEnv),
 	"GET /api/services/{id}/backups":          onService(identity.PermView),
 	"POST /api/services/{id}/backups":         onService(identity.PermBackups),
 	"GET /api/services/{id}/restores":         onService(identity.PermView),

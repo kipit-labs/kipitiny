@@ -46,12 +46,3 @@ func (a *API) unlinkSignIn(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
-
-func (a *API) signInApps(w http.ResponseWriter, r *http.Request) {
-	apps, err := a.core.SignInsTo(r.Context(), r.PathValue("id"))
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, apps)
-}

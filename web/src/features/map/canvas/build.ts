@@ -6,7 +6,8 @@ import { separate } from "./separate.ts";
  * Turns the topology into React Flow nodes and edges. Node IDs are the keys
  * the manager stores positions under ("svc:<id>", "project:<id>"…); a
  * position is relative to the node's parent frame. Nodes nobody moved get a
- * simple layout, centred: the ingress stacked on top, then the manager and
+ * simple layout, centred: the ingress stacked on top (the sign-in providers
+ * beside Traefik, outside their projects as every project uses them), then the manager and
  * the projects in a grid (apps over the databases they use), networks
  * created by hand below. A project's previews aren't drawn: they stack
  * behind its frame, listed in its panel.
@@ -26,7 +27,8 @@ const ROW_W = 1800;
 const EMPTY_W = 280;
 const EMPTY_H = 120;
 
-export type ServiceData = { kind: "service"; svc: TopoService; project: TopoProject; serverId: string };
+/** shared: a sign-in provider outside its project's frame; apps: how many sign in with it. */
+export type ServiceData = { kind: "service"; svc: TopoService; project: TopoProject; serverId: string; shared?: boolean; apps?: number };
 export type ProjectData = { kind: "project"; project: TopoProject; net?: TopoNetwork; serverId: string; previews: TopoProject[] };
 export type ServerData = { kind: "server"; server: ServerTopology };
 export type InfraData = { kind: "internet" | "tunnel" | "traefik" | "manager"; server: ServerTopology };
@@ -50,6 +52,13 @@ export function layoutKey(id: string, projectId?: string): string {
   return projectId && !id.startsWith("svc:") ? `in:${projectId}/${id}` : id;
 }
 
+/** The key a node's position is saved under: a shared provider's place isn't the one in its frame. */
+export const nodeKey = (n: MapNode, projectId?: string) => (n.data.kind === "service" && n.data.shared ? `provider:${n.data.svc.id}` : layoutKey(n.id, projectId));
+
+/** The lines to draw: an app's to its sign-in provider only while one of them is selected, as every app may have one. */
+export const shownEdges = (edges: Edge[], selected: string | null) =>
+  edges.filter((e) => e.data?.kind !== "signin" || e.selected || e.source === selected || e.target === selected);
+
 export function buildGraph(
   servers: ServerTopology[],
   saved: Record<string, CanvasPoint>,
@@ -62,6 +71,8 @@ export function buildGraph(
   const edges: Edge[] = [];
   const framed = servers.length > 1;
   let serverY = 0;
+  const signedIn = new Map<string, number>();
+  for (const svc of servers.flatMap((s) => s.projects.flatMap((p) => p.services))) if (svc.signIn) signedIn.set(svc.signIn.id, (signedIn.get(svc.signIn.id) ?? 0) + 1);
 
   for (const s of servers) {
     const frameId = `server:${s.id}`;
@@ -84,6 +95,15 @@ export function buildGraph(
     const projectsPublic = s.projects.some((p) => p.services.some((svc) => svc.domain && svc.port));
     const ingress = !!s.traefik && (!projectView || projectsPublic);
     const top: Item[] = [];
+    const isShared = (svc: TopoService) => !!svc.provider && !projectView;
+    const providers = s.projects.flatMap((p) =>
+      p.services.filter(isShared).map((svc): Item => {
+        const size = { w: SVC_W, h: SVC_H };
+        const data: ServiceData = { kind: "service", svc, project: p, serverId: s.id, shared: true, apps: signedIn.get(svc.id) ?? 0 };
+        const id = `svc:${svc.id}`;
+        return { size, put: (auto) => add({ id, type: "service", data, position: current.get(id) ?? saved[`provider:${svc.id}`] ?? auto }, size) };
+      }),
+    );
     if (ingress) {
       single(infra("internet", s), { w: INFRA_W, h: INFRA_H });
       if (s.tunnel) {
@@ -93,6 +113,9 @@ export function buildGraph(
         edges.push(edge(`internet:${s.id}`, `traefik:${s.id}`, "web"));
       }
       single(infra("traefik", s), { w: INFRA_W, h: INFRA_H + 24 }, GAP * 2);
+      // On its left, as the details panel opens on the right; as much room there keeps Traefik under the Internet.
+      rows.at(-1)!.items.unshift(...providers);
+      rows.at(-1)!.items.push(...providers.map(({ size }) => ({ size: { w: size.w, h: 0 }, put: () => {} })));
       if (s.manager && !projectView) {
         // Level with the services, under Traefik that routes to it.
         const n = infra("manager", s);
@@ -102,6 +125,8 @@ export function buildGraph(
       }
     }
 
+    if (!ingress && providers.length) rows.push({ items: providers, gap: GAP * 2 });
+
     // Projects, wrapping into rows; previews with their project.
     const projectNets = new Map(s.networks.filter((n) => n.projectId).map((n) => [n.projectId!, n]));
     const here = new Set(s.projects.map((p) => p.id));
@@ -110,7 +135,14 @@ export function buildGraph(
     let rowW = top.length ? INFRA_W : 0;
     for (const p of projects) {
       const previews = s.projects.filter((pv) => pv.parentId === p.id);
-      const { frame, children, size } = projectFrame(p, projectNets.get(p.id), s.id, place, previews);
+      for (const svc of p.services) {
+        if (svc.domain && svc.port && s.traefik) edges.push(edge(`traefik:${s.id}`, `svc:${svc.id}`, "web", isShared(svc) ? "side" : undefined));
+        for (const db of svc.uses) edges.push(edge(`svc:${svc.id}`, `svc:${db}`, "db"));
+      }
+      const inside = p.services.filter((svc) => !isShared(svc));
+      if (p.services.length > 0 && inside.length === 0 && previews.length === 0) continue; // only a provider, drawn apart
+      const { frame, children, size } = projectFrame({ ...p, services: inside }, projectNets.get(p.id), s.id, place, previews);
+      frame.data = { ...(frame.data as ProjectData), project: p };
       if (row.length > 0 && rowW + GAP + size.w > ROW_W) {
         rows.push({ items: row, gap: GAP });
         row = [];
@@ -124,10 +156,6 @@ export function buildGraph(
         },
       });
       rowW += (rowW ? GAP : 0) + size.w;
-      for (const svc of p.services) {
-        if (svc.domain && svc.port && s.traefik) edges.push(edge(`traefik:${s.id}`, `svc:${svc.id}`, "web"));
-        for (const db of svc.uses) edges.push(edge(`svc:${svc.id}`, `svc:${db}`, "db"));
-      }
     }
     if (row.length > 0) rows.push({ items: row, gap: GAP * 2 });
 
@@ -176,7 +204,7 @@ export function buildGraph(
   for (const n of nodes) {
     if (n.data.kind !== "service" || !n.data.svc.signIn) continue;
     const provider = `svc:${n.data.svc.signIn.id}`;
-    if (drawn.has(provider)) edges.push(edge(n.id, provider, "signin"));
+    if (drawn.has(provider)) edges.push(edge(n.id, provider, "signin", "signin"));
   }
   for (const n of nodes) {
     n.deletable = false;
@@ -258,10 +286,15 @@ function frameSize(children: MapNode[], min: Size): Size {
   return { w, h };
 }
 
-/** Lines of a network, a database reference or a sign-in link can be selected and deleted; the others are read-only. Those that carry traffic flow. */
-function edge(source: string, target: string, kind: EdgeKind): Edge {
+/** Lines of a network, a database reference or a sign-in link can be selected and deleted; the others are read-only. Those that carry traffic flow. handle: where it attaches at both ends, unless bottom to top. */
+function edge(source: string, target: string, kind: EdgeKind, handle?: "side" | "signin"): Edge {
   const editable = kind === "db" || kind === "net" || kind === "signin";
-  return { id: `${kind}:${source}:${target}`, source, target, type: "smoothstep", data: { kind }, selectable: editable, deletable: editable, focusable: editable, animated: kind !== "net" && kind !== "signin", className: `map-edge-${kind}` };
+  return {
+    id: `${kind}:${source}:${target}`, source, target, sourceHandle: handle, targetHandle: handle, type: "smoothstep", data: { kind },
+    selectable: editable, deletable: editable, focusable: editable, animated: kind !== "net" && kind !== "signin", className: `map-edge-${kind}`,
+    // Off the middle, where the routing lines turn.
+    ...(kind === "signin" && { pathOptions: { stepPosition: 0.3 } }),
+  };
 }
 
 /**

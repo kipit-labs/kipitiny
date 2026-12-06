@@ -87,10 +87,10 @@ func TestSignInRoutes(t *testing.T) {
 	if got.SignIn == nil || got.SignIn.ClientIDEnv != "C" {
 		t.Errorf("get = %+v", got)
 	}
-	var apps []struct{ Name string }
-	do("GET", "/api/services/"+provider.ID+"/sign-ins", "", 200, &apps)
-	if len(apps) != 1 || apps[0].Name != "chat" {
-		t.Errorf("apps = %+v", apps)
+	var linked []struct{ Apps []struct{ Name string } }
+	do("GET", "/api/sign-in-providers", "", 200, &linked)
+	if len(linked) != 1 || len(linked[0].Apps) != 1 || linked[0].Apps[0].Name != "chat" {
+		t.Errorf("providers = %+v", linked)
 	}
 	do("DELETE", "/api/services/"+app.ID+"/sign-in", "", 204, nil)
 	do("GET", "/api/services/"+app.ID+"/sign-in", "", 200, &got)

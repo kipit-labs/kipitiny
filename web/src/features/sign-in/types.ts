@@ -7,6 +7,8 @@ export interface SignInProvider {
   /** What it is: kipitid, the only one for now. */
   kind: string;
   issuer: string;
+  /** The apps signing in with it that you may see. */
+  apps?: SignInApp[];
 }
 
 /** How a template's app signs in with a provider: what it is there, and the env entries a link fills. */

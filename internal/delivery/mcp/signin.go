@@ -27,7 +27,7 @@ func (t *tools) linkSignIn(ctx context.Context, _ *mcp.CallToolRequest, in linkS
 		if err != nil {
 			return deploy.SignInView{}, err
 		}
-		p, err := t.service(ctx, in.Provider, identity.PermEnv)
+		p, err := t.c.FindSignInProvider(ctx, in.Provider)
 		if err != nil {
 			return deploy.SignInView{}, err
 		}

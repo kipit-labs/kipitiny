@@ -21,7 +21,12 @@ export const topoSignIn = (id: string) => {
 };
 
 const providerView = (id: string): SignInProvider => ({ ...named(id), kind: "kipitid", issuer: `https://${serviceOf(id).domain}` });
-const providers = () => db.services.filter((s) => s.icon === "kipitid" && s.domain).map((s) => providerView(s.id));
+export const isProvider = (s: { icon?: string; domain?: string }) => s.icon === "kipitid" && !!s.domain;
+const providers = (): SignInProvider[] =>
+  db.services.filter(isProvider).map((s) => ({
+    ...providerView(s.id),
+    apps: links().filter((l) => l.providerId === s.id).map((l) => ({ ...l, ...named(l.serviceId) })),
+  }));
 
 export function linkSignIn(id: string, req: SignInLink) {
   const s = serviceOf(id);
@@ -37,7 +42,7 @@ export function linkSignIn(id: string, req: SignInLink) {
   s.env = { ...s.env, [req.issuerEnv]: provider.issuer, [req.clientIdEnv]: clientId, [req.secretEnv]: newId("secret"), ...(only && { [name]: value }) };
   s.secrets = [...new Set([...s.secrets, req.secretEnv])];
   save();
-  return { ...link, provider };
+  return { ...link, provider: providerView(provider.id) };
 }
 
 export const signInRoutes: Route[] = [
@@ -65,5 +70,4 @@ export const signInRoutes: Route[] = [
       save();
     },
   ],
-  ["GET", /^\/services\/([^/]+)\/sign-ins$/, ({ m }) => links().filter((l) => l.providerId === m[1]).map((l) => ({ ...l, ...named(l.serviceId) }))],
 ];

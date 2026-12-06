@@ -122,6 +122,7 @@ they connect (hosts, accounts, keys, URLs), to use them in their projects:
 | Registries | See which registries pulls can use |
 | Git providers | Pick a provider when linking a repository |
 | Password managers | Reference their items (`{{ pass://… }}`) in env, secret files, basic auth passwords or preview settings: the app could read them, so it needs this |
+| Sign-in providers | [Link](/docs/sign-in) the apps they may set the environment of, without access to the provider's project. A linked kipit app receives the profile of everyone in kipitid: give it to people you trust with that |
 | Servers | See the servers |
 | Networks | See the networks created by hand |
 | Notifications | See the channels |

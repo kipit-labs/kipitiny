@@ -47,7 +47,7 @@ export type Perm = (typeof perms)[number];
 
 /** Server-level resources a member may see, read-only and without secrets. */
 export const features = [
-  "storage", "registries", "git-providers", "secret-providers", "servers", "networks", "notifications", "domains", "create-projects",
+  "storage", "registries", "git-providers", "secret-providers", "sign-in-providers", "servers", "networks", "notifications", "domains", "create-projects",
 ] as const;
 
 export type Feature = (typeof features)[number];

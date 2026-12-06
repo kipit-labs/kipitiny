@@ -12,10 +12,12 @@ A provider is an app service whose environment has `KIPITID_PROVISION_SECRET`: t
 
 kipitiny reaches it at its address on the proxy network when it runs on this server, else at its public URL (`KIPITID_APP_URL`), which is also the issuer the apps get.
 
+**Integrations › Sign-in providers** lists them with the apps signing in with each, whatever their project; without one yet, it installs a kipitid. The kipitid itself is a service like any other, in its own project: its backups, logs and deploys are there.
+
 ## Linking an app
 
 - **Installing a template** that signs in with a provider (kipitrek, kipitfit, kipitchat, kipitshare): pick the provider in the form's **Sign-in** (`sign_in` in MCP's `install_template`, `signIn` in the API). With one provider, it is picked already. The app is linked before its first deploy; if that fails, it is installed with its own accounts, the form says so and the manager's log says why.
-- **An app already running:** the **Sign-in** card of its **Overview** tab, or a line drawn from the app to the provider on the **Map**. Both know the apps of those templates, by their image or icon. For any other app, use `link_sign_in` (MCP) or `PUT /api/services/{id}/sign-in`, with the provider, the profile and the three env entries to fill.
+- **An app already running:** **Link an app** in **Sign-in providers**, the **Sign-in** card of the app's **Overview** tab, or a line drawn from the app's pink dot to the provider on the **Map**. All three know the apps of those templates, by their image or icon. For any other app, use `link_sign_in` (MCP) or `PUT /api/services/{id}/sign-in`, with the provider, the profile and the three env entries to fill.
 
 Linking:
 
@@ -23,9 +25,9 @@ Linking:
 2. writes the issuer, the client ID and the secret into the app's env entries (the secret as a write-only entry);
 3. redeploys the app.
 
-The app needs a domain. Linking needs the **env** permission on the app and on the provider's project, since kipitiny uses the provider's secret.
+The app needs a domain. Linking needs the **env** permission on the app, and either the **Sign-in providers** [feature](/docs/users#server-features) or the **env** permission on the provider's project. Members don't have the feature by default: a linked kipit app receives the profile of everyone in kipitid.
 
-The provider's own **Overview** tab lists the apps signing in with it, and the map draws a line to it from each.
+On the **Map**, providers stand next to Traefik, outside their project. Each linked app carries its provider's name; select the app or the provider to see the lines between them.
 
 ## The provider as the only way in
 

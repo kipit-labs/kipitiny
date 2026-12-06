@@ -2,6 +2,7 @@ import type { Edge } from "@xyflow/react";
 import * as THREE from "three";
 import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { serviceState } from "@/features/map/topology";
+import { serviceLabel } from "@/features/sign-in/link";
 import { isDatabase } from "@/api";
 import type { EdgeKind, MapNode } from "./build";
 import { cabinet, cloud, disks, floor, FLOOR, gateway, globe, hub, manager, seed, type Model } from "./models3d";
@@ -72,9 +73,12 @@ export function build(root: THREE.Group, nodes: MapNode[], edges: Edge[], dark: 
         const state = serviceState(svc);
         const live = svc.containers.filter((c) => !c.retired).length;
         model = isDatabase(svc.kind) ? disks(Math.min(w, d) * 0.32, svc.kind, state, live > 0) : cabinet(w, d, Math.max(1, svc.replicas), live, state, n.id);
-        model.obj.position.y += FLOOR;
-        model.top += FLOOR;
-        label = svc.name;
+        if (!data.shared) {
+          // On its project's floor.
+          model.obj.position.y += FLOOR;
+          model.top += FLOOR;
+        }
+        label = data.shared ? serviceLabel({ name: svc.name, projectName: data.project.name }) : svc.name;
         break;
       }
       case "network":

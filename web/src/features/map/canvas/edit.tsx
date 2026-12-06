@@ -14,7 +14,7 @@ import {
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@kipit-labs/kipitidy/dialog";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
-import { oidcOf, serviceLabel } from "@/features/sign-in/link";
+import { linkRefusal, oidcOf, serviceLabel } from "@/features/sign-in/link";
 import { LinkForm, useSignInOptions } from "@/features/sign-in/link-form";
 import { unlinkWarning } from "@/features/sign-in/sign-in-card";
 import { dbRef } from "@/lib/format";
@@ -63,7 +63,7 @@ export function useCanvasEdits(servers: ServerTopology[]) {
     qc.invalidateQueries({ queryKey: ["networks"] });
     qc.invalidateQueries({ queryKey: ["service"] });
     qc.invalidateQueries({ queryKey: ["sign-in"] });
-    qc.invalidateQueries({ queryKey: ["sign-ins"] });
+    qc.invalidateQueries({ queryKey: ["sign-in-providers"] });
   };
 
   const setNetworks = useMutation({
@@ -84,14 +84,7 @@ export function useCanvasEdits(servers: ServerTopology[]) {
       return "";
     }
     const to = find(c.target);
-    const provider = providers.find((p) => p.id === to?.svc.id);
-    if (provider) {
-      if (from.svc.id === provider.id || isDatabase(from.svc.kind) || !oidcOf(from.svc, templates)) return `kipitiny doesn't know how ${from.svc.name} signs in with a provider; link it through the API or MCP`;
-      if (from.svc.signIn) return `${from.svc.name} already signs in with ${serviceLabel(from.svc.signIn)}: delete that line first`;
-      if (from.project.gitPath) return `${from.project.name} follows ${from.project.gitPath} in git: set ${from.svc.name}'s sign-in there`;
-      if (!from.svc.domain) return `${from.svc.name} needs a domain: the provider sends people back to it`;
-      return "";
-    }
+    if (providers.some((p) => p.id === to?.svc.id)) return linkRefusal(from.svc, from.project, templates);
     if (!to || !isDatabase(to.svc.kind)) return "Draw lines to a database, a network or a sign-in provider";
     if (isDatabase(from.svc.kind)) return "Only apps use databases";
     if (to.project.id !== from.project.id) return "Apps only reference databases of their own project; put both on a network instead";
@@ -99,7 +92,6 @@ export function useCanvasEdits(servers: ServerTopology[]) {
     if (from.svc.uses.includes(to.svc.id)) return "It already uses this database";
     return "";
   };
-
 
   const isValidConnection: IsValidConnection = (c) => refusal(c) === "";
 

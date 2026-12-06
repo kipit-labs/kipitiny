@@ -42,13 +42,14 @@ func TestCanvasLayout(t *testing.T) {
 	}
 
 	for name, bad := range map[string]map[string]Point{
-		"unknown node": {"svc:nope": {}},
-		"bad kind":     {"thing:local": {}},
-		"view service": {"in:" + p.ID + "/svc:" + svc.ID: {}},
-		"view project": {"in:nope/traefik:local": {}},
-		"view nested":  {"in:" + p.ID + "/in:" + p.ID + "/traefik:local": {}},
-		"NaN":          {"svc:" + svc.ID: {X: math.NaN()}},
-		"far away":     {"svc:" + svc.ID: {X: 2e6}},
+		"unknown node":  {"svc:nope": {}},
+		"bad kind":      {"thing:local": {}},
+		"view service":  {"in:" + p.ID + "/svc:" + svc.ID: {}},
+		"view project":  {"in:nope/traefik:local": {}},
+		"view provider": {"in:" + p.ID + "/provider:" + svc.ID: {}},
+		"view nested":   {"in:" + p.ID + "/in:" + p.ID + "/traefik:local": {}},
+		"NaN":           {"svc:" + svc.ID: {X: math.NaN()}},
+		"far away":      {"svc:" + svc.ID: {X: 2e6}},
 	} {
 		if err := c.SaveCanvasLayout(ctx, bad); !errors.Is(err, ErrInvalid) {
 			t.Errorf("%s: got %v, want ErrInvalid", name, err)

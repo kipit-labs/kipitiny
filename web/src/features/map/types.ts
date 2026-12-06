@@ -24,6 +24,8 @@ export type TopoService = {
   uses: string[];
   /** The provider it signs in with, in any project, when you may see it. */
   signIn?: { id: string; name: string; projectName: string };
+  /** Other apps, of any project, sign in with it. */
+  provider?: boolean;
   /** IDs of the networks created by hand it joins. */
   networks: string[];
   hostNetwork?: boolean;

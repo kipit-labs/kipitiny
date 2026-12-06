@@ -8,7 +8,7 @@ import type { Topology } from "@/features/map/types";
 import type { AnonymizeRules, AppTemplate, CanvasPoint, ComposePlan, GitInput, GitStatus, PreviewSettings, PreviewView, Project, SeedDatabase, TagInfo, TagList, TemplateInstall, TemplateLogo, TemplateResult } from "@/features/projects/types";
 import type { Connection, Deployment, Job, JobInput, JobRun, Maintenance, Service, ServiceInput, ServicePatch, ServiceStats, ServiceUsage, Status, Uptime, UptimeInput } from "@/features/services/types";
 import type { Branding, BrandingInput, ChannelInput, Cleanup, CleanupSettings, Cloudflare, Domain, Email, EmailProvider, EmailSettings, GitProvider, GitProviderInput, GitRepo, Network, NotificationChannel, Notifications, Registry, RegistryInput, ResourceAlerts, SecretConnection, SecretItem, SecretProvider, SecretStep, SecurityReport, Server, ServerInput, ServerNetwork, ServerStats, UpdateInfo, UpdatePreflight } from "@/features/settings/types";
-import type { SignInApp, SignInLink, SignInProvider, SignInView } from "@/features/sign-in/types";
+import type { SignInLink, SignInProvider, SignInView } from "@/features/sign-in/types";
 import { ApiError, json, progress, request, test } from "@/lib/api";
 
 export * from "@/features/services/types";
@@ -216,7 +216,6 @@ export const api = {
   linkSignIn: (id: string, link: SignInLink) => request<SignInView>(`/services/${id}/sign-in`, json("PUT", link)),
   /** force unlinks even when the provider can't delete the app's client. */
   unlinkSignIn: (id: string, force = false) => request<void>(`/services/${id}/sign-in?force=${force}`, { method: "DELETE" }),
-  signInApps: (id: string) => request<SignInApp[]>(`/services/${id}/sign-ins`),
 
   rollback: (serviceId: string, deploymentId = "") =>
     request<Deployment>(`/services/${serviceId}/rollback`, json("POST", { deploymentId })),

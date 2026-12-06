@@ -42,7 +42,7 @@ func (t *tools) installTemplate(ctx context.Context, _ *mcp.CallToolRequest, in 
 	out, err := mutate(ctx, t.c, "install_template", in.Project, func() (projects.TemplateResult, error) {
 		req := projects.TemplateInstall{Values: in.Values, DryRun: in.DryRun, SignInOnly: in.Only}
 		if in.SignIn != "" {
-			sp, err := t.service(ctx, in.SignIn, identity.PermEnv)
+			sp, err := t.c.FindSignInProvider(ctx, in.SignIn)
 			if err != nil {
 				return projects.TemplateResult{}, err
 			}
