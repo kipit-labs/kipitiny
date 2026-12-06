@@ -73,6 +73,7 @@ volumes:
 - `category` groups the gallery: `monitoring`, `analytics`, `automation`, `development`, `storage`, `media`, `communication`, `productivity`, `security` or `games`. `tags` are extra words its search matches.
 - Each input becomes the variable `${NAME}` of the file (the `.env` of a compose import). A `${NAME}` that is a whole `environment` value is stored as a secret, unless `x-kipitiny.secrets` lists the secrets.
 - Input fields: `name` (UPPER_CASE), `label`, `type` (`text`, `secret`, `domain`, `url`, `select` with its `options`, or `checkbox`, whose value is `true` or `false` and which `required` makes mandatory), `help` (its `https://` URLs become links), `placeholder`, `default`, `required`, and `generate` (a number of random bytes: the value is generated, not asked; base64url, or hex with `hex: true`). Inputs work anywhere compose variables do (`ports`, `mem_limit`…) and in `x-kipitiny.domain`.
+- `oidc` declares that the app signs in with a [sign-in provider](/docs/sign-in), chosen when installing: `profile` (`kipit` for a kipit app, `oidc` with a `callback` path for any other), `service` (the app's service, `app` by default) and `env` naming the entries that take the `issuer`, the `clientId` and the `clientSecret`.
 
 ### Logos
 

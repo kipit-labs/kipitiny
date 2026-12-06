@@ -88,6 +88,9 @@ func (c *Deployer) updateService(ctx context.Context, id string, p ServicePatch)
 	if err := checkServiceChange(ctx, old, svc); err != nil {
 		return domain.Service{}, err
 	}
+	if err := c.checkSignInChange(ctx, old, svc); err != nil {
+		return domain.Service{}, err
+	}
 	if err := c.validate(ctx, svc); err != nil {
 		return domain.Service{}, err
 	}

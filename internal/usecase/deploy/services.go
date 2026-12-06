@@ -372,12 +372,17 @@ func (c *Deployer) DeleteService(ctx context.Context, id, confirm string) error 
 			}
 		}
 	}
+	deleteClients, err := c.SignInCleanup(ctx, svc)
+	if err != nil {
+		return err
+	}
 	if err := c.RemoveServiceContainers(ctx, svc); err != nil {
 		return err
 	}
 	if err := c.store.DeleteService(ctx, id); err != nil {
 		return err
 	}
+	deleteClients()
 	c.mgr.KickDNS()
 	c.RemoveDeployLogs(id)
 	c.mgr.ForgetServiceJobs(id)

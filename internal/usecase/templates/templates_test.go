@@ -30,9 +30,15 @@ func TestCatalog(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, warns, err := compose.Parse([]byte(tpl.Compose), compose.Vars{Lookup: func(n string) (string, bool) { v, ok := env[n]; return v, ok }})
+			f, warns, err := compose.Parse([]byte(tpl.Compose), compose.Vars{Lookup: func(n string) (string, bool) { v, ok := env[n]; return v, ok }})
 			if err != nil || len(warns) > 0 {
 				t.Fatalf("compose: %v %v", err, warns)
+			}
+			if o := tpl.OIDC; o != nil {
+				s, ok := f.Services[o.Service]
+				if !ok || s.X.Domain == "" {
+					t.Errorf("oidc names %q, not a service with a domain", o.Service)
+				}
 			}
 			used := map[string]bool{}
 			for _, m := range useRe.FindAllStringSubmatch(tpl.Compose, -1) {
@@ -127,6 +133,10 @@ func TestParseRefuses(t *testing.T) {
 		"no options":   head + ", inputs: [{name: A, label: L, type: select}]}\n",
 		"bad default":  head + ", inputs: [{name: A, label: L, type: select, options: [x], default: y}]}\n",
 		"heading":      head + ", notes: \"Intro\\n\\n## Setup\"}\n",
+		"oidc profile": head + ", oidc: {profile: saml, env: {issuer: I, clientId: C, clientSecret: S}}}\n",
+		"oidc no cb":   head + ", oidc: {profile: oidc, env: {issuer: I, clientId: C, clientSecret: S}}}\n",
+		"kipit cb":     head + ", oidc: {profile: kipit, callback: /cb, env: {issuer: I, clientId: C, clientSecret: S}}}\n",
+		"oidc no env":  head + ", oidc: {profile: kipit, env: {issuer: I, clientId: C}}}\n",
 	} {
 		if _, _, err := parse("app", []byte(src), nil); err == nil {
 			t.Errorf("%s: no error", name)

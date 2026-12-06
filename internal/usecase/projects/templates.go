@@ -23,6 +23,8 @@ type TemplateInstall struct {
 	Values map[string]string `json:"values"`
 	// DryRun returns the plan without creating anything.
 	DryRun bool `json:"dryRun"`
+	// SignIn is the sign-in provider (a service ID) the app signs in with, for a template declaring oidc.
+	SignIn string `json:"signIn,omitempty"`
 }
 
 // NewProject is a project to create on a server (this one when empty).
@@ -70,6 +72,11 @@ func (c *Projects) InstallTemplate(ctx context.Context, id string, in TemplateIn
 		return TemplateResult{}, fmt.Errorf("%w: %s", ErrInvalid, err.Error())
 	}
 	opts := deploy.ApplyOptions{Env: env, Deploy: true}
+	if in.SignIn != "" {
+		if opts.AfterDatabases, err = c.signInHook(ctx, t, in.SignIn); err != nil {
+			return TemplateResult{}, err
+		}
+	}
 	data := []byte(t.Compose)
 	if in.ProjectID != "" {
 		// Only adds: a service of the template's name already there would
@@ -116,4 +123,31 @@ func serviceNames(cs []deploy.ServiceChange) []string {
 		names[i] = c.Name
 	}
 	return names
+}
+
+// signInHook checks that the app can sign in with provider providerID, and links it once created, before its first
+// deploy: a failure leaves it installed without, to link later.
+func (c *Projects) signInHook(ctx context.Context, t templates.Template, providerID string) (func(context.Context, map[string]string), error) {
+	if t.OIDC == nil {
+		return nil, fmt.Errorf("%w: %s doesn't sign in with a provider", ErrInvalid, t.ID)
+	}
+	if err := c.mgr.CheckSignInProvider(ctx, providerID); err != nil {
+		return nil, err
+	}
+	actor, hasActor := identity.ActorFrom(ctx)
+	o := *t.OIDC
+	req := deploy.SignInRequest{ProviderID: providerID, Profile: o.Profile, Callback: o.Callback, IssuerEnv: o.Env.Issuer,
+		ClientIDEnv: o.Env.ClientID, SecretEnv: o.Env.ClientSecret}
+	return func(bg context.Context, created map[string]string) {
+		id, ok := created[o.Service]
+		if !ok {
+			return
+		}
+		if hasActor {
+			bg = identity.WithActor(bg, actor)
+		}
+		if _, err := c.mgr.LinkSignIn(bg, id, req); err != nil {
+			c.log.Warn("template: sign in with the provider", "template", t.ID, "service", id, "err", err)
+		}
+	}, nil
 }

@@ -33,9 +33,10 @@ type ApplyOptions struct {
 	// files reads the git repository's files (compose.Vars.Files); nil
 	// without one.
 	files func(path string) ([]domain.ServiceFile, error)
-	// afterDatabases runs once the databases deployed, before the apps,
-	// with the services created by name (a preview's seed).
-	afterDatabases func(ctx context.Context, created map[string]string)
+	// AfterDatabases runs once the databases deployed, before the apps,
+	// with the services created by name (a preview's seed, a template's
+	// sign-in link).
+	AfterDatabases func(ctx context.Context, created map[string]string) `json:"-"`
 }
 
 // ComposePlan is what applying a compose file changes.
@@ -306,7 +307,7 @@ func (a *applier) apply(ctx context.Context) error {
 	slices.Sort(a.plan.Deploying)
 	commit, created := a.opts.Commit, maps.Clone(a.created)
 	var between func()
-	if hook := a.opts.afterDatabases; hook != nil {
+	if hook := a.opts.AfterDatabases; hook != nil {
 		between = func() { hook(c.bg, created) }
 	}
 	return c.mgr.GoBackground(func() { c.deployInOrder(dbs, apps, commit, between) })

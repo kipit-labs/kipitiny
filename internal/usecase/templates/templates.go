@@ -50,6 +50,25 @@ type Template struct {
 	Project string `json:"project"`
 	// Compose is the file as shipped, x-template included.
 	Compose string `json:"compose"`
+	// OIDC is how the app signs in with a sign-in provider (kipitid): chosen when installing.
+	OIDC *OIDC `json:"oidc,omitempty"`
+}
+
+// OIDC is what an app needs to sign in with a provider, not which one: its profile there, where people come back
+// (an oidc app's path; a kipit app's paths are known), and the env entries taking the issuer, client ID and secret.
+type OIDC struct {
+	// Service is the app's service in the file, app when unset.
+	Service  string  `yaml:"service" json:"service"`
+	Profile  string  `yaml:"profile" json:"profile"`
+	Callback string  `yaml:"callback" json:"callback,omitempty"`
+	Env      OIDCEnv `yaml:"env" json:"env"`
+}
+
+// OIDCEnv names the env entries a link fills.
+type OIDCEnv struct {
+	Issuer       string `yaml:"issuer" json:"issuer"`
+	ClientID     string `yaml:"clientId" json:"clientId"`
+	ClientSecret string `yaml:"clientSecret" json:"clientSecret"`
 }
 
 // Input is a value asked from the user, or generated, given to the file as
@@ -191,6 +210,7 @@ func parse(id string, data, svg []byte) (Template, *Logo, error) {
 				Images []string `yaml:"images"`
 			} `yaml:"logo"`
 			Inputs []Input `yaml:"inputs"`
+			OIDC   *OIDC   `yaml:"oidc"`
 		} `yaml:"x-template"`
 	}
 	if err := yaml.Unmarshal(data, &doc); err != nil {
@@ -207,7 +227,7 @@ func parse(id string, data, svg []byte) (Template, *Logo, error) {
 		return Template{}, nil, fmt.Errorf("category is one of %s", strings.Join(Categories, ", "))
 	}
 	t := Template{ID: id, Title: x.Title, Description: x.Description, Website: x.Website, Docs: x.Docs,
-		Icon: x.Icon, Notes: strings.TrimSpace(x.Notes), Category: x.Category, Tags: x.Tags, Inputs: x.Inputs, Project: doc.Name, Compose: string(data)}
+		Icon: x.Icon, Notes: strings.TrimSpace(x.Notes), Category: x.Category, Tags: x.Tags, Inputs: x.Inputs, Project: doc.Name, Compose: string(data), OIDC: x.OIDC}
 	if t.Inputs == nil {
 		t.Inputs = []Input{}
 	}
@@ -219,6 +239,15 @@ func parse(id string, data, svg []byte) (Template, *Logo, error) {
 	}
 	if err := checkInputs(t.Inputs); err != nil {
 		return Template{}, nil, err
+	}
+	if o := t.OIDC; o != nil {
+		if o.Service == "" {
+			o.Service = "app"
+		}
+		if (o.Profile != "kipit" && o.Profile != "oidc") || (o.Profile == "oidc") == (o.Callback == "") ||
+			o.Env.Issuer == "" || o.Env.ClientID == "" || o.Env.ClientSecret == "" {
+			return Template{}, nil, fmt.Errorf("oidc needs a profile (kipit, or oidc with a callback) and env issuer, clientId and clientSecret")
+		}
 	}
 	if notesHeadingRe.MatchString(t.Notes) {
 		return Template{}, nil, fmt.Errorf("notes have no headings: the docs put them under the template's own")
