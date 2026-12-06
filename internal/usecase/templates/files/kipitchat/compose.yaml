@@ -1,0 +1,75 @@
+# kipitchat: communities, text channels and voice, installed as a PWA. One
+# binary with its SQLite database in a volume; voice is an SFU inside it,
+# reached straight on a published port (UDP, and TCP where UDP is blocked).
+x-template:
+  title: kipitchat
+  description: Chat for your friends. Communities with text and voice channels, replies, reactions and push notifications, in a light app you add to the home screen.
+  website: https://github.com/kipit-labs/kipitchat
+  docs: https://github.com/kipit-labs/kipitchat#configuration
+  icon: kipitchat
+  category: communication
+  tags: [chat, voice, discord, community, messaging, kipit labs]
+  notes: |
+    Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.
+
+    - Voice goes straight to the server on port **7881**, UDP and TCP: open both in the server's firewall. There is no TURN server, so networks that let only web ports out can't join voice.
+    - On the phone, add it to the home screen to install it and get notifications.
+    - No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITCHAT_SMTP_HOST`, `KIPITCHAT_SMTP_PORT`, `KIPITCHAT_SMTP_USERNAME`, `KIPITCHAT_SMTP_PASSWORD` and `KIPITCHAT_SMTP_FROM` to the service's environment.
+    - To sign in with kipitid, add `KIPITCHAT_OIDC_ISSUER`, `KIPITCHAT_OIDC_CLIENT_ID` and `KIPITCHAT_OIDC_CLIENT_SECRET`, and register the app at kipitid as the [README](https://github.com/kipit-labs/kipitchat#configuration) shows.
+    - Accounts and messages are in `kipitchat.db` in the `data` volume: back it up from the **Backups** tab.
+  logo:
+    label: kipitchat
+    color: "#FF9F1C"
+    images: [kipitchat]
+  inputs:
+    - name: DOMAIN
+      label: Domain
+      type: domain
+      required: true
+      placeholder: chat.example.com
+    - name: PUBLIC_IP
+      label: Server's public IPv4
+      type: text
+      required: true
+      placeholder: 203.0.113.7
+      help: The address browsers reach the voice port at.
+    - name: OPEN_SIGNUP
+      label: Open sign-up
+      type: checkbox
+      help: Anyone may create an account. Off, only the admins' invites let people in.
+    - name: SETUP_TOKEN
+      label: Setup token
+      type: secret
+      required: true
+      help: Asked once, to create the first admin account.
+    # Seals the authenticator apps' keys and the Web Push key.
+    - name: SECRET_KEY
+      generate: 32
+name: kipitchat
+services:
+  app:
+    image: ghcr.io/kipit-labs/kipitchat:0.2.0
+    expose: ["8080"]
+    # The browsers reach the port kipitchat announces, so both sides match.
+    ports:
+      - "7881:7881/udp"
+      - "7881:7881/tcp"
+    environment:
+      KIPITCHAT_APP_URL: https://${DOMAIN}
+      KIPITCHAT_COOKIE_SECURE: "true"
+      KIPITCHAT_PUBLIC_IP: ${PUBLIC_IP}
+      KIPITCHAT_REGISTRATION_ENABLED: ${OPEN_SIGNUP}
+      KIPITCHAT_SETUP_TOKEN: ${SETUP_TOKEN}
+      KIPITCHAT_SECRET_KEY: ${SECRET_KEY}
+      # Traefik, on a Docker network, sets X-Forwarded-For.
+      KIPITCHAT_REAL_IP_HEADER: X-Forwarded-For
+      KIPITCHAT_TRUSTED_PROXIES: 172.16.0.0/12,192.168.0.0/16,10.0.0.0/8
+    volumes:
+      - data:/data
+    x-kipitiny:
+      domain: ${DOMAIN}
+      icon: kipitchat
+      health_path: /api/health
+      secrets: [KIPITCHAT_SETUP_TOKEN, KIPITCHAT_SECRET_KEY]
+volumes:
+  data: {}
