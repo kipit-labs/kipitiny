@@ -50,7 +50,7 @@ export function AccessField({
           {groups.data?.length === 0 && <p className="text-sm">{name} has no groups yet.</p>}
           <ErrorText error={groups.error} />
           <p className="text-xs text-muted-foreground">
-            {name}&apos;s admins can always sign in.{" "}
+            {value.allowedGroups.length ? `${name}'s admins can always sign in.` : `No group picked: only ${name}'s admins can sign in.`}{" "}
             {ownAccounts && "Accounts made in the app itself still work: groups only count for people signing in with the provider. "}
             <a href={`${provider.issuer}/admin/groups`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 underline underline-offset-2">
               Manage groups in {name}

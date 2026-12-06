@@ -43,6 +43,12 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
   const [nodes, setNodes, onNodesChange] = useNodesState<MapNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  // Closing the panel keeps the selection: its sign-in lines may run under the panel.
+  const [panel, setPanel] = useState(false);
+  const select = (id: string | null) => {
+    setSelected(id);
+    setPanel(true);
+  };
   const [adding, setAdding] = useState<"project" | "network" | null>(null);
   const auth = useQuery({ queryKey: ["auth"], queryFn: api.authState, staleTime: Infinity });
   // The user's preferred view opens; the 3D button only switches this visit.
@@ -99,7 +105,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
   };
 
   const lines = shownEdges(edges, selected);
-  const selectedNode = nodes.find((n) => n.id === selected);
+  const opened = panel && nodes.find((n) => n.id === selected);
   const dark = resolvedTheme === "dark";
 
   if (!saved) return <div className={cn("rounded-xl border bg-muted/20", className)} />;
@@ -112,7 +118,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onNodeDragStop={onDragStop}
-        onNodeClick={(_, n) => setSelected(n.id)}
+        onNodeClick={(_, n) => select(n.id)}
         onPaneClick={() => setSelected(null)}
         isValidConnection={edits.isValidConnection}
         onConnect={edits.onConnect}
@@ -130,7 +136,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
           // Over the flat map, under its panels.
           <div className="absolute inset-0 z-[5] bg-background">
             <Suspense fallback={<Spinner className="absolute top-1/2 left-1/2" />}>
-              <Map3D nodes={nodes} edges={lines} dark={dark} selected={selected} onSelect={setSelected} />
+              <Map3D nodes={nodes} edges={lines} dark={dark} selected={selected} onSelect={select} />
             </Suspense>
           </div>
         )}
@@ -171,7 +177,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
             />
           )}
         </Panel>
-        <Panel position="top-right" className={cn(selectedNode && "invisible")}>
+        <Panel position="top-right" className={cn(opened && "invisible")}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm">
@@ -204,7 +210,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
         <DialogContent>{adding === "network" && <CreateNetworkForm onDone={() => setAdding(null)} />}</DialogContent>
       </Dialog>
       {edits.dialogs}
-      {selectedNode && <NodePanel node={selectedNode} servers={servers} onClose={() => setSelected(null)} />}
+      {opened && <NodePanel node={opened} servers={servers} onClose={() => setPanel(false)} />}
     </div>
   );
 }

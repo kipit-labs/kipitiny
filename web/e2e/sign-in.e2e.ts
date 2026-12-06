@@ -93,10 +93,20 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   expect([...kipitid.clients]).toEqual([chat]);
   expect(kipitid.access).toEqual({ restricted: true, allowedGroups: ["family"] });
 
-  // Friends are let in too, then everyone.
-  await expect(main.getByRole("checkbox", { name: "family" })).toBeChecked();
-  await main.getByRole("checkbox", { name: "friends" }).click();
+  // With no group picked, only admins get in: the card says so before and after saving.
   const save = main.getByRole("button", { name: "Save who can sign in" });
+  const family = main.getByRole("checkbox", { name: "family" });
+  await expect(family).toBeChecked();
+  await family.click();
+  await expect(main.getByText(`No group picked: only ${id}'s admins can sign in.`)).toBeVisible();
+  await save.click();
+  await expect(page.getByText(`Only ${id}'s admins can sign in to ${chat}`)).toBeVisible();
+  expect(kipitid.access).toEqual({ restricted: true, allowedGroups: [] });
+
+  // Family and friends are let in, then everyone.
+  await expect(save).toBeHidden();
+  await family.click();
+  await main.getByRole("checkbox", { name: "friends" }).click();
   await save.click();
   await expect(save).toBeHidden();
   expect(kipitid.access).toEqual({ restricted: true, allowedGroups: ["family", "friends"] });
@@ -154,4 +164,19 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   await sidebar(page, "Map");
   await expect(main.getByTitle(`Signs in with ${id}`)).toBeVisible();
   await expect(main.getByTitle("Sign-in provider, for every project").filter({ hasText: "1 app" }).first()).toBeVisible();
+
+  // Selecting the app draws its line and says who it signs in with; the line stays once the panel over the map is closed.
+  // Clicked through the DOM: with the projects of other tests on the map, a node may sit under the minimap.
+  await main.getByTitle(`Signs in with ${id}`).dispatchEvent("click");
+  const panel = main.getByRole("complementary", { name: "Details" });
+  await expect(panel.getByRole("link", { name: id, exact: true })).toBeVisible();
+  await panel.getByRole("button", { name: "Close" }).click();
+  await expect(panel).toBeHidden();
+  const line = main.getByRole("group", { name: `Edge from svc:${svc.id} to svc:${provider.id}` });
+  await expect(line).toBeAttached();
+
+  // The provider's panel leads to its apps.
+  await main.getByText(id, { exact: true }).first().dispatchEvent("click");
+  await panel.getByRole("link", { name: chat, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/services/${svc.id}`));
 });

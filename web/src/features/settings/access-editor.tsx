@@ -84,7 +84,7 @@ const featureLabels: Record<Feature, Labelled> = {
   "git-providers": { icon: GitFork, label: "Git providers", description: "Pick one when linking a repository" },
   registries: { icon: Package, label: "Registries", description: "Which registries pulls can use" },
   "secret-providers": { icon: KeyRound, label: "Password managers", description: "Reference their items in env" },
-  "sign-in-providers": { icon: Fingerprint, label: "Sign-in providers", description: "Link their apps; a linked kipit app gets everyone's profile" },
+  "sign-in-providers": { icon: Fingerprint, label: "Sign-in providers", description: "Link apps to them. A linked kipit app receives people's profiles" },
   servers: { icon: Server, label: "Servers", description: "Without how to reach them" },
   networks: { icon: Network, label: "Networks", description: "The ones created by hand" },
   notifications: { icon: Bell, label: "Notifications", description: "Without where they send" },
@@ -228,7 +228,7 @@ export function AccessEditor({
           <section className="space-y-3">
             <div>
               <h3 className="text-sm font-medium">Server</h3>
-              <p className="text-xs text-muted-foreground">What may be seen in settings, read-only and without secrets.</p>
+              <p className="text-xs text-muted-foreground">What may be seen or used, without its secrets.</p>
             </div>
             <Tip content={!has("create-projects") && notYours}>
               <label
@@ -270,7 +270,7 @@ export function AccessEditor({
                       <FeatureIcon icon={l.icon} on={on} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{l.label}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{l.description}</span>
+                        <span className="block text-xs text-muted-foreground">{l.description}</span>
                       </span>
                       <Check className={cn("size-4 shrink-0 text-primary", !on && "invisible")} />
                     </button>

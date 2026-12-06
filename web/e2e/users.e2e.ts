@@ -13,6 +13,11 @@ test("invite a member to view one project: they see only it, read-only", async (
   const form = page.getByRole("dialog", { name: "Invite a user" });
   await expect(form.getByRole("radio", { name: /^Member/ })).toBeChecked();
   await form.getByRole("radiogroup", { name: `Access to ${shop}` }).getByRole("radio", { name: "View" }).click();
+  // What may be seen on the server fits the dialog, on a phone too.
+  const providers = form.getByRole("button", { name: /^Sign-in providers/ });
+  await providers.scrollIntoViewIfNeeded();
+  const [card, dialog] = [(await providers.boundingBox())!, (await form.boundingBox())!];
+  expect(card.x + card.width).toBeLessThan(dialog.x + dialog.width);
   await form.getByRole("button", { name: "Create link" }).click();
   const link = (await page.getByRole("dialog", { name: "Invite link created" }).getByText(/\/invite#/).textContent())!;
 

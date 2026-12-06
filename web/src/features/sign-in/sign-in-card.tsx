@@ -13,7 +13,7 @@ import { Mono } from "@kipit-labs/kipitidy/mono";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Switch } from "@kipit-labs/kipitidy/switch";
 import { AccessField } from "./access-field";
-import { isOnly, oidcOf, sameAccess, serviceLabel, withOnly } from "./link";
+import { adminsNote, isOnly, oidcOf, sameAccess, serviceLabel, withOnly } from "./link";
 import { LinkForm, useSignInOptions, useSignInRefresh } from "./link-form";
 
 /** What unlinking does to an app, said before it happens. */
@@ -104,7 +104,7 @@ function Linked({ svc, projectName, link, gitManaged, canDeploy, busy, canRestri
           <Link to={`/services/${link.providerId}`} className="font-medium text-foreground underline underline-offset-2">
             {provider}
           </Link>
-          .
+          .{kipit && ` ${adminsNote(provider)}`}
         </>
       }
       actions={
@@ -186,6 +186,7 @@ function Linked({ svc, projectName, link, gitManaged, canDeploy, busy, canRestri
 /** Who may sign in to a linked app, as its provider says: its admins may have changed it there. */
 function Access({ serviceId, name, link, canChange, ownAccounts }: { serviceId: string; name: string; link: SignInView; canChange: boolean; ownAccounts: boolean }) {
   const qc = useQueryClient();
+  const provider = serviceLabel(link.provider);
   const queryKey = ["sign-in-access", serviceId, link.clientId];
   const saved = useQuery({ queryKey, queryFn: () => api.signInAccess(serviceId) });
   const [draft, setDraft] = useState<SignInAccess | null>(null);
@@ -195,14 +196,15 @@ function Access({ serviceId, name, link, canChange, ownAccounts }: { serviceId: 
     onSuccess: (_, access) => {
       qc.setQueryData(queryKey, access);
       setDraft(null);
-      toast.success(access.restricted ? `Only the groups you picked can sign in to ${name}` : `Everyone in ${serviceLabel(link.provider)} can sign in to ${name}`);
+      const who = !access.restricted ? `Everyone in ${provider}` : access.allowedGroups.length ? "Only the groups you picked" : `Only ${provider}'s admins`;
+      toast.success(`${who} can sign in to ${name}`);
     },
   });
   if (!saved.data) return <ErrorText error={saved.error} />;
   if (!canChange)
     return (
       <p className="text-sm text-muted-foreground">
-        {saved.data.restricted ? `Only some groups can sign in: ${saved.data.allowedGroups.join(", ") || "admins"}.` : `Everyone in ${serviceLabel(link.provider)} can sign in.`}
+        {saved.data.restricted ? `Only some groups can sign in: ${saved.data.allowedGroups.join(", ") || "admins"}.` : `Everyone in ${provider} can sign in.`}
       </p>
     );
   return (
