@@ -91,6 +91,8 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
 
   await expect(only).toBeChecked();
   await expect(only).toBeEnabled({ timeout: 30_000 });
+  const deploys = async (): Promise<{ status: string }[]> => (await page.request.get(`/api/services/${svc.id}/deployments`)).json();
+  const before = (await deploys()).length;
   await main.getByRole("button", { name: "Unlink" }).click();
   await page.getByRole("alertdialog", { name: `Unlink ${chat} from ${id}?` }).getByRole("button", { name: "Unlink" }).click();
   await expect(main.getByRole("button", { name: "Link", exact: true })).toBeVisible();
@@ -98,8 +100,9 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   await page.getByRole("tab", { name: "Environment" }).click();
   await expect(main.getByText("No variables or secrets yet.")).toBeVisible();
 
-  // The providers page links apps of every project.
-  await expect(page.getByRole("button", { name: "Deploy", exact: true })).toBeEnabled({ timeout: 30_000 });
+  // The providers page links apps of every project, once unlinking has redeployed this one: until then it is refused, and
+  // the app's page may not know of that deploy yet.
+  await expect.poll(async () => (await deploys()).slice(0, -before).map((d) => d.status), { timeout: 30_000 }).toEqual(["succeeded"]);
   await sidebar(page, "Sign-in providers");
   const card = main.getByRole("group", { name: id, exact: true });
   await expect(card.getByText("No app signs in with it yet.")).toBeVisible();
