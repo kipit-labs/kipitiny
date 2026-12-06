@@ -17,6 +17,8 @@ type linkSignInIn struct {
 	IssuerEnv   string `json:"issuerEnv" jsonschema:"the app's env entry taking the issuer, e.g. KIPITCHAT_OIDC_ISSUER"`
 	ClientIDEnv string `json:"clientIdEnv" jsonschema:"the app's env entry taking the client ID"`
 	SecretEnv   string `json:"secretEnv" jsonschema:"the app's env entry taking the client secret (write-only)"`
+	OnlyEnv     string `json:"onlyEnv,omitempty" jsonschema:"the app's env entry turning its own sign-in off, as NAME=value, e.g. KIPITCHAT_LOCAL_LOGIN=false: unlinking removes it"`
+	Only        bool   `json:"only,omitempty" jsonschema:"set onlyEnv: people sign in with the provider only, accounts made in the app are locked out"`
 }
 
 func (t *tools) linkSignIn(ctx context.Context, _ *mcp.CallToolRequest, in linkSignInIn) (*mcp.CallToolResult, deploy.SignInView, error) {
@@ -30,7 +32,7 @@ func (t *tools) linkSignIn(ctx context.Context, _ *mcp.CallToolRequest, in linkS
 			return deploy.SignInView{}, err
 		}
 		return t.c.LinkSignIn(ctx, svc.ID, deploy.SignInRequest{ProviderID: p.ID, Profile: in.Profile, Callback: in.Callback,
-			IssuerEnv: in.IssuerEnv, ClientIDEnv: in.ClientIDEnv, SecretEnv: in.SecretEnv})
+			IssuerEnv: in.IssuerEnv, ClientIDEnv: in.ClientIDEnv, SecretEnv: in.SecretEnv, OnlyEnv: in.OnlyEnv, Only: in.Only})
 	})
 	return nil, out, friendly(err)
 }

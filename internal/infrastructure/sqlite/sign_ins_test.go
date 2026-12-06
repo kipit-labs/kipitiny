@@ -24,7 +24,7 @@ func TestSignIns(t *testing.T) {
 	id, chat, share := svc("kipitid"), svc("chat"), svc("share")
 
 	link := domain.SignIn{ServiceID: chat.ID, ProviderID: id.ID, ClientID: "chat", Profile: "kipit", IssuerEnv: "I", ClientIDEnv: "C",
-		SecretEnv: "S", CreatedBy: "ana"}
+		SecretEnv: "S", OnlyEnv: "L=false", CreatedBy: "ana"}
 	if _, err := s.CreateSignIn(ctx, link); err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestSignIns(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := s.GetSignIn(ctx, chat.ID)
-	if err != nil || got.ClientID != "chat" || got.Profile != "kipit" || got.SecretEnv != "S" || got.CreatedBy != "ana" || got.CreatedAt.IsZero() {
+	if err != nil || got.ClientID != "chat" || got.Profile != "kipit" || got.SecretEnv != "S" || got.OnlyEnv != "L=false" || got.CreatedBy != "ana" || got.CreatedAt.IsZero() {
 		t.Errorf("get = %+v, %v", got, err)
 	}
 	if ls, err := s.ListSignIns(ctx, id.ID); err != nil || len(ls) != 2 {

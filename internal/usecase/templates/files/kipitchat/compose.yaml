@@ -19,7 +19,7 @@ x-template:
     - To sign in with kipitid, add `KIPITCHAT_OIDC_ISSUER`, `KIPITCHAT_OIDC_CLIENT_ID` and `KIPITCHAT_OIDC_CLIENT_SECRET`, and register the app at kipitid as the [README](https://github.com/kipit-labs/kipitchat#configuration) shows.
   oidc:
     profile: kipit
-    env: {issuer: KIPITCHAT_OIDC_ISSUER, clientId: KIPITCHAT_OIDC_CLIENT_ID, clientSecret: KIPITCHAT_OIDC_CLIENT_SECRET}
+    env: {issuer: KIPITCHAT_OIDC_ISSUER, clientId: KIPITCHAT_OIDC_CLIENT_ID, clientSecret: KIPITCHAT_OIDC_CLIENT_SECRET, only: KIPITCHAT_LOCAL_LOGIN=false}
   logo:
     label: kipitchat
     color: "#FF9F1C"

@@ -64,11 +64,12 @@ type OIDC struct {
 	Env      OIDCEnv `yaml:"env" json:"env"`
 }
 
-// OIDCEnv names the env entries a link fills.
+// OIDCEnv names the env entries a link fills; Only is the one making the provider the only way in, as NAME=value.
 type OIDCEnv struct {
 	Issuer       string `yaml:"issuer" json:"issuer"`
 	ClientID     string `yaml:"clientId" json:"clientId"`
 	ClientSecret string `yaml:"clientSecret" json:"clientSecret"`
+	Only         string `yaml:"only" json:"only,omitempty"`
 }
 
 // Input is a value asked from the user, or generated, given to the file as

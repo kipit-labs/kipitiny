@@ -29,7 +29,8 @@ type SignInProvider struct {
 }
 
 // SignInRequest links an app: to which provider, as what, and the env entries to fill. Callback is where an oidc
-// app's provider sends people back, a path on the app's URL; a kipit app's paths are known.
+// app's provider sends people back, a path on the app's URL; a kipit app's paths are known. OnlyEnv is the app's entry
+// making the provider its only way in, as NAME=value, if it has one; Only sets it.
 type SignInRequest struct {
 	ProviderID  string `json:"providerId"`
 	Profile     string `json:"profile"`
@@ -37,6 +38,8 @@ type SignInRequest struct {
 	IssuerEnv   string `json:"issuerEnv"`
 	ClientIDEnv string `json:"clientIdEnv"`
 	SecretEnv   string `json:"secretEnv"`
+	OnlyEnv     string `json:"onlyEnv"`
+	Only        bool   `json:"only"`
 }
 
 // SignInView is an app's link, with its provider.
@@ -250,13 +253,16 @@ func (c *Deployer) LinkSignIn(ctx context.Context, serviceID string, req SignInR
 	}
 	actor, _ := identity.ActorFrom(ctx)
 	link, err := c.store.CreateSignIn(ctx, domain.SignIn{ServiceID: app.ID, ProviderID: p.ID, ClientID: cl.ID, Profile: req.Profile,
-		IssuerEnv: req.IssuerEnv, ClientIDEnv: req.ClientIDEnv, SecretEnv: req.SecretEnv, CreatedBy: actor.Name})
+		IssuerEnv: req.IssuerEnv, ClientIDEnv: req.ClientIDEnv, SecretEnv: req.SecretEnv, OnlyEnv: req.OnlyEnv, CreatedBy: actor.Name})
 	if err == nil {
 		app.Env = maps.Clone(app.Env)
 		if app.Env == nil {
 			app.Env = map[string]string{}
 		}
 		app.Env[req.IssuerEnv], app.Env[req.ClientIDEnv], app.Env[req.SecretEnv] = view.Issuer, cl.ID, cl.Secret
+		if name, value, _ := strings.Cut(req.OnlyEnv, "="); req.Only {
+			app.Env[name] = value
+		}
 		if !slices.Contains(app.Secrets, req.SecretEnv) {
 			app.Secrets = append(slices.Clone(app.Secrets), req.SecretEnv)
 		}
@@ -300,7 +306,8 @@ func (c *Deployer) UnlinkSignIn(ctx context.Context, serviceID string, force boo
 		c.log.Warn("sign-in: unlinked, the provider kept the client", "app", app.Name, "provider", p.Name, "client", link.ClientID, "err", err)
 	}
 	app.Env = maps.Clone(app.Env)
-	for _, k := range []string{link.IssuerEnv, link.ClientIDEnv, link.SecretEnv} {
+	onlyName, _, _ := strings.Cut(link.OnlyEnv, "=") // left, the app would have no way in
+	for _, k := range []string{link.IssuerEnv, link.ClientIDEnv, link.SecretEnv, onlyName} {
 		delete(app.Env, k)
 	}
 	app.Secrets = slices.DeleteFunc(slices.Clone(app.Secrets), func(k string) bool { return k == link.SecretEnv })
@@ -347,13 +354,20 @@ func (r SignInRequest) check() error {
 		return fmt.Errorf("%w: profile is kipit or oidc", ErrInvalid)
 	}
 	keys := []string{r.IssuerEnv, r.ClientIDEnv, r.SecretEnv}
+	if r.OnlyEnv != "" || r.Only {
+		name, value, _ := strings.Cut(r.OnlyEnv, "=")
+		if value == "" {
+			return fmt.Errorf("%w: onlyEnv is the entry making the provider the only way in, like KIPITCHAT_LOCAL_LOGIN=false", ErrInvalid)
+		}
+		keys = append(keys, name)
+	}
 	for _, k := range keys {
 		if !envKeyRe.MatchString(k) {
 			return fmt.Errorf("%w: invalid env name %q", ErrInvalid, k)
 		}
 	}
-	if len(slices.Compact(slices.Sorted(slices.Values(keys)))) != 3 {
-		return fmt.Errorf("%w: the issuer, client ID and secret go in three different entries", ErrInvalid)
+	if len(slices.Compact(slices.Sorted(slices.Values(keys)))) != len(keys) {
+		return fmt.Errorf("%w: the issuer, client ID, secret and the only way in go in different entries", ErrInvalid)
 	}
 	return nil
 }

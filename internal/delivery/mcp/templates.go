@@ -35,11 +35,12 @@ type installTemplateIn struct {
 	Values   map[string]string `json:"values,omitempty" jsonschema:"the template's inputs by name; generated ones are not given"`
 	DryRun   bool              `json:"dry_run,omitempty" jsonschema:"only return what would be created"`
 	SignIn   string            `json:"sign_in,omitempty" jsonschema:"for a template with oidc: the sign-in provider (a kipitid service) as project/service, linked before the app's first deploy"`
+	Only     bool              `json:"sign_in_only,omitempty" jsonschema:"with sign_in: the provider is the only way in, the app has no accounts of its own"`
 }
 
 func (t *tools) installTemplate(ctx context.Context, _ *mcp.CallToolRequest, in installTemplateIn) (*mcp.CallToolResult, projects.TemplateResult, error) {
 	out, err := mutate(ctx, t.c, "install_template", in.Project, func() (projects.TemplateResult, error) {
-		req := projects.TemplateInstall{Values: in.Values, DryRun: in.DryRun}
+		req := projects.TemplateInstall{Values: in.Values, DryRun: in.DryRun, SignInOnly: in.Only}
 		if in.SignIn != "" {
 			sp, err := t.service(ctx, in.SignIn, identity.PermEnv)
 			if err != nil {

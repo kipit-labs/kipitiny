@@ -25,6 +25,8 @@ type TemplateInstall struct {
 	DryRun bool `json:"dryRun"`
 	// SignIn is the sign-in provider (a service ID) the app signs in with, for a template declaring oidc.
 	SignIn string `json:"signIn,omitempty"`
+	// SignInOnly makes it the app's only way in: no password or sign-up of the app's own.
+	SignInOnly bool `json:"signInOnly,omitempty"`
 }
 
 // NewProject is a project to create on a server (this one when empty).
@@ -73,7 +75,7 @@ func (c *Projects) InstallTemplate(ctx context.Context, id string, in TemplateIn
 	}
 	opts := deploy.ApplyOptions{Env: env, Deploy: true}
 	if in.SignIn != "" {
-		if opts.AfterDatabases, err = c.signInHook(ctx, t, in.SignIn); err != nil {
+		if opts.AfterDatabases, err = c.signInHook(ctx, t, in.SignIn, in.SignInOnly); err != nil {
 			return TemplateResult{}, err
 		}
 	}
@@ -127,9 +129,12 @@ func serviceNames(cs []deploy.ServiceChange) []string {
 
 // signInHook checks that the app can sign in with provider providerID, and links it once created, before its first
 // deploy: a failure leaves it installed without, to link later.
-func (c *Projects) signInHook(ctx context.Context, t templates.Template, providerID string) (func(context.Context, map[string]string), error) {
+func (c *Projects) signInHook(ctx context.Context, t templates.Template, providerID string, only bool) (func(context.Context, map[string]string), error) {
 	if t.OIDC == nil {
 		return nil, fmt.Errorf("%w: %s doesn't sign in with a provider", ErrInvalid, t.ID)
+	}
+	if only && t.OIDC.Env.Only == "" {
+		return nil, fmt.Errorf("%w: %s can't turn its own sign-in off", ErrInvalid, t.ID)
 	}
 	if err := c.mgr.CheckSignInProvider(ctx, providerID); err != nil {
 		return nil, err
@@ -137,7 +142,7 @@ func (c *Projects) signInHook(ctx context.Context, t templates.Template, provide
 	actor, hasActor := identity.ActorFrom(ctx)
 	o := *t.OIDC
 	req := deploy.SignInRequest{ProviderID: providerID, Profile: o.Profile, Callback: o.Callback, IssuerEnv: o.Env.Issuer,
-		ClientIDEnv: o.Env.ClientID, SecretEnv: o.Env.ClientSecret}
+		ClientIDEnv: o.Env.ClientID, SecretEnv: o.Env.ClientSecret, OnlyEnv: o.Env.Only, Only: only}
 	return func(bg context.Context, created map[string]string) {
 		id, ok := created[o.Service]
 		if !ok {

@@ -19,7 +19,7 @@ x-template:
     - Upgrading an install from before 0.10.0: back up `kipitfit.db` and add a `KIPITFIT_SECRET_KEY` secret (any long random string) to `app` before deploying the new image. Everyone signs in again; to go back, restore the backup.
   oidc:
     profile: kipit
-    env: {issuer: KIPITFIT_OIDC_ISSUER, clientId: KIPITFIT_OIDC_CLIENT_ID, clientSecret: KIPITFIT_OIDC_CLIENT_SECRET}
+    env: {issuer: KIPITFIT_OIDC_ISSUER, clientId: KIPITFIT_OIDC_CLIENT_ID, clientSecret: KIPITFIT_OIDC_CLIENT_SECRET, only: KIPITFIT_LOCAL_LOGIN=false}
   logo:
     label: kipitfit
     color: "#3DD6B0"

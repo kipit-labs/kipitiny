@@ -39,6 +39,9 @@ func TestCatalog(t *testing.T) {
 				if !ok || s.X.Domain == "" {
 					t.Errorf("oidc names %q, not a service with a domain", o.Service)
 				}
+				if name, value, _ := strings.Cut(o.Env.Only, "="); o.Profile == "kipit" && (!strings.HasSuffix(name, "LOCAL_LOGIN") || value != "false") {
+					t.Errorf("a kipit app's only entry turns its local login off, got %q", o.Env.Only)
+				}
 			}
 			used := map[string]bool{}
 			for _, m := range useRe.FindAllStringSubmatch(tpl.Compose, -1) {

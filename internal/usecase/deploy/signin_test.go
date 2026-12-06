@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -191,6 +192,9 @@ func TestSignInRefusals(t *testing.T) {
 		"oidc, a URL callback":  {w.chat.ID, func(r *SignInRequest) { r.Profile, r.Callback = "oidc", "https://x/cb" }},
 		"a bad env name":        {w.chat.ID, func(r *SignInRequest) { r.SecretEnv = "1X" }},
 		"the same entry twice":  {w.chat.ID, func(r *SignInRequest) { r.SecretEnv = r.IssuerEnv }},
+		"only, without entry":   {w.chat.ID, func(r *SignInRequest) { r.Only = true }},
+		"only, no value":        {w.chat.ID, func(r *SignInRequest) { r.OnlyEnv = "CHAT_LOCAL_LOGIN" }},
+		"only, the issuer's":    {w.chat.ID, func(r *SignInRequest) { r.OnlyEnv = r.IssuerEnv + "=false" }},
 		"not a provider":        {w.chat.ID, func(r *SignInRequest) { r.ProviderID = nodomain.ID }},
 		"an unknown provider":   {w.chat.ID, func(r *SignInRequest) { r.ProviderID = "nope" }},
 		"an app with no domain": {nodomain.ID, func(*SignInRequest) {}},
@@ -290,6 +294,36 @@ func TestSignInClientName(t *testing.T) {
 	}
 	if v, err := w.c.LinkSignIn(ctx, app.ID, kipitRequest(w.kipitid.ID)); err != nil || v.ClientID != "apps" || w.idp.clients["apps"]["name"] != "apps" {
 		t.Errorf("link = %+v, %v, kipitid has %v", v, err, w.idp.clients)
+	}
+}
+
+// The provider can be the only way in: the link sets the app's entry for it, which stays the person's to change, and
+// unlinking removes it however it was set, or the app would be left with no way in.
+func TestSignInOnly(t *testing.T) {
+	ctx := context.Background()
+	for name, only := range map[string]bool{"set by the link": true, "set later": false} {
+		w := newSignInWorld(t)
+		c := w.c
+		req := kipitRequest(w.kipitid.ID)
+		req.OnlyEnv, req.Only = "CHAT_LOCAL_LOGIN=false", only
+		if v, err := c.LinkSignIn(ctx, w.chat.ID, req); err != nil || v.OnlyEnv != req.OnlyEnv {
+			t.Fatalf("%s: link = %+v, %v", name, v, err)
+		}
+		app, _ := c.store.GetService(ctx, w.chat.ID)
+		if v, set := app.Env["CHAT_LOCAL_LOGIN"]; set != only || only && v != "false" {
+			t.Errorf("%s: env after linking %v", name, app.Env)
+		}
+		env := maps.Clone(app.Env)
+		env["CHAT_LOCAL_LOGIN"] = "false"
+		if _, err := c.updateService(ctx, w.chat.ID, ServicePatch{Env: env, Secrets: app.Secrets}); err != nil {
+			t.Fatalf("%s: changing it: %v", name, err)
+		}
+		if err := c.UnlinkSignIn(ctx, w.chat.ID, false); err != nil {
+			t.Fatal(err)
+		}
+		if app, _ = c.store.GetService(ctx, w.chat.ID); len(app.Env) != 1 {
+			t.Errorf("%s: env after unlinking %v", name, app.Env)
+		}
 	}
 }
 

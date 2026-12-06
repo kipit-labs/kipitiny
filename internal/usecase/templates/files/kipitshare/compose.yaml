@@ -18,7 +18,7 @@ x-template:
     - To sign in with kipitid, add `KIPITSHARE_OIDC_ISSUER`, `KIPITSHARE_OIDC_CLIENT_ID` and `KIPITSHARE_OIDC_CLIENT_SECRET`, and register the app at kipitid.
   oidc:
     profile: kipit
-    env: {issuer: KIPITSHARE_OIDC_ISSUER, clientId: KIPITSHARE_OIDC_CLIENT_ID, clientSecret: KIPITSHARE_OIDC_CLIENT_SECRET}
+    env: {issuer: KIPITSHARE_OIDC_ISSUER, clientId: KIPITSHARE_OIDC_CLIENT_ID, clientSecret: KIPITSHARE_OIDC_CLIENT_SECRET, only: KIPITSHARE_LOCAL_LOGIN=false}
   logo:
     label: kipitshare
     color: "#38BDF8"
