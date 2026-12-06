@@ -16,7 +16,7 @@ x-template:
     - Upgrading an install from before 2.0.0, which migrates only from 1.8.0: deploy 1.8.0 first if it's older, back up `db`, add a `SECRET_KEY` secret (any long random string) to `app` and **stop** it, then set its image to 2.0.0 and deploy. Stopped first, because kipitiny starts the new version before stopping the old one, and an older version must never run on the migrated database. Everyone signs in again; to go back, restore the backup.
   oidc:
     profile: kipit
-    env: {issuer: OIDC_ISSUER, clientId: OIDC_CLIENT_ID, clientSecret: OIDC_CLIENT_SECRET}
+    env: {issuer: OIDC_ISSUER, clientId: OIDC_CLIENT_ID, clientSecret: OIDC_CLIENT_SECRET, only: LOCAL_LOGIN=false}
   logo:
     label: kipitrek
     color: "#FF6B4A"

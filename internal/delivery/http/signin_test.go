@@ -72,11 +72,11 @@ func TestSignInRoutes(t *testing.T) {
 	if len(ps) != 1 || ps[0].ID != provider.ID || ps[0].Issuer != idp.URL {
 		t.Fatalf("providers = %+v", ps)
 	}
-	link := `{"providerId":"` + provider.ID + `","profile":"kipit","issuerEnv":"I","clientIdEnv":"C","secretEnv":"S"}`
+	link := `{"providerId":"` + provider.ID + `","profile":"kipit","issuerEnv":"I","clientIdEnv":"C","secretEnv":"S","onlyEnv":"L=false","only":true}`
 	do("PUT", "/api/services/"+app.ID+"/sign-in", `{"providerId":"`+provider.ID+`","profile":"saml"}`, 400, nil)
-	var v struct{ ClientID string }
+	var v struct{ ClientID, OnlyEnv string }
 	do("PUT", "/api/services/"+app.ID+"/sign-in", link, 200, &v)
-	if v.ClientID != "chat" || !clients["chat"] {
+	if v.ClientID != "chat" || v.OnlyEnv != "L=false" || !clients["chat"] {
 		t.Errorf("link = %+v, kipitid has %v", v, clients)
 	}
 	do("PUT", "/api/services/"+app.ID+"/sign-in", link, 409, nil)

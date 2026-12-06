@@ -24,11 +24,14 @@ type SignIn struct {
 	// Profile is what the app may do at the provider: kipit (a kipit app, synced with its people) or oidc.
 	Profile string `bun:"profile" json:"profile"`
 	// The app's env entries holding the issuer, the client ID and its secret.
-	IssuerEnv   string    `bun:"issuer_env" json:"issuerEnv"`
-	ClientIDEnv string    `bun:"client_id_env" json:"clientIdEnv"`
-	SecretEnv   string    `bun:"secret_env" json:"secretEnv"`
-	CreatedBy   string    `bun:"created_by" json:"createdBy"`
-	CreatedAt   time.Time `bun:"created_at" json:"createdAt"`
+	IssuerEnv   string `bun:"issuer_env" json:"issuerEnv"`
+	ClientIDEnv string `bun:"client_id_env" json:"clientIdEnv"`
+	SecretEnv   string `bun:"secret_env" json:"secretEnv"`
+	// OnlyEnv is the entry making the provider the app's only way in, as NAME=value ("" when the app has none): the
+	// person sets and removes it, unlinking removes it.
+	OnlyEnv   string    `bun:"only_env" json:"onlyEnv,omitempty"`
+	CreatedBy string    `bun:"created_by" json:"createdBy"`
+	CreatedAt time.Time `bun:"created_at" json:"createdAt"`
 }
 
 // IdentityProvider is a sign-in provider's API for its clients, reached with the credential the manager holds for it.

@@ -709,7 +709,8 @@
         "env": {
           "issuer": "KIPITCHAT_OIDC_ISSUER",
           "clientId": "KIPITCHAT_OIDC_CLIENT_ID",
-          "clientSecret": "KIPITCHAT_OIDC_CLIENT_SECRET"
+          "clientSecret": "KIPITCHAT_OIDC_CLIENT_SECRET",
+          "only": "KIPITCHAT_LOCAL_LOGIN=false"
         }
       },
       "services": [
@@ -809,7 +810,8 @@
         "env": {
           "issuer": "KIPITFIT_OIDC_ISSUER",
           "clientId": "KIPITFIT_OIDC_CLIENT_ID",
-          "clientSecret": "KIPITFIT_OIDC_CLIENT_SECRET"
+          "clientSecret": "KIPITFIT_OIDC_CLIENT_SECRET",
+          "only": "KIPITFIT_LOCAL_LOGIN=false"
         }
       },
       "services": [
@@ -971,7 +973,8 @@
         "env": {
           "issuer": "OIDC_ISSUER",
           "clientId": "OIDC_CLIENT_ID",
-          "clientSecret": "OIDC_CLIENT_SECRET"
+          "clientSecret": "OIDC_CLIENT_SECRET",
+          "only": "LOCAL_LOGIN=false"
         }
       },
       "services": [
@@ -1038,7 +1041,8 @@
         "env": {
           "issuer": "KIPITSHARE_OIDC_ISSUER",
           "clientId": "KIPITSHARE_OIDC_CLIENT_ID",
-          "clientSecret": "KIPITSHARE_OIDC_CLIENT_SECRET"
+          "clientSecret": "KIPITSHARE_OIDC_CLIENT_SECRET",
+          "only": "KIPITSHARE_LOCAL_LOGIN=false"
         }
       },
       "services": [
