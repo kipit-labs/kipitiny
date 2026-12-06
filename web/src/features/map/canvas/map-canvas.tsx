@@ -210,6 +210,7 @@ const legend: [EdgeKind, string][] = [
   ["tunnel", "Cloudflare tunnel"],
   ["db", "Uses database"],
   ["net", "On a network"],
+  ["signin", "Signs in with"],
 ];
 
 function Legend() {

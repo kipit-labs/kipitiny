@@ -6,7 +6,9 @@ import { isDatabase } from "@/api";
 import type { EdgeKind, MapNode } from "./build";
 import { cabinet, cloud, disks, floor, FLOOR, gateway, globe, hub, manager, seed, type Model } from "./models3d";
 
-const edgeColor: Record<EdgeKind, number> = { web: 0x0ea5e9, tunnel: 0xf97316, db: 0x4169e1, net: 0x8b5cf6 };
+const edgeColor: Record<EdgeKind, number> = { web: 0x0ea5e9, tunnel: 0xf97316, db: 0x4169e1, net: 0x8b5cf6, signin: 0xec4899 };
+/** The lines requests come in by, from the Internet. */
+const isIngress = (e: Edge) => ["web", "tunnel"].includes((e.data as { kind: EdgeKind }).kind);
 
 /** What of a node the scene draws, uptimes and the like left out. */
 export function looks(n: MapNode) {
@@ -124,7 +126,7 @@ export function build(root: THREE.Group, nodes: MapNode[], edges: Edge[], dark: 
     const curve = new THREE.QuadraticBezierCurve3(a, new THREE.Vector3((a.x + b.x) / 2, lift, (a.z + b.z) / 2), b);
     curves.set(e.id, curve);
     const tubeMat = new THREE.MeshBasicMaterial({ color: edgeColor[kind], transparent: true, opacity: 0.85 });
-    if (kind === "db" || kind === "net") {
+    if (!isIngress(e)) {
       // Dashed: every other piece of the curve.
       const pts = curve.getSpacedPoints(kind === "db" ? 40 : 60);
       for (let i = 0; i + 1 < pts.length; i += 2) root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(pts[i], pts[i + 1]), 1, 1.3, 6), tubeMat));
@@ -137,7 +139,7 @@ export function build(root: THREE.Group, nodes: MapNode[], edges: Edge[], dark: 
 
   // Requests ride whole routes, Internet to app: one packet per line that
   // ends the way in (into an app or the manager), along the lines before it.
-  const ingress = edges.filter((e) => curves.has(e.id) && (e.data as { kind: EdgeKind }).kind !== "db" && (e.data as { kind: EdgeKind }).kind !== "net");
+  const ingress = edges.filter((e) => curves.has(e.id) && isIngress(e));
   const into = new Map(ingress.map((e) => [e.target, e]));
   const route = (e: Edge): THREE.Curve<THREE.Vector3>[] => [...(into.has(e.source) ? route(into.get(e.source)!) : []), curves.get(e.id)!];
   for (const e of ingress) {

@@ -112,6 +112,8 @@ type TopoService struct {
 	Volume string `json:"volume,omitempty"`
 	// Uses are the IDs of the project databases its env references.
 	Uses []string `json:"uses"`
+	// SignIn is the provider it signs in with, when the caller may see it.
+	SignIn *TopoSignIn `json:"signIn,omitempty"`
 	// Networks are the IDs of the networks created by hand it joins.
 	Networks    []string `json:"networks"`
 	HostNetwork bool     `json:"hostNetwork,omitempty"`
@@ -125,6 +127,13 @@ type TopoService struct {
 	// DNS is set when the manager manages the domain's Cloudflare record.
 	DNS        *network.DNSStatus `json:"dns,omitempty"`
 	Containers []TopoNode         `json:"containers"`
+}
+
+// TopoSignIn is the sign-in provider of an app: a service of any project, on any server.
+type TopoSignIn struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	ProjectName string `json:"projectName"`
 }
 
 // Topology maps every server, or only the server and project of projectID.
@@ -163,6 +172,11 @@ func (c *Deployer) Topology(ctx context.Context, projectID string) (Topology, er
 		gitPaths[l.ProjectID] = l.Path
 	}
 
+	signIns, err := c.topoSignIns(ctx, svcs)
+	if err != nil {
+		return Topology{}, err
+	}
+
 	out := Topology{Servers: make([]ServerTopology, len(servers))}
 	done := make(chan struct{})
 	for i, sv := range servers {
@@ -176,7 +190,7 @@ func (c *Deployer) Topology(ctx context.Context, projectID string) (Topology, er
 			defer func() { done <- struct{}{} }()
 			ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 			defer cancel()
-			out.Servers[i] = c.serverTopology(ctx, sv, mine, svcs, gitPaths)
+			out.Servers[i] = c.serverTopology(ctx, sv, mine, svcs, gitPaths, signIns)
 		}()
 	}
 	for range servers {
@@ -185,7 +199,28 @@ func (c *Deployer) Topology(ctx context.Context, projectID string) (Topology, er
 	return out, nil
 }
 
-func (c *Deployer) serverTopology(ctx context.Context, sv domain.Server, projects []domain.Project, svcs []domain.Service, gitPaths map[string]string) ServerTopology {
+// topoSignIns are the providers apps sign in with, by app ID; those the caller can't see left out.
+func (c *Deployer) topoSignIns(ctx context.Context, svcs []domain.Service) (map[string]*TopoSignIn, error) {
+	links, err := c.store.ListSignIns(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]*TopoSignIn, len(links))
+	for _, l := range links {
+		i := slices.IndexFunc(svcs, func(s domain.Service) bool { return s.ID == l.ProviderID })
+		if i < 0 || !identity.Visible(ctx, svcs[i].ProjectID) {
+			continue
+		}
+		p, err := c.store.GetProject(ctx, svcs[i].ProjectID)
+		if err != nil {
+			return nil, err
+		}
+		out[l.ServiceID] = &TopoSignIn{ID: l.ProviderID, Name: svcs[i].Name, ProjectName: p.Name}
+	}
+	return out, nil
+}
+
+func (c *Deployer) serverTopology(ctx context.Context, sv domain.Server, projects []domain.Project, svcs []domain.Service, gitPaths map[string]string, signIns map[string]*TopoSignIn) ServerTopology {
 	t := ServerTopology{ID: sv.ID, Name: sv.Name, Kind: sv.Kind, Traefik: c.cfg.Traefik.Enabled, Entrypoints: []Entrypoint{}, Networks: []TopoNetwork{}, Projects: []TopoProject{}}
 	if t.Traefik {
 		t.Tunnel = c.mgr.TunnelToken(sv) != ""
@@ -250,7 +285,7 @@ func (c *Deployer) serverTopology(ctx context.Context, sv domain.Server, project
 		for _, s := range own {
 			ts := TopoService{
 				ID: s.ID, Name: s.Name, Kind: s.Kind, Image: s.Image, Icon: s.Icon, Domain: s.Domain, Port: s.Port,
-				Replicas: s.Replicas, Stopped: s.Stopped, Sleeping: s.Sleeping, Preview: s.Preview, Uses: usedDatabases(s, p, dbs), Networks: s.Networks, HostNetwork: s.HostNetwork,
+				Replicas: s.Replicas, Stopped: s.Stopped, Sleeping: s.Sleeping, Preview: s.Preview, Uses: usedDatabases(s, p, dbs), SignIn: signIns[s.ID], Networks: s.Networks, HostNetwork: s.HostNetwork,
 				PublishedPorts: s.PublishedPorts, RoutePending: c.routePending(ctx, s), Containers: []TopoNode{},
 				NetworkIssues: networkIssues(p, s, byService[s.ID]),
 			}

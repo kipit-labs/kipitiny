@@ -22,6 +22,8 @@ export type TopoService = {
   volume?: string;
   /** IDs of the project databases its env references. */
   uses: string[];
+  /** The provider it signs in with, in any project, when you may see it. */
+  signIn?: { id: string; name: string; projectName: string };
   /** IDs of the networks created by hand it joins. */
   networks: string[];
   hostNetwork?: boolean;

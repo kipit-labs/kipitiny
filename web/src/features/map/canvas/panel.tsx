@@ -53,6 +53,11 @@ export function NodePanel({ node, servers, onClose }: { node: MapNode; servers: 
             </Field>
           )}
           {uses.length > 0 && <Field label="Uses">{uses.map((u) => u.name).join(", ")}</Field>}
+          {svc.signIn && (
+            <Field label="Signs in with">
+              {svc.signIn.projectName}/{svc.signIn.name}
+            </Field>
+          )}
           {joined.length > 0 && (
             <Field label="Networks">
               <span className="flex flex-wrap gap-1">
