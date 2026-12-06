@@ -1,5 +1,5 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { GitFork, GitPullRequest, Globe, HardDrive, Network, Plus, Server, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Fingerprint, GitFork, GitPullRequest, Globe, HardDrive, Network, Plus, Server, ShieldCheck, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { CloudflareIcon } from "@/components/brand-icons";
 import { stateColors } from "@/components/common";
@@ -10,6 +10,7 @@ import { issueRing, issueText, projectProblems, serviceIssue, serviceState } fro
 import { Button } from "@kipit-labs/kipitidy/button";
 import { cn } from "@/lib/utils";
 import { NewServiceDialog } from "@/features/projects/new-service-dialog";
+import { serviceLabel } from "@/features/sign-in/link";
 import { databasePorts, isDatabase } from "@/api";
 import type { InfraData, MapNode, NetworkData, ProjectData, ServerData, ServiceData } from "./build";
 
@@ -65,7 +66,7 @@ function Stack({ depth, className, title, children }: { depth: number; className
 
 const dotColor = (state: string) => stateColors[state] ?? "bg-muted-foreground/50";
 
-function ServiceNode({ data: { svc }, selected }: Props<ServiceData>) {
+function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<ServiceData>) {
   const isDb = isDatabase(svc.kind);
   const problem = serviceIssue(svc);
   const state = serviceState(svc);
@@ -75,12 +76,12 @@ function ServiceNode({ data: { svc }, selected }: Props<ServiceData>) {
     !svc.stopped && !svc.sleeping && live.length === 1 && dotColor(live[0].health || live[0].state) === dotColor(state);
   return (
     <Stack depth={svc.replicas} className="rounded-xl border-foreground/15" title={`${svc.replicas} replicas: click for the list`}>
-      <Card selected={selected} className={cn("space-y-2", svc.domain && "ring-sky-500/40", problem && issueRing[problem.tone])}>
+      <Card selected={selected} className={cn("space-y-2", svc.domain && "ring-sky-500/40", svc.provider && "ring-pink-500/50", problem && issueRing[problem.tone])}>
         <Handle type="target" position={Position.Top} className={handle} />
         <div className="flex items-start gap-2">
           <ServiceIcon service={svc} className="mt-0.5 size-4 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{svc.name}</p>
+            <p className="truncate text-sm font-medium">{shared ? serviceLabel({ name: svc.name, projectName: project.name }) : svc.name}</p>
             <p title={svc.image} className="truncate font-mono text-[11px] text-muted-foreground">
               {svc.image}
             </p>
@@ -92,6 +93,8 @@ function ServiceNode({ data: { svc }, selected }: Props<ServiceData>) {
           {isDb ? <HardDrive className="size-3 shrink-0" /> : <ReachIcon service={svc} className="size-3 shrink-0" />}
           <span className="truncate">{isDb ? `:${databasePorts[svc.kind as keyof typeof databasePorts]}` : reachOf(svc).label}</span>
           {!isDb && reachOf(svc).kind === "http" ? <span className="shrink-0">:{svc.port}</span> : null}
+          {svc.signIn && <SignInTag title={`Signs in with ${serviceLabel(svc.signIn)}`}>{serviceLabel(svc.signIn)}</SignInTag>}
+          {shared && <SignInTag title="Sign-in provider, for every project">{apps === 1 ? "1 app" : `${apps} apps`}</SignInTag>}
         </p>
         {problem ? (
           <p title={problem.text} className={cn("flex items-center gap-1 truncate text-[11px]", issueText[problem.tone])}>
@@ -116,8 +119,28 @@ function ServiceNode({ data: { svc }, selected }: Props<ServiceData>) {
           )
         )}
         <Handle type="source" position={Position.Bottom} className={handle} />
+        {/* Sign-in lines leave by the top, away from the databases' below. */}
+        {!isDb && !svc.provider && <Handle id="signin" type="source" position={Position.Top} style={{ left: "15%" }} className={cn(handle, "!bg-pink-500")} />}
+        {svc.provider && (
+          <>
+            <Handle id="signin" type="target" position={Position.Bottom} className={cn(handle, "!bg-pink-500")} />
+            <Handle id="side" type="target" position={Position.Right} style={sideHandle} className={handle} />
+          </>
+        )}
       </Card>
     </Stack>
+  );
+}
+
+/** Same height on Traefik and on a provider beside it: a straight line. */
+const sideHandle = { top: 48 };
+
+function SignInTag({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <span title={title} className="ml-auto flex max-w-28 shrink-0 items-center gap-1 rounded-full bg-pink-500/10 px-1.5 py-0.5 font-sans text-pink-600 dark:text-pink-400">
+      <Fingerprint className="size-3 shrink-0" />
+      <span className="truncate">{children}</span>
+    </span>
   );
 }
 
@@ -221,6 +244,7 @@ function InfraNode({ data: { kind, server: s }, selected }: Props<InfraData>) {
         </p>
       )}
       <Handle type="source" position={Position.Bottom} className={handle} />
+      {kind === "traefik" && <Handle id="side" type="source" position={Position.Left} style={sideHandle} isConnectable={false} className="!size-0 !min-h-0 !min-w-0 !border-0 opacity-0" />}
     </Card>
   );
 }

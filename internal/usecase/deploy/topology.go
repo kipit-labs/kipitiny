@@ -114,6 +114,8 @@ type TopoService struct {
 	Uses []string `json:"uses"`
 	// SignIn is the provider it signs in with, when the caller may see it.
 	SignIn *TopoSignIn `json:"signIn,omitempty"`
+	// Provider: other apps, of any project, sign in with it.
+	Provider bool `json:"provider,omitempty"`
 	// Networks are the IDs of the networks created by hand it joins.
 	Networks    []string `json:"networks"`
 	HostNetwork bool     `json:"hostNetwork,omitempty"`
@@ -208,7 +210,7 @@ func (c *Deployer) topoSignIns(ctx context.Context, svcs []domain.Service) (map[
 	out := make(map[string]*TopoSignIn, len(links))
 	for _, l := range links {
 		i := slices.IndexFunc(svcs, func(s domain.Service) bool { return s.ID == l.ProviderID })
-		if i < 0 || !identity.Visible(ctx, svcs[i].ProjectID) {
+		if i < 0 || !identity.Visible(ctx, svcs[i].ProjectID) && identity.CheckFeature(ctx, identity.FeatureSignIn) != nil {
 			continue
 		}
 		p, err := c.store.GetProject(ctx, svcs[i].ProjectID)
@@ -285,7 +287,7 @@ func (c *Deployer) serverTopology(ctx context.Context, sv domain.Server, project
 		for _, s := range own {
 			ts := TopoService{
 				ID: s.ID, Name: s.Name, Kind: s.Kind, Image: s.Image, Icon: s.Icon, Domain: s.Domain, Port: s.Port,
-				Replicas: s.Replicas, Stopped: s.Stopped, Sleeping: s.Sleeping, Preview: s.Preview, Uses: usedDatabases(s, p, dbs), SignIn: signIns[s.ID], Networks: s.Networks, HostNetwork: s.HostNetwork,
+				Replicas: s.Replicas, Stopped: s.Stopped, Sleeping: s.Sleeping, Preview: s.Preview, Uses: usedDatabases(s, p, dbs), SignIn: signIns[s.ID], Provider: p.ParentID == "" && providerKind(s) != "", Networks: s.Networks, HostNetwork: s.HostNetwork,
 				PublishedPorts: s.PublishedPorts, RoutePending: c.routePending(ctx, s), Containers: []TopoNode{},
 				NetworkIssues: networkIssues(p, s, byService[s.ID]),
 			}

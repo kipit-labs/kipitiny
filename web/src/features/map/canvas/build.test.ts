@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CanvasPoint, ServerTopology, TopoProject, TopoService } from "@/api";
-import { SVC_H, SVC_W, buildGraph, layoutKey, untangle, type MapNode } from "./build";
+import { SVC_H, SVC_W, buildGraph, layoutKey, nodeKey, shownEdges, untangle, type MapNode } from "./build";
 
 const svc = (id: string, more: Partial<TopoService> = {}): TopoService => ({
   id,
@@ -150,14 +150,56 @@ describe("buildGraph", () => {
     expect(ids(build([s], {}, new Map(), "p1").nodes)).not.toContain("net:n2");
   });
 
-  it("draws what an app signs in with, across projects and servers, when the provider is on the map", () => {
+  describe("a sign-in provider", () => {
     const signIn = { id: "id", name: "app", projectName: "kipitid" };
     const chat = project("chat", [svc("chat", { signIn })]);
-    const kipitid = project("kipitid", [svc("id")]);
-    const line = expect.objectContaining({ id: "signin:svc:chat:svc:id", source: "svc:chat", target: "svc:id", animated: false, deletable: true });
-    expect(build([server("a", [chat, kipitid])]).edges).toEqual([line]);
-    expect(build([server("a", [chat]), server("b", [kipitid])]).edges).toEqual([line]);
-    expect(build([server("a", [chat])], {}, new Map(), "chat").edges).toEqual([]);
+    const id = svc("id", { name: "app", provider: true, domain: "id.example", port: 80 });
+    const kipitid = project("kipitid", [id]);
+    const line = expect.objectContaining({ id: "signin:svc:chat:svc:id", source: "svc:chat", target: "svc:id", sourceHandle: "signin", targetHandle: "signin", deletable: true });
+
+    it("stands beside Traefik, outside its project, which keeps its other services", () => {
+      const g = build([server("local", [chat, kipitid], { traefik: true })]);
+      const [traefik, provider] = [node(g.nodes, "traefik:local"), node(g.nodes, "svc:id")];
+      expect(provider.parentId).toBeUndefined();
+      expect(provider.position.y).toBe(traefik.position.y);
+      expect(provider.position.x).toBe(traefik.position.x - provider.width! - 32);
+      // Traefik stays under the Internet.
+      expect(traefik.position.x).toBe(node(g.nodes, "internet:local").position.x);
+      expect(provider.data).toMatchObject({ kind: "service", shared: true, apps: 1 });
+      expect(ids(g.nodes)).not.toContain("project:kipitid");
+      expect(g.edges).toContainEqual(expect.objectContaining({ id: "web:traefik:local:svc:id", sourceHandle: "side", targetHandle: "side" }));
+      const world = project("kipitid", [id, svc("docs")]);
+      expect(node(build([server("local", [world])]).nodes, "svc:docs").parentId).toBe("project:kipitid");
+    });
+
+    it("stays in its frame on its own project's map", () => {
+      const g = build([server("local", [kipitid], { traefik: true })], {}, new Map(), "kipitid");
+      expect(node(g.nodes, "svc:id")).toMatchObject({ parentId: "project:kipitid" });
+      expect(g.edges).toContainEqual(expect.not.objectContaining({ sourceHandle: "side" }));
+    });
+
+    it("keeps its place there apart from its place in the frame", () => {
+      const saved = { "svc:id": { x: 1, y: 2 }, "provider:id": { x: 500, y: 600 } };
+      const shared = node(build([server("local", [kipitid])], saved).nodes, "svc:id");
+      const framed = node(build([server("local", [kipitid])], saved, new Map(), "kipitid").nodes, "svc:id");
+      expect([shared.position, framed.position]).toEqual([{ x: 500, y: 600 }, { x: 1, y: 2 }]);
+      expect([nodeKey(shared), nodeKey(framed, "kipitid")]).toEqual(["provider:id", "svc:id"]);
+    });
+
+    it("is linked to its apps across projects and servers, when it is on the map", () => {
+      expect(build([server("a", [chat, kipitid])]).edges).toEqual([line]);
+      expect(build([server("a", [chat]), server("b", [kipitid])]).edges).toEqual([line]);
+      expect(build([server("a", [chat])], {}, new Map(), "chat").edges).toEqual([]);
+    });
+
+    it("shows those lines only for what is selected", () => {
+      const { edges } = build([server("a", [project("chat", [svc("chat", { signIn, uses: ["pg"] }), svc("pg", { kind: "postgres" })]), kipitid])]);
+      const shown = (selected: string | null, es = edges) => shownEdges(es, selected).map((e) => e.id);
+      expect(shown(null)).toEqual(["db:svc:chat:svc:pg"]);
+      expect(shown("svc:pg")).toEqual(["db:svc:chat:svc:pg"]);
+      for (const end of ["svc:chat", "svc:id"]) expect(shown(end)).toContain("signin:svc:chat:svc:id");
+      expect(shown(null, edges.map((e) => ({ ...e, selected: true })))).toHaveLength(2);
+    });
   });
 
   it("makes nothing deletable and moves frames by their title", () => {

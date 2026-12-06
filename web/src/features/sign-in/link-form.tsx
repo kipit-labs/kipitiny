@@ -12,14 +12,14 @@ import { linkRequest, serviceLabel } from "./link";
 export function useSignInOptions(enabled = true) {
   const providers = useQuery({ queryKey: ["sign-in-providers"], queryFn: api.signInProviders, enabled });
   const templates = useQuery({ queryKey: ["templates"], queryFn: api.templates, staleTime: Infinity, enabled });
-  return { providers: providers.data ?? [], templates: templates.data ?? [] };
+  return { providers: providers.data ?? [], templates: templates.data ?? [], loading: providers.isPending || templates.isPending, error: providers.error ?? templates.error };
 }
 
 /** Reads again what a link or an unlink of app id changed. */
 export function useSignInRefresh(id: string) {
   const qc = useQueryClient();
   return () => {
-    for (const queryKey of [["sign-in", id], ["sign-ins"], ["service", id], ["deployments", id], ["topology"]]) qc.invalidateQueries({ queryKey });
+    for (const queryKey of [["sign-in", id], ["sign-in-providers"], ["service", id], ["deployments", id], ["topology"]]) qc.invalidateQueries({ queryKey });
   };
 }
 

@@ -35,7 +35,7 @@ const test = base.extend<{ kipitid: Kipitid }>({
   },
 });
 
-test("link an app to a sign-in provider, make it the only way in, then unlink it", async ({ page, account, kipitid }) => {
+test("link an app to a sign-in provider, make it the only way in, then unlink it and link it from the providers page", async ({ page, account, kipitid }) => {
   const post = async (path: string, data: unknown) => {
     const res = await page.request.post(path, { data });
     expect(res.ok(), `${path}: ${await res.text()}`).toBeTruthy();
@@ -97,5 +97,23 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   expect([...kipitid.clients]).toEqual([]);
   await page.getByRole("tab", { name: "Environment" }).click();
   await expect(main.getByText("No variables or secrets yet.")).toBeVisible();
-  await sidebar(page, "Projects");
+
+  // The providers page links apps of every project.
+  await expect(page.getByRole("button", { name: "Deploy", exact: true })).toBeEnabled({ timeout: 30_000 });
+  await sidebar(page, "Sign-in providers");
+  const card = main.getByRole("group", { name: id, exact: true });
+  await expect(card.getByText("No app signs in with it yet.")).toBeVisible();
+  await card.getByRole("button", { name: "Link an app" }).click();
+  const dialog = page.getByRole("dialog", { name: `Link an app to ${id}` });
+  await dialog.getByRole("combobox", { name: "App" }).click();
+  await page.getByRole("option", { name: new RegExp(`^${chat} `) }).click();
+  await dialog.getByRole("button", { name: "Link", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(card.getByRole("link", { name: chat, exact: true })).toBeVisible();
+  expect([...kipitid.clients]).toEqual([chat]);
+
+  // On the map, the app carries its provider's name and the provider says how many apps it has.
+  await sidebar(page, "Map");
+  await expect(main.getByTitle(`Signs in with ${id}`)).toBeVisible();
+  await expect(main.getByTitle("Sign-in provider, for every project").filter({ hasText: "1 app" }).first()).toBeVisible();
 });

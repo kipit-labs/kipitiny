@@ -126,7 +126,6 @@ func New(c *app.App, log *slog.Logger) *API {
 	handle("GET /api/services/{id}/sign-in", a.signIn)
 	handle("PUT /api/services/{id}/sign-in", a.linkSignIn)
 	handle("DELETE /api/services/{id}/sign-in", a.unlinkSignIn)
-	handle("GET /api/services/{id}/sign-ins", a.signInApps)
 	handle("GET /api/services/{id}/data/databases", a.pgDatabases)
 	handle("POST /api/services/{id}/data/databases", a.createPgDatabase)
 	handle("GET /api/services/{id}/data/tables", a.pgTables)

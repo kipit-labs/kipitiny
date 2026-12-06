@@ -48,6 +48,7 @@ const pages = [
   "/git-providers",
   "/registries",
   "/password-managers",
+  "/sign-in-providers",
   "/tokens",
   "/notifications",
   "/email",

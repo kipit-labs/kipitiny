@@ -16,7 +16,9 @@ import (
 // (server, internet, tunnel, traefik, manager) take the server ID, the
 // others their project, service or network ID. A project's own map places
 // its frame, the ingress and the networks apart from the global map, as
-// "in:<project id>/<node>"; services keep one position, inside their frame.
+// "in:<project id>/<node>"; services keep one position, inside their frame. A
+// sign-in provider stands outside its project's frame on the global map, where
+// its place is "provider:<service id>".
 
 // Point is a node's position, relative to its parent frame if any.
 type Point struct {
@@ -53,6 +55,7 @@ func (c *Projects) canvasNodes(ctx context.Context) (map[string]bool, error) {
 	}
 	for _, s := range svcs {
 		known["svc:"+s.ID] = true
+		known["provider:"+s.ID] = true
 	}
 	nets, err := c.store.ListNetworks(ctx)
 	if err != nil {
@@ -69,7 +72,7 @@ func (c *Projects) canvasNodes(ctx context.Context) (map[string]bool, error) {
 func knownNode(known map[string]bool, node string) bool {
 	if view, ok := strings.CutPrefix(node, "in:"); ok {
 		project, rest, ok := strings.Cut(view, "/")
-		return ok && known["project:"+project] && known[rest] && !strings.HasPrefix(rest, "svc:")
+		return ok && known["project:"+project] && known[rest] && !strings.HasPrefix(rest, "svc:") && !strings.HasPrefix(rest, "provider:")
 	}
 	return known[node]
 }
@@ -175,6 +178,7 @@ func (c *Projects) hiddenCanvasNodes(ctx context.Context) (map[string]bool, erro
 	}
 	for _, s := range svcs {
 		hidden["svc:"+s.ID] = !identity.Visible(ctx, s.ProjectID)
+		hidden["provider:"+s.ID] = hidden["svc:"+s.ID]
 	}
 	return hidden, nil
 }

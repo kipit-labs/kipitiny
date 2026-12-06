@@ -1,7 +1,8 @@
-import { Bell, BookOpen, ChartNoAxesColumn, Brush, GitFork, HardDrive, Globe, Info, KeyRound, KeySquare, LogIn, Mail, Network, Package, Palette, ScrollText, Server, Users, type LucideIcon } from "lucide-react";
+import { Bell, BookOpen, ChartNoAxesColumn, Brush, Fingerprint, GitFork, HardDrive, Globe, Info, KeyRound, KeySquare, LogIn, Mail, Network, Package, Palette, ScrollText, Server, Users, type LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import type { Feature } from "@/api";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
+import { SignInProviders } from "@/features/sign-in/SignInProviders";
 import { useAccess } from "@/lib/access";
 import { docsUrl } from "@/lib/docs";
 import { Version } from "./About";
@@ -92,6 +93,14 @@ export const settingsPages: SettingsPage[] = [
     label: "Password managers",
     icon: KeyRound,
     page: PasswordManagers,
+  },
+  {
+    slug: "sign-in-providers",
+    access: "sign-in-providers",
+    group: "Integrations",
+    label: "Sign-in providers",
+    icon: Fingerprint,
+    page: SignInProviders,
   },
   {
     slug: "tokens",

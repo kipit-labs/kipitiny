@@ -51,13 +51,16 @@ const (
 	FeatureNetworks        Feature = "networks"
 	FeatureNotifications   Feature = "notifications"
 	FeatureDomains         Feature = "domains"
+	// FeatureSignIn lets a member link their apps to the sign-in providers, whatever project they run in: a linked kipit
+	// app gets the profile of everyone at the provider.
+	FeatureSignIn Feature = "sign-in-providers"
 	// FeatureCreateProjects lets a member create projects, with every
 	// permission on them.
 	FeatureCreateProjects Feature = "create-projects"
 )
 
 var Features = []Feature{
-	FeatureStorage, FeatureRegistries, FeatureGitProviders, FeatureSecretProviders, FeatureServers,
+	FeatureStorage, FeatureRegistries, FeatureGitProviders, FeatureSecretProviders, FeatureSignIn, FeatureServers,
 	FeatureNetworks, FeatureNotifications, FeatureDomains, FeatureCreateProjects,
 }
 

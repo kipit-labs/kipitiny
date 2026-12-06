@@ -13,7 +13,7 @@ import { NewProjectDialog } from "@/features/projects/Projects";
 import { CreateNetworkForm } from "@/features/settings/Networks";
 import { cn } from "@/lib/utils";
 import { api, type CanvasPoint, type ServerTopology } from "@/api";
-import { buildGraph, layoutKey, untangle, type EdgeKind, type MapNode } from "./build";
+import { buildGraph, nodeKey, shownEdges, untangle, type EdgeKind, type MapNode } from "./build";
 import { useCanvasEdits } from "./edit";
 import "./canvas.css";
 import { nodeTypes } from "./nodes";
@@ -73,7 +73,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
       const picked = new Set(prev.filter((n) => n.selected).map((n) => n.id));
       const built = buildGraph(servers, saved, current, { projectId }).nodes.map((n) => ({ ...n, selected: picked.has(n.id) }));
       // Nodes on screen keep their place, then the saved ones; new ones go around them.
-      return untangle(built, (n) => (current.has(n.id) ? 0 : saved[layoutKey(n.id, projectId)] ? 1 : 2)).nodes;
+      return untangle(built, (n) => (current.has(n.id) ? 0 : saved[nodeKey(n, projectId)] ? 1 : 2)).nodes;
     });
     setEdges((prev) => {
       const picked = new Set(prev.filter((e) => e.selected).map((e) => e.id));
@@ -91,10 +91,14 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
     setNodes(fitted);
     const byId = new Map(fitted.map((n) => [n.id, n]));
     const positions: Record<string, CanvasPoint> = {};
-    for (const id of [...dragged.map((n) => n.id), ...moved]) positions[layoutKey(id, projectId)] = byId.get(id)!.position;
+    for (const id of [...dragged.map((n) => n.id), ...moved]) {
+      const n = byId.get(id)!;
+      positions[nodeKey(n, projectId)] = n.position;
+    }
     save.mutate(positions);
   };
 
+  const lines = shownEdges(edges, selected);
   const selectedNode = nodes.find((n) => n.id === selected);
   const dark = resolvedTheme === "dark";
 
@@ -103,7 +107,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
     <div className={cn("relative overflow-hidden rounded-xl border", className)}>
       <ReactFlow
         nodes={nodes}
-        edges={edges}
+        edges={lines}
         nodeTypes={nodeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
@@ -126,7 +130,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
           // Over the flat map, under its panels.
           <div className="absolute inset-0 z-[5] bg-background">
             <Suspense fallback={<Spinner className="absolute top-1/2 left-1/2" />}>
-              <Map3D nodes={nodes} edges={edges} dark={dark} selected={selected} onSelect={setSelected} />
+              <Map3D nodes={nodes} edges={lines} dark={dark} selected={selected} onSelect={setSelected} />
             </Suspense>
           </div>
         )}
@@ -193,7 +197,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
         <Panel position="bottom-center" className="rounded-md bg-card/80 px-2 py-1 text-[11px] text-muted-foreground backdrop-blur max-sm:hidden">
           {view3d
             ? "Drag to pan, right-drag to turn, scroll to zoom · click an object for its details · 3D again to edit"
-            : "Drag a service's bottom dot onto a database, a network or a sign-in provider · select a line and press Delete to remove it"}
+            : "Drag a service's bottom dot onto a database or network, an app's pink dot onto a sign-in provider · select a line and press Delete to remove it"}
         </Panel>
       </ReactFlow>
       <Dialog open={adding === "network"} onOpenChange={(o) => !o && setAdding(null)}>
@@ -210,7 +214,7 @@ const legend: [EdgeKind, string][] = [
   ["tunnel", "Cloudflare tunnel"],
   ["db", "Uses database"],
   ["net", "On a network"],
-  ["signin", "Signs in with"],
+  ["signin", "Signs in with (select one)"],
 ];
 
 function Legend() {

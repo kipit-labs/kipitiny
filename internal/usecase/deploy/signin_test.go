@@ -124,8 +124,13 @@ func TestSignInLink(t *testing.T) {
 	if v, err := c.SignInOf(ctx, w.chat.ID); err != nil || v == nil || v.Profile != "kipit" || v.SecretEnv != "CHAT_OIDC_CLIENT_SECRET" || v.Provider.Issuer != w.issuer {
 		t.Errorf("its link = %+v, %v", v, err)
 	}
-	if apps, err := c.SignInsTo(ctx, w.kipitid.ID); err != nil || len(apps) != 1 || apps[0].Name != "chat" || apps[0].ProjectName != "apps" {
-		t.Errorf("apps signing in = %+v, %v", apps, err)
+	for _, ref := range []string{"world/kipitid", w.kipitid.ID} {
+		if p, err := c.FindSignInProvider(ctx, ref); err != nil || len(p.Apps) != 1 || p.Apps[0].Name != "chat" || p.Apps[0].ProjectName != "apps" {
+			t.Errorf("provider %s = %+v, %v", ref, p, err)
+		}
+	}
+	if _, err := c.FindSignInProvider(ctx, "apps/chat"); !errors.Is(err, domain.ErrNotFound) || !strings.Contains(err.Error(), "world/kipitid") {
+		t.Errorf("finding an app = %v", err)
 	}
 	_, err = c.LinkSignIn(ctx, w.chat.ID, kipitRequest(w.kipitid.ID))
 	isErr(t, "linking again", err, domain.ErrConflict)
@@ -217,8 +222,24 @@ func TestSignInRefusals(t *testing.T) {
 	}
 	_, err := c.LinkSignIn(member, w.chat.ID, kipitRequest(w.kipitid.ID))
 	isErr(t, "member linking to a provider they can't see", err, domain.ErrNotFound)
-	_, err = c.SignInsTo(member, w.kipitid.ID)
-	isErr(t, "member listing its apps", err, domain.ErrNotFound)
+	_, err = c.FindSignInProvider(member, "world/kipitid")
+	isErr(t, "member finding it", err, domain.ErrNotFound)
+	// With the sign-in providers, they need nothing on kipitid's project: they see it, the apps they may see, and link.
+	linker := identity.WithActor(ctx, identity.Actor{Kind: "user", Name: "carol", Role: domain.RoleMember, Features: []string{string(identity.FeatureSignIn)},
+		Grants: map[string][]string{w.appsPrj.ID: {string(identity.PermView), string(identity.PermEnv)}}})
+	if _, err := c.LinkSignIn(linker, w.chat.ID, kipitRequest(w.kipitid.ID)); err != nil {
+		t.Fatalf("linking with the feature = %v", err)
+	}
+	if ps, err := c.SignInProviders(linker); err != nil || len(ps) != 1 || len(ps[0].Apps) != 1 {
+		t.Errorf("providers with the feature = %+v, %v", ps, err)
+	}
+	stranger := identity.WithActor(ctx, identity.Actor{Kind: "user", Name: "dan", Role: domain.RoleMember, Features: []string{string(identity.FeatureSignIn)}})
+	if ps, err := c.SignInProviders(stranger); err != nil || len(ps) != 1 || len(ps[0].Apps) != 0 {
+		t.Errorf("providers of someone seeing no app = %+v, %v", ps, err)
+	}
+	if err := c.UnlinkSignIn(linker, w.chat.ID, false); err != nil {
+		t.Fatal(err)
+	}
 	// Without the env permission on chat itself.
 	viewer := identity.WithActor(ctx, identity.Actor{Kind: "user", Name: "bob", Role: domain.RoleMember,
 		Grants: map[string][]string{w.appsPrj.ID: {string(identity.PermView)}, w.world.ID: {string(identity.PermEnv)}}})
@@ -346,6 +367,11 @@ func TestSignInTopology(t *testing.T) {
 		Grants: map[string][]string{w.appsPrj.ID: {string(identity.PermView)}}})
 	if got, err := w.c.topoSignIns(outsider, svcs); err != nil || len(got) != 0 {
 		t.Errorf("by someone who can't see the provider = %v, %v", got, err)
+	}
+	linker := identity.WithActor(ctx, identity.Actor{Kind: "user", Name: "carol", Role: domain.RoleMember, Features: []string{string(identity.FeatureSignIn)},
+		Grants: map[string][]string{w.appsPrj.ID: {string(identity.PermView)}}})
+	if got, err := w.c.topoSignIns(linker, svcs); err != nil || len(got) != 1 {
+		t.Errorf("by someone who may link to it = %v, %v", got, err)
 	}
 }
 

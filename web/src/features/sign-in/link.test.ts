@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppTemplate } from "@/api";
-import { isOnly, linkRequest, oidcOf, serviceLabel, withOnly } from "./link";
+import { isOnly, linkRefusal, linkRequest, oidcOf, serviceLabel, withOnly } from "./link";
 
 const oidc = { service: "app", profile: "kipit" as const, env: { issuer: "ISS", clientId: "ID", clientSecret: "SEC", only: "LOCAL=false" } };
 const templates = [
@@ -17,6 +17,20 @@ describe("oidcOf", () => {
     ["neither", { icon: "nginx", image: "nginx:1" }, undefined],
     ["no icon at all", { image: "" }, undefined],
   ])("finds an app's settings by %s", (_, svc, want) => expect(oidcOf(svc, templates)).toBe(want));
+});
+
+describe("linkRefusal", () => {
+  const svc = { name: "app", kind: "app", image: "kipitchat:1", domain: "chat.example" } as const;
+  const project = { name: "chat" };
+  it("lets a known app with a domain be linked", () => expect(linkRefusal(svc, project, templates)).toBe(""));
+  it.each([
+    ["a database", { ...svc, kind: "postgres" as const }, project, /doesn't know how/],
+    ["a provider", { ...svc, provider: true }, project, /doesn't know how/],
+    ["an app no template describes", { ...svc, image: "nginx:1" }, project, /doesn't know how/],
+    ["a linked app", { ...svc, signIn: { id: "id", name: "app", projectName: "kipitid" } }, project, /already signs in with kipitid/],
+    ["a git project's app", svc, { ...project, gitPath: "compose.yml" }, /follows compose.yml in git/],
+    ["an app without a domain", { ...svc, domain: undefined }, project, /needs a domain/],
+  ])("refuses %s", (_, s, p, why) => expect(linkRefusal(s, p, templates)).toMatch(why));
 });
 
 describe("linkRequest", () => {
