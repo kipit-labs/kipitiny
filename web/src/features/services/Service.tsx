@@ -38,6 +38,7 @@ import { BackupsCard } from "@/features/services/backups-card";
 import { Deployments } from "@/features/services/deployments";
 import { EnvironmentCard } from "@/features/services/environment-card";
 import { ConnectionCard, ContainerRow } from "@/features/services/overview";
+import { SignInSection } from "@/features/sign-in/sign-in-card";
 import { ServiceTerminal } from "@/features/services/service-terminal";
 
 export function Service() {
@@ -247,6 +248,7 @@ export function Service() {
           <TabsContent value="overview" className="space-y-6">
             {svc.containers.length > 0 && <ServiceUsageSection serviceId={svc.id} />}
             {svc.kind === "app" && <UptimeSection svc={svc} gitPath={git.data?.path} />}
+            {svc.kind === "app" && may("env") && project.data && <SignInSection key={svc.id} svc={svc} projectName={project.data.name} gitManaged={gitManaged} canDeploy={may("deploy")} busy={busy} />}
             <Section title="Containers">
               {svc.containers.length === 0 ? (
                 <Empty>Not deployed yet.</Empty>

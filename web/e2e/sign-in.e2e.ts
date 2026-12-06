@@ -1,0 +1,101 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+
+import { expect, test as base } from "./fixtures";
+import { sidebar } from "./steps";
+
+type Kipitid = {
+  /** Its URL, which the manager next to this process reaches. */
+  url: string;
+  /** The clients it has, by ID. */
+  clients: Set<string>;
+};
+
+// A kipitid's provision API, served from the test's own process: the outside service, as git.e2e.ts's forge.
+const test = base.extend<{ kipitid: Kipitid }>({
+  kipitid: async ({}, use) => {
+    const clients = new Set<string>();
+    const server = createServer(async (req, res) => {
+      const id = req.url?.split("/api/provision/clients/")[1];
+      if (req.headers.authorization !== "Bearer e2e-provision") return res.writeHead(401).end();
+      if (req.method === "DELETE" && id) {
+        clients.delete(decodeURIComponent(id));
+        return res.writeHead(204).end();
+      }
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      const { clientId } = JSON.parse(body);
+      clients.add(clientId);
+      res.writeHead(201, { "Content-Type": "application/json" }).end(JSON.stringify({ clientId, clientSecret: "e2e-secret" }));
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await use({ url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, clients });
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  },
+});
+
+test("link an app to a sign-in provider, make it the only way in, then unlink it", async ({ page, account, kipitid }) => {
+  const post = async (path: string, data: unknown) => {
+    const res = await page.request.post(path, { data });
+    expect(res.ok(), `${path}: ${await res.text()}`).toBeTruthy();
+    return res.json();
+  };
+  const [id, chat] = [account.project("id"), account.project("chat")];
+  const app = { name: "app", kind: "app", image: "traefik/whoami:v1.10", replicas: 1 };
+  const idProject = await post("/api/projects", { name: id });
+  const provider = await post(`/api/projects/${idProject.id}/services`, {
+    ...app,
+    env: { KIPITID_APP_URL: kipitid.url, KIPITID_PROVISION_SECRET: "e2e-provision" },
+  });
+  const chatProject = await post("/api/projects", { name: chat });
+  // The icon says it's a kipitchat, whose template knows how it signs in.
+  const svc = await post(`/api/projects/${chatProject.id}/services`, { ...app, icon: "kipitchat", port: 80, domain: `${chat}.localhost` });
+  await post(`/api/services/${svc.id}/deploy`, {});
+
+  // A new app is offered the provider too, and its own accounts.
+  await page.goto("/projects");
+  await page.getByRole("main").getByRole("button", { name: "From a template" }).first().click();
+  await page.getByRole("dialog", { name: "App templates" }).getByRole("button", { name: /^kipitchat/ }).click();
+  const form = page.getByRole("dialog", { name: "kipitchat" });
+  await form.getByRole("combobox", { name: "Sign-in" }).click();
+  await expect(page.getByRole("option", { name: "Its own accounts" })).toBeVisible();
+  await page.getByRole("option", { name: new RegExp(`^${id} `) }).click();
+  await expect(form.getByRole("checkbox", { name: `Only sign in with ${id}` })).toBeChecked();
+  await page.keyboard.press("Escape");
+
+  // The app is linked from its page.
+  await page.goto(`/services/${svc.id}`);
+  const main = page.getByRole("main");
+  await expect(page.getByRole("button", { name: "Deploy", exact: true })).toBeEnabled({ timeout: 90_000 });
+  await main.getByRole("combobox", { name: "Provider" }).click();
+  await page.getByRole("option", { name: new RegExp(`^${id} `) }).click();
+  await main.getByRole("button", { name: "Link", exact: true }).click();
+  await expect(main.getByText("People sign in with")).toBeVisible();
+  expect([...kipitid.clients]).toEqual([chat]);
+
+  // Its three entries can't be edited; the only way in is the switch's.
+  const only = main.getByRole("switch", { name: `Only sign in with ${id}` });
+  await expect(only).not.toBeChecked();
+  await expect(only).toBeEnabled({ timeout: 30_000 }); // linking redeploys the app, which holds it meanwhile
+  await only.click();
+  await expect(only).toBeChecked();
+  await page.getByRole("tab", { name: "Environment" }).click();
+  await expect(main.getByText("Set by sign-in")).toHaveCount(3);
+  await expect(main.getByRole("button", { name: "Edit KIPITCHAT_LOCAL_LOGIN" })).toBeVisible();
+  await expect(main.getByRole("button", { name: "Edit KIPITCHAT_OIDC_ISSUER" })).toHaveCount(0);
+
+  // The provider lists it, and leads back to it.
+  await page.goto(`/services/${provider.id}`);
+  await main.getByRole("link", { name: chat, exact: true }).click();
+
+  await expect(only).toBeChecked();
+  await expect(only).toBeEnabled({ timeout: 30_000 });
+  await main.getByRole("button", { name: "Unlink" }).click();
+  await page.getByRole("alertdialog", { name: `Unlink ${chat} from ${id}?` }).getByRole("button", { name: "Unlink" }).click();
+  await expect(main.getByRole("button", { name: "Link", exact: true })).toBeVisible();
+  expect([...kipitid.clients]).toEqual([]);
+  await page.getByRole("tab", { name: "Environment" }).click();
+  await expect(main.getByText("No variables or secrets yet.")).toBeVisible();
+  await sidebar(page, "Projects");
+});

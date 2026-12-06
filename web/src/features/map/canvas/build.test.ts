@@ -154,7 +154,7 @@ describe("buildGraph", () => {
     const signIn = { id: "id", name: "app", projectName: "kipitid" };
     const chat = project("chat", [svc("chat", { signIn })]);
     const kipitid = project("kipitid", [svc("id")]);
-    const line = expect.objectContaining({ id: "signin:svc:chat:svc:id", source: "svc:chat", target: "svc:id", animated: false });
+    const line = expect.objectContaining({ id: "signin:svc:chat:svc:id", source: "svc:chat", target: "svc:id", animated: false, deletable: true });
     expect(build([server("a", [chat, kipitid])]).edges).toEqual([line]);
     expect(build([server("a", [chat]), server("b", [kipitid])]).edges).toEqual([line]);
     expect(build([server("a", [chat])], {}, new Map(), "chat").edges).toEqual([]);

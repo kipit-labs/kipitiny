@@ -14,14 +14,18 @@ import {
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@kipit-labs/kipitidy/dialog";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
+import { oidcOf, serviceLabel } from "@/features/sign-in/link";
+import { LinkForm, useSignInOptions } from "@/features/sign-in/link-form";
+import { unlinkWarning } from "@/features/sign-in/sign-in-card";
 import { dbRef } from "@/lib/format";
-import { api, databaseUrlKey, isDatabase, type ServerTopology, type TopoProject, type TopoService } from "@/api";
+import { api, databaseUrlKey, isDatabase, type ServerTopology, type SignInProvider, type TemplateOIDC, type TopoProject, type TopoService } from "@/api";
 import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /*
  * What the canvas can change by drawing and deleting lines:
  *   service → network created by hand: the service joins it (live, no restart);
- *   app → database of its project: an env variable references it (next deploy).
+ *   app → database of its project: an env variable references it (next deploy);
+ *   app → sign-in provider, any project's: the app signs in with it (redeployed).
  * Deleting such a line undoes it. Other lines (routing, tunnel) are read-only.
  */
 
@@ -32,6 +36,8 @@ const envRefRe = (db: string) => new RegExp(`\\{\\{\\s*db\\.${db.replace(/[-]/g,
 export function useCanvasEdits(servers: ServerTopology[]) {
   const qc = useQueryClient();
   const [link, setLink] = useState<{ app: Found; db: Found } | null>(null);
+  const { providers, templates } = useSignInOptions();
+  const [signIn, setSignIn] = useState<{ app: { id: string; name: string }; provider: SignInProvider; oidc: TemplateOIDC } | null>(null);
   const [removal, setRemoval] = useState<{ edges: Edge[]; lines: string[] } | null>(null);
   const resolveRemoval = useRef<(ok: boolean) => void>(undefined);
 
@@ -56,6 +62,8 @@ export function useCanvasEdits(servers: ServerTopology[]) {
     qc.invalidateQueries({ queryKey: ["topology"] });
     qc.invalidateQueries({ queryKey: ["networks"] });
     qc.invalidateQueries({ queryKey: ["service"] });
+    qc.invalidateQueries({ queryKey: ["sign-in"] });
+    qc.invalidateQueries({ queryKey: ["sign-ins"] });
   };
 
   const setNetworks = useMutation({
@@ -76,7 +84,15 @@ export function useCanvasEdits(servers: ServerTopology[]) {
       return "";
     }
     const to = find(c.target);
-    if (!to || !isDatabase(to.svc.kind)) return "Draw lines to a database or a network";
+    const provider = providers.find((p) => p.id === to?.svc.id);
+    if (provider) {
+      if (from.svc.id === provider.id || isDatabase(from.svc.kind) || !oidcOf(from.svc, templates)) return `kipitiny doesn't know how ${from.svc.name} signs in with a provider; link it through the API or MCP`;
+      if (from.svc.signIn) return `${from.svc.name} already signs in with ${serviceLabel(from.svc.signIn)}: delete that line first`;
+      if (from.project.gitPath) return `${from.project.name} follows ${from.project.gitPath} in git: set ${from.svc.name}'s sign-in there`;
+      if (!from.svc.domain) return `${from.svc.name} needs a domain: the provider sends people back to it`;
+      return "";
+    }
+    if (!to || !isDatabase(to.svc.kind)) return "Draw lines to a database, a network or a sign-in provider";
     if (isDatabase(from.svc.kind)) return "Only apps use databases";
     if (to.project.id !== from.project.id) return "Apps only reference databases of their own project; put both on a network instead";
     if (from.project.gitPath) return `${from.project.name} follows ${from.project.gitPath} in git: add the reference to ${from.svc.name}'s environment there`;
@@ -106,23 +122,27 @@ export function useCanvasEdits(servers: ServerTopology[]) {
       );
       return;
     }
-    setLink({ app: from, db: find(c.target)! });
+    const to = find(c.target)!;
+    const provider = providers.find((p) => p.id === to.svc.id);
+    if (provider) return setSignIn({ app: { id: from.svc.id, name: serviceLabel({ name: from.svc.name, projectName: from.project.name }) }, provider, oidc: oidcOf(from.svc, templates)! });
+    setLink({ app: from, db: to });
   };
 
   /** Describes what deleting the lines does, and asks first. */
   const onBeforeDelete = async ({ nodes, edges }: { nodes: unknown[]; edges: Edge[] }) => {
     if (nodes.length > 0) return false;
-    const editable = edges.filter((e) => e.data?.kind === "net" || e.data?.kind === "db");
+    const editable = edges.filter((e) => ["net", "db", "signin"].includes(String(e.data?.kind)));
     if (editable.length === 0) return false;
-    // Network lines are set outside the compose file; database references live in it.
-    const owned = editable.filter((e) => e.data?.kind === "db").map((e) => find(e.source)).find((f) => f?.project.gitPath);
+    // Network lines are set outside the compose file; database references and sign-in settings live in it.
+    const owned = editable.filter((e) => e.data?.kind !== "net").map((e) => find(e.source)).find((f) => f?.project.gitPath);
     if (owned) {
-      toast.error(`${owned.project.name} follows ${owned.project.gitPath} in git`, { description: "Remove the reference from the service's environment in that file." });
+      toast.error(`${owned.project.name} follows ${owned.project.gitPath} in git`, { description: "Change the service's environment in that file." });
       return false;
     }
     const lines = editable.map((e) => {
       const from = find(e.source);
       if (e.data?.kind === "net") return `${from?.svc.name} leaves ${network(e.target)?.net.custom}`;
+      if (e.data?.kind === "signin" && from?.svc.signIn) return unlinkWarning(serviceLabel({ name: from.svc.name, projectName: from.project.name }), serviceLabel(from.svc.signIn));
       return `${from?.svc.name} stops referencing ${find(e.target)?.svc.name} (its variables are removed; applies on its next deploy)`;
     });
     const ok = await new Promise<boolean>((resolve) => {
@@ -142,6 +162,8 @@ export function useCanvasEdits(servers: ServerTopology[]) {
         if (e.data?.kind === "net") {
           const id = e.target.slice(4);
           await api.setServiceNetworks(from.svc.id, from.svc.networks.filter((n) => n !== id));
+        } else if (e.data?.kind === "signin") {
+          await api.unlinkSignIn(from.svc.id);
         } else {
           const db = find(e.target);
           if (!db) continue;
@@ -190,6 +212,21 @@ export function useCanvasEdits(servers: ServerTopology[]) {
       </AlertDialog>
       <Dialog open={link !== null} onOpenChange={(open) => !open && setLink(null)}>
         <DialogContent>{link && <ReferenceForm app={link.app.svc} db={link.db.svc} onDone={() => (setLink(null), refresh())} />}</DialogContent>
+      </Dialog>
+      <Dialog open={signIn !== null} onOpenChange={(open) => !open && setSignIn(null)}>
+        <DialogContent>
+          {signIn && (
+            <>
+              <DialogHeader>
+                <DialogTitle>
+                  Sign in to {signIn.app.name} with {serviceLabel(signIn.provider)}
+                </DialogTitle>
+                <DialogDescription>Makes the app&apos;s client at the provider, fills its settings and redeploys it.</DialogDescription>
+              </DialogHeader>
+              <LinkForm app={signIn.app} oidc={signIn.oidc} providers={[signIn.provider]} onDone={() => setSignIn(null)} />
+            </>
+          )}
+        </DialogContent>
       </Dialog>
     </>
   );

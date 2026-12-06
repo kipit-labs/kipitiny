@@ -17,6 +17,7 @@ import type {
   EmailProvider,
   Registry,
   SSOProvider,
+  SignIn,
   Restore,
   Schedule,
   Service,
@@ -58,6 +59,8 @@ export type DemoDb = {
   registries: Registry[];
   /** Added after version 3: empty until a provider is added. */
   ssoProviders?: SSOProvider[];
+  /** Added after version 3: empty until an app is linked to a provider. */
+  signIns?: SignIn[];
   /** Settings › Appearance; the logo is kept as a data URL. */
   branding?: Branding;
   /** The demo user's Preferences page. */

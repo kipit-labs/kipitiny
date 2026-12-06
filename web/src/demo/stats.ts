@@ -1,6 +1,7 @@
 import type { Container, Project, HostUsage, SecurityReport, ServerStats, ServiceStats, Topology, TopoNode, TopoService, Usage } from "@/api";
 import { type DemoDb } from "./seed";
 import { containers, db, hash, isDb, projectNet, projectOf } from "./state";
+import { topoSignIn } from "./sign-in";
 
 export function topology(projectId?: string): Topology {
   const projects = projectId ? [projectOf(projectId)] : db.projects;
@@ -52,6 +53,7 @@ export function topology(projectId?: string): Topology {
                 sleeping: s.sleeping || undefined,
                 volume: isDb(s) ? `kipitiny-${s.id}-data` : undefined,
                 uses: used(s, p),
+                signIn: topoSignIn(s.id),
                 networks: s.networks,
                 hostNetwork: s.hostNetwork || undefined,
                 publishedPorts: s.publishedPorts.length ? s.publishedPorts : undefined,

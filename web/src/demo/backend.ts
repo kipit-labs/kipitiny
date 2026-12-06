@@ -4,6 +4,7 @@ import { routesA } from "./routes-a";
 import { routesB } from "./routes-b";
 import { routesC } from "./routes-c";
 import { routesD } from "./routes-d";
+import { signInRoutes } from "./sign-in";
 /*
  * The demo's backend: answers the manager's /api from state kept in this
  * browser. Topology, containers and stats are derived from the services so
@@ -11,7 +12,7 @@ import { routesD } from "./routes-d";
  * routes live in routes-*.ts, the state and helpers they share next to them.
  */
 
-const routes: Route[] = [...routesA, ...routesB, ...routesC, ...routesD];
+const routes: Route[] = [...routesA, ...routesB, ...routesC, ...routesD, ...signInRoutes];
 
 /** What the log stream and terminal of a service need to look real. */
 export function demoService(id: string) {

@@ -1,0 +1,66 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link2 } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { toast } from "sonner";
+import { api, type SignInProvider, type TemplateOIDC } from "@/api";
+import { Button } from "@kipit-labs/kipitidy/button";
+import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
+import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
+import { linkRequest, serviceLabel } from "./link";
+
+/** The providers apps can sign in with, and the templates saying how each app does. */
+export function useSignInOptions(enabled = true) {
+  const providers = useQuery({ queryKey: ["sign-in-providers"], queryFn: api.signInProviders, enabled });
+  const templates = useQuery({ queryKey: ["templates"], queryFn: api.templates, staleTime: Infinity, enabled });
+  return { providers: providers.data ?? [], templates: templates.data ?? [] };
+}
+
+/** Reads again what a link or an unlink of app id changed. */
+export function useSignInRefresh(id: string) {
+  const qc = useQueryClient();
+  return () => {
+    for (const queryKey of [["sign-in", id], ["sign-ins"], ["service", id], ["deployments", id], ["topology"]]) qc.invalidateQueries({ queryKey });
+  };
+}
+
+export const providerOptions = (providers: SignInProvider[]) =>
+  providers.map((p) => ({ value: p.id, label: `${serviceLabel(p)} (${p.issuer.replace(/^https?:\/\//, "")})` }));
+
+/** Links an app to a provider; it redeploys with its new settings. */
+export function LinkForm({ app, oidc, providers, disabled, onDone }: { app: { id: string; name: string }; oidc: TemplateOIDC; providers: SignInProvider[]; disabled?: boolean; onDone?: () => void }) {
+  const refresh = useSignInRefresh(app.id);
+  const [picked, setPicked] = useState("");
+  const [only, setOnly] = useState(false);
+  const provider = providers.find((p) => p.id === picked) ?? providers[0];
+  const link = useMutation({
+    meta: { error: "Couldn't link the app" },
+    mutationFn: () => api.linkSignIn(app.id, linkRequest(oidc, provider.id, only)),
+    onSuccess: () => {
+      toast.success(`${app.name} signs in with ${serviceLabel(provider)}`, { description: "It redeploys with its new settings if it's running." });
+      onDone?.();
+    },
+    // Linked but not redeployed fails too.
+    onSettled: refresh,
+  });
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    link.mutate();
+  };
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      <FloatingSelect label="Provider" value={provider.id} onValueChange={setPicked} options={providerOptions(providers)} />
+      {oidc.env.only && (
+        <CheckboxField
+          label={`Only sign in with ${serviceLabel(provider)}`}
+          description="Turns the app's own passwords and sign-up off. Accounts that exist only in the app are locked out."
+          checked={only}
+          onCheckedChange={setOnly}
+        />
+      )}
+      <Button type="submit" size="sm" loading={link.isPending} disabled={disabled}>
+        <Link2 data-icon="inline-start" />
+        Link
+      </Button>
+    </form>
+  );
+}

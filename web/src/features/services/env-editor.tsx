@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Code, List, Pencil, Plus, Trash2 } from "lucide-react";
+import { Code, List, Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EnvEntryDialog, envKeyRe, type EnvContext } from "@/features/services/env-entry-dialog";
 import { ManagerRefValue, TemplateValue } from "@/features/projects/template-value";
@@ -42,6 +42,7 @@ export function EnvEditor({
   secretVars = [],
   databases,
   passwordManagers = false,
+  locked = [],
   readOnly = false,
   className,
 }: {
@@ -58,6 +59,8 @@ export function EnvEditor({
   databases?: DatabaseRef[];
   /** Offers secrets from connected password managers. */
   passwordManagers?: boolean;
+  /** Entries the app's sign-in link set: only unlinking changes them. */
+  locked?: string[];
   readOnly?: boolean;
   className?: string;
 }) {
@@ -125,16 +128,17 @@ export function EnvEditor({
       : [];
     const saved = row.secret && row.value === SECRET_MASK;
     const mref = fromManager[i];
+    const fixed = readOnly || locked.includes(row.key);
     const offline = !!mref && unresolved(mref.scheme);
     return (
       <li key={i} className="group/row">
         <div
           className={cn(
             "flex min-h-11 items-center gap-3 rounded-lg border px-3 py-1.5 transition-colors",
-            !readOnly && "cursor-pointer hover:bg-muted/50",
+            !fixed && "cursor-pointer hover:bg-muted/50",
             (badKey || unknown.length > 0 || offline) && "border-destructive/60",
           )}
-          onClick={() => !readOnly && openDialog(i)}
+          onClick={() => !fixed && openDialog(i)}
         >
           <span className={cn("w-2/5 shrink-0 truncate font-mono text-sm", badKey && "text-destructive")}>
             {row.key || "unnamed"}
@@ -150,7 +154,13 @@ export function EnvEditor({
               <TemplateValue value={row.value} maskText={row.secret} invalid={refs ? (r) => !known(r) : undefined} />
             )}
           </span>
-          {!readOnly && (
+          {!readOnly && fixed && (
+            <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground" title="Unlink the app's sign-in (Overview) to change it">
+              <Lock className="size-3.5" />
+              Set by sign-in
+            </span>
+          )}
+          {!fixed && (
             <span className="flex shrink-0 gap-0.5">
               <Button
                 type="button"

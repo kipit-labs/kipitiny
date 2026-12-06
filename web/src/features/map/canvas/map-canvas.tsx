@@ -193,7 +193,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
         <Panel position="bottom-center" className="rounded-md bg-card/80 px-2 py-1 text-[11px] text-muted-foreground backdrop-blur max-sm:hidden">
           {view3d
             ? "Drag to pan, right-drag to turn, scroll to zoom · click an object for its details · 3D again to edit"
-            : "Drag a service's bottom dot onto a database or network · select a line and press Delete to remove it"}
+            : "Drag a service's bottom dot onto a database, a network or a sign-in provider · select a line and press Delete to remove it"}
         </Panel>
       </ReactFlow>
       <Dialog open={adding === "network"} onOpenChange={(o) => !o && setAdding(null)}>

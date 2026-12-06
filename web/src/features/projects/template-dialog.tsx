@@ -15,6 +15,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { StepNode, Stepper, type StepState } from "@kipit-labs/kipitidy/stepper";
+import { OWN_ACCOUNTS, SignInFields } from "@/features/sign-in/install-fields";
+import { useSignInOptions } from "@/features/sign-in/link-form";
 import { useDocsUrl } from "@/lib/docs";
 import { api, isDatabase, type AppTemplate, type Deployment, type Service, type TemplateInstall, type TemplateResult } from "../../api";
 
@@ -136,11 +138,18 @@ function InstallForm({
   const [plan, setPlan] = useState<TemplateResult["plan"] | null>(null);
   const [installed, setInstalled] = useState<TemplateResult | null>(null);
   const changed = () => setPlan(null);
+  // Linked by default to the only provider, its only way in: a new app has no accounts of its own to lock out.
+  const { providers } = useSignInOptions(!!t.oidc);
+  const [pickedSignIn, setSignIn] = useState("");
+  const [signInOnly, setSignInOnly] = useState(true);
+  const signIn = pickedSignIn || (providers.length === 1 ? providers[0].id : OWN_ACCOUNTS);
+  const linked = signIn !== OWN_ACCOUNTS;
 
   const body = (dryRun: boolean): TemplateInstall => ({
     ...(projectId ? { projectId } : { newProject: { name: name.trim(), serverId } }),
     // Unset optional inputs take the template's default.
     values: Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim())),
+    ...(linked && { signIn, signInOnly: signInOnly && !!t.oidc?.env.only }),
     dryRun,
   });
   const preview = useMutation({
@@ -184,7 +193,7 @@ function InstallForm({
           </DialogTitle>
           <DialogDescription>Databases deploy first, then the apps once they're ready. You can close this: it keeps going.</DialogDescription>
         </DialogHeader>
-        <DeployProgress projectId={installed.projectId!} deploying={installed.plan.deploying} />
+        <DeployProgress projectId={installed.projectId!} deploying={installed.plan.deploying} signInService={linked ? t.oidc?.service : undefined} />
         <DialogFooter>
           <Button onClick={open}>
             {projectId ? "Close" : "Open the project"}
@@ -291,6 +300,22 @@ function InstallForm({
             />
           ),
         )}
+        {t.oidc && providers.length > 0 && (
+          <SignInFields
+            oidc={t.oidc}
+            providers={providers}
+            value={signIn}
+            onValueChange={(v) => {
+              setSignIn(v);
+              changed();
+            }}
+            only={signInOnly}
+            onOnlyChange={(v) => {
+              setSignInOnly(v);
+              changed();
+            }}
+          />
+        )}
         {generated.length > 0 && (
           <p className="text-xs text-muted-foreground">
             Generated for you and kept as secrets: {generated.map((i) => i.label || i.name).join(", ")}.
@@ -369,9 +394,9 @@ function Notes({ markdown }: { markdown: string }) {
 
 /**
  * The deployments an install started, in the waves the manager runs them: the databases together, then the apps
- * together once those are up. Each service has its own mark inside its wave.
+ * together once those are up. Each service has its own mark inside its wave. signInService is the one linked to a provider.
  */
-function DeployProgress({ projectId, deploying }: { projectId: string; deploying: string[] }) {
+function DeployProgress({ projectId, deploying, signInService }: { projectId: string; deploying: string[]; signInService?: string }) {
   const q = useQuery({
     queryKey: ["template-deploys", projectId],
     queryFn: async () => {
@@ -391,6 +416,9 @@ function DeployProgress({ projectId, deploying }: { projectId: string; deploying
   const pending = waves.findIndex((w) => w.rows.some((r) => stateOf(r) !== "done"));
   const wave = waves[pending];
   const current = rows.length === 0 ? 1 : pending === -1 ? waves.length + 1 : pending + 1;
+  // Linked just before its deploy; a link that failed leaves the app with its own accounts.
+  const app = rows.find((r) => r.s.name === signInService);
+  const link = useQuery({ queryKey: ["sign-in", app?.s.id], queryFn: () => api.signIn(app!.s.id), enabled: !!app?.d });
   return (
     <>
       <Stepper
@@ -423,6 +451,11 @@ function DeployProgress({ projectId, deploying }: { projectId: string; deploying
         ]}
       />
       {pending === -1 && rows.length > 0 && <p className="text-sm font-medium animate-in fade-in">Everything is up.</p>}
+      {link.data === null && (
+        <p role="alert" className="text-sm text-amber-600 dark:text-amber-400">
+          {app!.s.name} couldn&apos;t be linked to the provider: it was installed with its own accounts. Link it from its page once the provider answers.
+        </p>
+      )}
     </>
   );
 }
