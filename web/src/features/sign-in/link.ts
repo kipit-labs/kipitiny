@@ -47,5 +47,8 @@ export function withOnly(env: Record<string, string>, onlyEnv: string, on: boole
 /** A provider or an app by name: its project's when the service is just "app", as templates call it. */
 export const serviceLabel = (s: { name: string; projectName: string }) => (s.name === "app" ? s.projectName : `${s.projectName}/${s.name}`);
 
+/** Who administers a kipit app: its provider names its admins only once they passed a second factor there. */
+export const adminsNote = (provider: string) => `${provider}'s admins are its admins once they sign in with a second factor.`;
+
 export const sameAccess = (a: SignInAccess, b: SignInAccess) =>
   a.restricted === b.restricted && a.allowedGroups.length === b.allowedGroups.length && a.allowedGroups.every((g) => b.allowedGroups.includes(g));

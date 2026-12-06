@@ -2,7 +2,7 @@ import type { SignInAccess, SignInProvider, TemplateOIDC } from "@/api";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { AccessField } from "./access-field";
-import { serviceLabel } from "./link";
+import { adminsNote, serviceLabel } from "./link";
 import { providerOptions } from "./link-form";
 
 /** The choice of no provider (a select has no empty value). */
@@ -32,7 +32,7 @@ export function SignInFields(props: {
       {provider && props.oidc.env.only && (
         <CheckboxField
           label={`Only sign in with ${serviceLabel(provider)}`}
-          description={`No passwords or sign-up of the app's own: ${serviceLabel(provider)}'s admins are its admins.`}
+          description={`No passwords or sign-up of the app's own.${props.oidc.profile === "kipit" ? ` ${adminsNote(serviceLabel(provider))}` : ""}`}
           checked={props.only}
           onCheckedChange={props.onOnlyChange}
         />

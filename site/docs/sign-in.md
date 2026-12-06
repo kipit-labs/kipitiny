@@ -27,7 +27,7 @@ Linking:
 
 The app needs a domain. Linking needs the **env** permission on the app, and either the **Sign-in providers** [feature](/docs/users#server-features) or the **env** permission on the provider's project. Members don't have the feature by default: a linked kipit app receives the profile of everyone who may sign in to it.
 
-On the **Map**, providers stand next to Traefik, outside their project. Each linked app carries its provider's name; select the app or the provider to see the lines between them.
+On the **Map**, providers stand next to Traefik, outside their project. Each linked app carries its provider's name; select the app or the provider to see the lines between them, which stay when you close its details. A provider's details list its apps.
 
 ## Who can sign in
 

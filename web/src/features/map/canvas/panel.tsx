@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { StateBadge, stateColors } from "@/components/common";
 import { ServiceIcon } from "@/components/service-icon";
+import { serviceLabel } from "@/features/sign-in/link";
 import { issueText, projectProblems, Replicas, serviceIssue, serviceState } from "@/features/map/topology";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ export function NodePanel({ node, servers, onClose }: { node: MapNode; servers: 
       const { svc, project } = d;
       const problem = serviceIssue(svc);
       const joined = networks.filter((n) => n.customId && svc.networks.includes(n.customId));
+      const signingIn = servers.flatMap((s) => s.projects).flatMap((p) => p.services.filter((a) => a.signIn?.id === svc.id).map((a) => ({ id: a.id, name: a.name, projectName: p.name })));
       const uses = project.services.filter((s) => svc.uses.includes(s.id));
       title = (
         <span className="flex min-w-0 items-center gap-2">
@@ -55,7 +57,18 @@ export function NodePanel({ node, servers, onClose }: { node: MapNode; servers: 
           {uses.length > 0 && <Field label="Uses">{uses.map((u) => u.name).join(", ")}</Field>}
           {svc.signIn && (
             <Field label="Signs in with">
-              {svc.signIn.projectName}/{svc.signIn.name}
+              <Link to={`/services/${svc.signIn.id}`} className="underline underline-offset-2">
+                {serviceLabel(svc.signIn)}
+              </Link>
+            </Field>
+          )}
+          {signingIn.length > 0 && (
+            <Field label="Apps signing in here">
+              {signingIn.map((a) => (
+                <Link key={a.id} to={`/services/${a.id}`} className="block py-0.5 underline underline-offset-2">
+                  {serviceLabel(a)}
+                </Link>
+              ))}
             </Field>
           )}
           {joined.length > 0 && (
@@ -165,7 +178,7 @@ export function NodePanel({ node, servers, onClose }: { node: MapNode; servers: 
   }
 
   return (
-    <aside className="absolute top-3 right-3 bottom-3 z-10 flex w-80 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-xl border bg-card shadow-lg">
+    <aside aria-label="Details" className="absolute top-3 right-3 bottom-3 z-10 flex w-80 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-xl border bg-card shadow-lg">
       <header className="flex items-center gap-2 border-b px-4 py-3 text-sm font-medium">
         <div className="min-w-0 flex-1 truncate">{title}</div>
         <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
