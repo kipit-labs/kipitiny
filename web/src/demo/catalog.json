@@ -955,6 +955,65 @@
           "image": "postgis/postgis"
         }
       ]
+    },
+    {
+      "id": "kipitshare",
+      "title": "kipitshare",
+      "description": "Share big files with a link. Resumable uploads up to many gigabytes, a password, a download limit and an expiry; recipients need no account.",
+      "website": "https://github.com/kipit-labs/kipitshare",
+      "docs": "https://github.com/kipit-labs/kipitshare#configuration",
+      "icon": "kipitshare",
+      "notes": "Open the app and create the admin account with the setup token you give here. Invite people from **Admin › Invites**: each invite is a link that works once, for 7 days. The admin pages need a second factor, an authenticator app or a passkey, set up from **Settings**.\n\n- Files are in the `data` volume, under `library/`: give its disk room. Files copied there by other means show up within seconds. Back it up from the **Backups** tab.\n- Uploads go in 10 MiB pieces, each under Traefik's 60 s limit on a request; on a very slow uplink, lower `KIPITSHARE_CHUNK_MAX`.\n- No email is sent: invites and password resets are links the admin copies. To email them, add `KIPITSHARE_SMTP_HOST`, `KIPITSHARE_SMTP_PORT`, `KIPITSHARE_SMTP_USERNAME`, `KIPITSHARE_SMTP_PASSWORD` and `KIPITSHARE_SMTP_FROM` to the service's environment.\n- To sign in with kipitid, add `KIPITSHARE_OIDC_ISSUER`, `KIPITSHARE_OIDC_CLIENT_ID` and `KIPITSHARE_OIDC_CLIENT_SECRET`, and register the app at kipitid.",
+      "category": "storage",
+      "tags": [
+        "files",
+        "sharing",
+        "transfer",
+        "upload",
+        "wetransfer",
+        "kipit labs"
+      ],
+      "inputs": [
+        {
+          "name": "DOMAIN",
+          "label": "Domain",
+          "type": "domain",
+          "help": "Where you upload, and where the download links point.",
+          "placeholder": "share.example.com",
+          "required": true
+        },
+        {
+          "name": "SETUP_TOKEN",
+          "label": "Setup token",
+          "type": "secret",
+          "help": "Asked once, to create the first admin account.",
+          "required": true
+        },
+        {
+          "name": "SECRET_KEY",
+          "label": "",
+          "type": "secret",
+          "generate": 32
+        }
+      ],
+      "project": "kipitshare",
+      "compose": "",
+      "services": [
+        {
+          "name": "app",
+          "kind": "app",
+          "image": "ghcr.io/kipit-labs/kipitshare",
+          "icon": "kipitshare",
+          "port": 8080,
+          "volumes": [
+            {
+              "name": "data",
+              "path": "/data"
+            }
+          ],
+          "domainInput": "DOMAIN"
+        }
+      ]
     }
   ],
   "logos": [
@@ -1003,6 +1062,15 @@
         "kipitrek"
       ],
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 26 26\"><rect x=\"1\" y=\"1\" width=\"24\" height=\"24\" rx=\"5\" fill=\"#1a2b22\"/><path d=\"M5.5 20 9.5 13.5 13.5 20Z\" fill=\"#ff6b4a\" stroke=\"#ff6b4a\" stroke-width=\"1\" stroke-linejoin=\"round\"/></svg>"
+    },
+    {
+      "name": "kipitshare",
+      "label": "kipitshare",
+      "color": "#38BDF8",
+      "images": [
+        "kipitshare"
+      ],
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 26 26\"><rect x=\"1\" y=\"1\" width=\"24\" height=\"24\" rx=\"5\" fill=\"#0c2533\"/><g transform=\"translate(4.6 12.9) scale(.55) translate(-5 -6.5)\" fill=\"none\" stroke=\"#38bdf8\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 4v10\"/><path d=\"m8.5 9.5 4.5 4.5 4.5-4.5\"/><path d=\"M5 16v2.5A1.5 1.5 0 0 0 6.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16\"/></g></svg>"
     },
     {
       "name": "mailpit",
