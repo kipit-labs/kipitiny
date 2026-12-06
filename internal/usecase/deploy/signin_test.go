@@ -279,6 +279,20 @@ func isErr(t *testing.T, what string, err, want error) {
 	}
 }
 
+// Templates call their app's service "app": its client takes the project's name, or kipitid would list app, app-2…
+func TestSignInClientName(t *testing.T) {
+	ctx := context.Background()
+	w := newSignInWorld(t)
+	app, err := w.c.store.CreateService(ctx, domain.Service{ProjectID: w.appsPrj.ID, ServerID: domain.LocalServerID, Name: "app",
+		Kind: domain.ServiceKindApp, Image: "kipitchat", Domain: "app.example.com", Port: 8080, Replicas: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, err := w.c.LinkSignIn(ctx, app.ID, kipitRequest(w.kipitid.ID)); err != nil || v.ClientID != "apps" || w.idp.clients["apps"]["name"] != "apps" {
+		t.Errorf("link = %+v, %v, kipitid has %v", v, err, w.idp.clients)
+	}
+}
+
 // Deleting services: refused while an app staying signs in with one; the clients of the apps deleted go only once the
 // returned func is called, and a provider down doesn't fail it.
 func TestSignInCleanup(t *testing.T) {
