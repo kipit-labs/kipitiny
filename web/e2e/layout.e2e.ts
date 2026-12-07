@@ -1,7 +1,7 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { newApp, newProject } from "./steps";
+import { newApp, newProject, settled, toast, type Box } from "./steps";
 
 test("on a phone the sidebar opens on demand and no page scrolls sideways", async ({ page, phone, account: _ }) => {
   test.skip(!phone, "phone layout");
@@ -20,22 +20,7 @@ test("on a phone the sidebar opens on demand and no page scrolls sideways", asyn
   }
 });
 
-type Box = { x: number; y: number; width: number; height: number };
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-
-/** Where an element is, once it has finished sliding in. */
-async function settled(el: Locator): Promise<Box> {
-  await el.evaluate((e) => Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished)));
-  return (await el.boundingBox())!;
-}
-
-/** The toast saying title, once it has slid in. */
-async function toast(page: Page, title: string): Promise<Box> {
-  const t = page.getByRole("region", { name: /^Notifications/ }).getByRole("listitem").filter({ hasText: title });
-  // Sonner mounts the toast first, then slides it in.
-  await expect(t).toHaveAttribute("data-mounted", "true");
-  return settled(t);
-}
 
 /** Opens the container settings of a new, undeployed app, with its working directory set to dir. */
 async function workingDir(page: Page, project: string, dir: string) {
