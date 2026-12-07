@@ -126,14 +126,16 @@ export function build(root: THREE.Group, nodes: MapNode[], edges: Edge[], dark: 
     const b = tops.get(e.target);
     if (!a || !b) continue;
     const kind = (e.data as { kind: EdgeKind }).kind;
-    const lift = Math.max(a.y, b.y) + 40 + a.distanceTo(b) * 0.15;
+    // Sign-in lines rise over the HTTP ones, which often run the same way.
+    const high = kind === "signin";
+    const lift = Math.max(a.y, b.y) + (high ? 120 : 40) + a.distanceTo(b) * (high ? 0.35 : 0.15);
     const curve = new THREE.QuadraticBezierCurve3(a, new THREE.Vector3((a.x + b.x) / 2, lift, (a.z + b.z) / 2), b);
     curves.set(e.id, curve);
     const tubeMat = new THREE.MeshBasicMaterial({ color: edgeColor[kind], transparent: true, opacity: 0.85 });
     if (!isIngress(e)) {
       // Dashed: every other piece of the curve.
       const pts = curve.getSpacedPoints(kind === "db" ? 40 : 60);
-      for (let i = 0; i + 1 < pts.length; i += 2) root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(pts[i], pts[i + 1]), 1, 1.3, 6), tubeMat));
+      for (let i = 0; i + 1 < pts.length; i += 2) root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(pts[i], pts[i + 1]), 1, high ? 2 : 1.3, 6), tubeMat));
     } else {
       root.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 1.3, 6), tubeMat));
     }
