@@ -70,9 +70,9 @@ export function layoutKey(id: string, projectId?: string): string {
 /** The key a node's position is saved under: a shared provider's place isn't the one in its frame. */
 export const nodeKey = (n: MapNode, projectId?: string) => (n.data.kind === "service" && n.data.shared ? `provider:${n.data.svc.id}` : layoutKey(n.id, projectId));
 
-/** The lines to draw: an app's to its sign-in provider only while one of them is selected, as every app may have one. */
-export const shownEdges = (edges: Edge[], selected: string | null) =>
-  edges.filter((e) => e.data?.kind !== "signin" || e.selected || e.source === selected || e.target === selected);
+/** The lines to draw: none of a kind hidden from the legend, and an app's to its sign-in provider only while one of them is selected, as every app may have one. */
+export const shownEdges = (edges: Edge[], selected: string | null, hidden: EdgeKind[] = []) =>
+  edges.filter((e) => !hidden.includes(e.data?.kind as EdgeKind) && (e.data?.kind !== "signin" || e.selected || e.source === selected || e.target === selected));
 
 export function buildGraph(
   servers: ServerTopology[],

@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 import { newApp, newProject, sidebar } from "./steps";
 
-test("the map shows the port an app publishes", async ({ page, account }, info) => {
+test("the map shows the port an app publishes, and its legend hides lines", async ({ page, account, phone }, info) => {
   // One service per server may publish a port: each test running at the same time takes its own.
   const port = String(21000 + info.parallelIndex);
   const main = page.getByRole("main");
@@ -28,4 +28,13 @@ test("the map shows the port an app publishes", async ({ page, account }, info) 
   const panel = map.getByRole("complementary", { name: "Details" });
   await expect(panel.getByText(`${port}/tcp`)).toBeVisible();
   await panel.getByRole("button", { name: "Close" }).click();
+
+  if (phone) return; // no legend on a phone
+  const toggle = map.getByRole("button", { name: "Direct port" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(line).toHaveCount(0);
+  await toggle.click();
+  await expect(line).toBeAttached();
 });

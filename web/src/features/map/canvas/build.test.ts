@@ -195,6 +195,16 @@ describe("buildGraph", () => {
     });
   });
 
+  it("hides the kinds of line turned off in the legend, selected or not", () => {
+    const s = server("local", [project("p1", [svc("web", { domain: "a.example", port: 80, uses: ["pg"], signIn: { id: "pg", name: "pg", projectName: "p1" } }), svc("pg", { kind: "postgres" })])], { traefik: true });
+    const { edges } = build([s]);
+    const kinds = (...args: [string | null, Parameters<typeof shownEdges>[2]?]) => [...new Set(shownEdges(edges, ...args).map((e) => e.data?.kind))];
+    expect(kinds(null)).toEqual(["web", "db"]);
+    expect(kinds(null, ["web"])).toEqual(["db"]);
+    expect(kinds("svc:web", ["web", "db"])).toEqual(["signin"]);
+    expect(kinds("svc:web", ["signin"])).toEqual(["web", "db"]);
+  });
+
   describe("a sign-in provider", () => {
     const signIn = { id: "id", name: "app", projectName: "kipitid" };
     const chat = project("chat", [svc("chat", { signIn })]);
