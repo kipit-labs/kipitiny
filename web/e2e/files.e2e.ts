@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { firstDeploy, newApp, newProject } from "./steps";
+import { firstDeploy, newApp, newProject, toast } from "./steps";
 
 /** Opens an entry of the files tab's folder: a volume, a folder, or a file in its dialog. */
 async function open(files: Locator, name: string) {
@@ -51,7 +51,7 @@ test("upload a file into a volume, edit it, move it, delete it", async ({ page, 
   await files.getByRole("button", { name: "Upload" }).click();
   await page.getByRole("menuitem", { name: "Files" }).click();
   await (await chooser).setFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("first draft\n") });
-  await expect(page.getByText("File uploaded")).toBeVisible();
+  await toast(page, "File uploaded");
   await holds(page, files, "notes.txt", "first draft");
 
   await action(page, files, "notes.txt", "Edit");
@@ -75,7 +75,7 @@ test("upload a file into a volume, edit it, move it, delete it", async ({ page, 
   const move = page.getByRole("dialog", { name: "Move to" });
   await move.getByLabel("Folder (volume/path)").fill("site/archive");
   await move.getByRole("button", { name: "Move" }).click();
-  await expect(page.getByText("Moved to site/archive")).toBeVisible();
+  await toast(page, "Moved to site/archive");
   await expect(files.getByRole("button", { name: "archive", exact: true })).toBeVisible();
   await expect(files.getByRole("button", { name: "notes.txt", exact: true })).toBeHidden();
   await open(files, "archive");
@@ -88,7 +88,7 @@ test("upload a file into a volume, edit it, move it, delete it", async ({ page, 
   await folder(files, "site", "archive");
   await action(page, files, "notes.txt", "Delete…");
   await page.getByRole("alertdialog", { name: "Delete notes.txt?" }).getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByText("Deleted notes.txt")).toBeVisible();
+  await toast(page, "Deleted notes.txt");
   await expect(files.getByText(/^Empty folder\./)).toBeVisible();
   await folder(files, "Container filesystem", "srv", "site", "archive");
   await expect(files.getByText(/^Empty folder\./)).toBeVisible();

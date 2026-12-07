@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { expect } from "./fixtures";
 
@@ -52,4 +52,23 @@ export async function firstDeploy(page: Page) {
   await page.getByRole("button", { name: "Deploy", exact: true }).click();
   await expect(page.getByRole("main").getByText("1/1")).toBeVisible({ timeout: 90_000 });
   await expect(page.getByRole("button", { name: "Deploy", exact: true })).toBeEnabled({ timeout: 30_000 });
+}
+
+export type Box = { x: number; y: number; width: number; height: number };
+
+/** Where an element is, once it has finished sliding in. */
+export async function settled(el: Locator): Promise<Box> {
+  await el.evaluate((e) => Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished)));
+  return (await el.boundingBox())!;
+}
+
+/**
+ * The toast saying title, once it has slid in. On a phone, wait for it before a click: sliding over what is clicked,
+ * it gets the end of the click, which then does nothing.
+ */
+export async function toast(page: Page, title: string): Promise<Box> {
+  const t = page.getByRole("region", { name: /^Notifications/ }).getByRole("listitem").filter({ hasText: title });
+  // Sonner mounts the toast first, then slides it in.
+  await expect(t).toHaveAttribute("data-mounted", "true");
+  return settled(t);
 }
