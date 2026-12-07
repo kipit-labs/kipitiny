@@ -60,9 +60,21 @@ test("upload a file into a volume, edit it, move it, delete it", async ({ page, 
   await expect(text).toHaveText("first draft");
   await text.press(phone ? "Meta+z" : "Control+z");
   await expect(text, "nothing to undo in a file just opened").toHaveText("first draft");
+  const save = async (contents: string) => {
+    const button = edit.getByRole("button", { name: "Save", exact: true });
+    await expect(button, `${contents} is there to save`).toBeEnabled();
+    await button.click();
+    await expect(edit.getByText("Saved", { exact: true })).toBeVisible();
+    await expect(text).toHaveText(contents);
+  };
+  await text.fill("second draft\n");
+  await save("second draft");
+  // Coming back to the window refreshes the page, but not the text typed since the save.
   await text.fill("final version\n");
-  await edit.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(edit.getByText("Saved", { exact: true })).toBeVisible();
+  const refreshed = page.waitForResponse((r) => r.url().endsWith("/files?path=site"));
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await refreshed;
+  await save("final version");
   await edit.getByRole("button", { name: "Close" }).click();
   await page.reload();
   await holds(page, files, "notes.txt", "final version");

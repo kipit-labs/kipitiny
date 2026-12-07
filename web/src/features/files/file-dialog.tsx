@@ -95,8 +95,15 @@ function FileView({
   onSaved: () => void;
 }) {
   const Editor = useTextEditor();
-  // gcTime 0: a file reopened later is read again, never shown stale.
-  const file = useQuery({ queryKey: ["file", serviceId, path], queryFn: () => api.volumeFile(serviceId, path), gcTime: 0, retry: false });
+  // gcTime 0: a file reopened later is read again, never shown stale. staleTime: while it's open, a refresh (back to the
+  // window, back online) would replace the unsaved text; a save tells when the file changed meanwhile.
+  const file = useQuery({
+    queryKey: ["file", serviceId, path],
+    queryFn: () => api.volumeFile(serviceId, path),
+    gcTime: 0,
+    staleTime: Infinity,
+    retry: false,
+  });
   // What the file holds on the server (as last read or saved), and the text being edited.
   const [base, setBase] = useState<Pick<VolumeFile, "content" | "modified" | "size"> | null>(null);
   const [draft, setDraft] = useState("");
