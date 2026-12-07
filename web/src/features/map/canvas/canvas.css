@@ -7,6 +7,13 @@
 .map-legend-tunnel path {
   stroke: var(--color-orange-500);
 }
+.react-flow__edge.map-edge-port path.react-flow__edge-path,
+.map-legend-port path {
+  stroke: var(--color-amber-500);
+}
+.react-flow__edge.map-edge-host path.react-flow__edge-path {
+  stroke-dasharray: 2 4;
+}
 .react-flow__edge.map-edge-db path.react-flow__edge-path,
 .map-legend-db path {
   stroke: #4169e1;

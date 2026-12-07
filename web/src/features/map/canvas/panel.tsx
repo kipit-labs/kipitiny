@@ -10,7 +10,8 @@ import { issueText, projectProblems, Replicas, serviceIssue, serviceState } from
 import { Button } from "@kipit-labs/kipitidy/button";
 import { cn } from "@/lib/utils";
 import { api, type ServerTopology, type TopoProject, type TopoService } from "@/api";
-import type { MapNode } from "./build";
+import { portLabel, publicPorts } from "@/features/services/reach";
+import { isDirect, type MapNode } from "./build";
 import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** Details of the selected node, over the canvas's right edge. */
@@ -54,6 +55,17 @@ export function NodePanel({ node, servers, onClose }: { node: MapNode; servers: 
               </a>
             </Field>
           )}
+          {!!svc.publishedPorts?.length && (
+            <Field label="Published ports">
+              {svc.publishedPorts.map((p) => (
+                <span key={portLabel(p)} className="flex items-center gap-2">
+                  <Mono>{portLabel(p)}</Mono>
+                  {!publicPorts(svc).includes(p) && <span className="text-xs text-muted-foreground">private address</span>}
+                </span>
+              ))}
+            </Field>
+          )}
+          {svc.hostNetwork && <Field label="Host network">Listens on the server's ports directly.</Field>}
           {uses.length > 0 && <Field label="Uses">{uses.map((u) => u.name).join(", ")}</Field>}
           {svc.signIn && (
             <Field label="Signs in with">
@@ -161,6 +173,19 @@ export function NodePanel({ node, servers, onClose }: { node: MapNode; servers: 
                 </span>
               ))}
             </Field>
+          )}
+          {d.kind === "internet" && (
+            <>
+              <p className="text-muted-foreground">What is open on the server. A firewall may still block it.</p>
+              {d.routed && <Field label="Traefik">{s.tunnel ? "Nothing: domains come through the Cloudflare tunnel" : <Mono>{s.entrypoints.map((ep) => `${ep.hostPort}/tcp`).join(", ")}</Mono>}</Field>}
+              {s.projects.flatMap((p) =>
+                p.services.filter(isDirect).map((svc) => (
+                  <Field key={svc.id} label={`${p.name}/${svc.name}`}>
+                    {svc.hostNetwork ? "Host network: any port it listens on" : <Mono>{publicPorts(svc).map(portLabel).join(", ")}</Mono>}
+                  </Field>
+                )),
+              )}
+            </>
           )}
           {d.kind === "manager" && (
             <Field label="Upstream">

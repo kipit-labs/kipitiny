@@ -4,10 +4,11 @@ import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { serviceState } from "@/features/map/topology";
 import { serviceLabel } from "@/features/sign-in/link";
 import { isDatabase } from "@/api";
-import type { EdgeKind, MapNode } from "./build";
-import { cabinet, cloud, disks, floor, FLOOR, gateway, globe, hub, manager, seed, type Model } from "./models3d";
+import { isDirect, plugText, type EdgeKind, type MapNode } from "./build";
+import { cable } from "./cable3d";
+import { cabinet, cloud, disks, floor, FLOOR, gateway, globe, hub, manager, seed, socket, type Model } from "./models3d";
 
-const edgeColor: Record<EdgeKind, number> = { web: 0x0ea5e9, tunnel: 0xf97316, db: 0x4169e1, net: 0x8b5cf6, signin: 0xec4899 };
+const edgeColor: Record<EdgeKind, number> = { web: 0x0ea5e9, tunnel: 0xf97316, port: 0xf59e0b, db: 0x4169e1, net: 0x8b5cf6, signin: 0xec4899 };
 /** The lines requests come in by, from the Internet. */
 const isIngress = (e: Edge) => ["web", "tunnel"].includes((e.data as { kind: EdgeKind }).kind);
 
@@ -16,7 +17,7 @@ export function looks(n: MapNode) {
   const d = n.data;
   switch (d.kind) {
     case "service":
-      return [d.svc.name, d.svc.kind, d.svc.replicas, serviceState(d.svc), d.svc.containers.filter((c) => !c.retired).length];
+      return [d.svc.name, d.svc.kind, d.svc.replicas, serviceState(d.svc), d.svc.containers.filter((c) => !c.retired).length, isDirect(d.svc) && plugText(d.svc)];
     case "project":
       return [d.project.name, d.previews.length];
     case "network":
@@ -49,6 +50,7 @@ export function build(root: THREE.Group, nodes: MapNode[], edges: Edge[], dark: 
     const data = n.data;
     let model: Model;
     let label = "";
+    let port = "";
     switch (data.kind) {
       case "server":
         model = { obj: floor(w, d, 3, dark), top: 0 };
@@ -73,6 +75,10 @@ export function build(root: THREE.Group, nodes: MapNode[], edges: Edge[], dark: 
         const state = serviceState(svc);
         const live = svc.containers.filter((c) => !c.retired).length;
         model = isDatabase(svc.kind) ? disks(Math.min(w, d) * 0.32, svc.kind, state, live > 0) : cabinet(w, d, Math.max(1, svc.replicas), live, state, n.id);
+        if (isDirect(svc)) {
+          model.obj.add(socket(w));
+          port = plugText(svc);
+        }
         if (!data.shared) {
           // On its project's floor.
           model.obj.position.y += FLOOR;
@@ -110,6 +116,12 @@ export function build(root: THREE.Group, nodes: MapNode[], edges: Edge[], dark: 
         ? "whitespace-nowrap select-none text-sm font-medium text-foreground"
         : "whitespace-nowrap select-none rounded-md border bg-card/90 px-1.5 py-0.5 text-[11px] font-medium text-card-foreground shadow-xs";
       el.textContent = label;
+      if (port) {
+        const p = document.createElement("span");
+        p.className = "ml-1.5 font-mono text-amber-700 dark:text-amber-400";
+        p.textContent = port;
+        el.append(p);
+      }
       const o = new CSS2DObject(el);
       // Frames are named above their back corner (clear of what stands on them), the rest above their top.
       o.position.set(frame ? -w / 2 : 0, model.top + (frame ? 4 : 14), frame ? -d / 2 : 0);
@@ -126,6 +138,20 @@ export function build(root: THREE.Group, nodes: MapNode[], edges: Edge[], dark: 
     const b = tops.get(e.target);
     if (!a || !b) continue;
     const kind = (e.data as { kind: EdgeKind }).kind;
+    if (kind === "port") {
+      const from = byId.get(e.source)!;
+      const to = byId.get(e.target)!;
+      const path = cable({ ...abs(from), w: from.width ?? 0, h: from.height ?? 0 }, { ...abs(to), w: to.width ?? 0, h: to.height ?? 0 }, !!e.sourceHandle);
+      const m = new THREE.MeshBasicMaterial({ color: edgeColor.port });
+      if (e.animated) {
+        root.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.ceil(path.getLength() / 4), 1.8, 6), m), packet(path, e.id, kind, false));
+      } else {
+        // Host network: its ports aren't known.
+        const pts = path.getSpacedPoints(Math.ceil(path.getLength() / 7));
+        for (let i = 0; i + 1 < pts.length; i += 2) root.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(pts[i], pts[i + 1]), 1, 1.8, 6), m));
+      }
+      continue;
+    }
     // Sign-in lines rise over the HTTP ones, which often run the same way.
     const high = kind === "signin";
     const lift = Math.max(a.y, b.y) + (high ? 120 : 40) + a.distanceTo(b) * (high ? 0.35 : 0.15);

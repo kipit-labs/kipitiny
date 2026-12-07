@@ -1,5 +1,6 @@
 import type { Edge, Node } from "@xyflow/react";
 import { isDatabase, type CanvasPoint, type ServerTopology, type TopoNetwork, type TopoProject, type TopoService } from "@/api";
+import { publicPorts } from "@/features/services/reach";
 import { separate } from "./separate.ts";
 
 /*
@@ -7,7 +8,8 @@ import { separate } from "./separate.ts";
  * the manager stores positions under ("svc:<id>", "project:<id>"…); a
  * position is relative to the node's parent frame. Nodes nobody moved get a
  * simple layout, centred: the ingress stacked on top (the sign-in providers
- * beside Traefik, outside their projects as every project uses them), then the manager and
+ * beside Traefik, outside their projects as every project uses them; lines to ports
+ * published on the server go around it), then the manager and
  * the projects in a grid (apps over the databases they use), networks
  * created by hand below. A project's previews aren't drawn: they stack
  * behind its frame, listed in its panel.
@@ -23,6 +25,8 @@ const GAP = 32;
 const PAD = 24;
 /** Room for a frame's title. */
 const HEAD = 48;
+/** How far above a service, in the gap over its frame, and beside Traefik a direct port's line runs. */
+export const LANE = HEAD + GAP / 2;
 const ROW_W = 1800;
 const EMPTY_W = 280;
 const EMPTY_H = 120;
@@ -31,12 +35,23 @@ const EMPTY_H = 120;
 export type ServiceData = { kind: "service"; svc: TopoService; project: TopoProject; serverId: string; shared?: boolean; apps?: number };
 export type ProjectData = { kind: "project"; project: TopoProject; net?: TopoNetwork; serverId: string; previews: TopoProject[] };
 export type ServerData = { kind: "server"; server: ServerTopology };
-export type InfraData = { kind: "internet" | "tunnel" | "traefik" | "manager"; server: ServerTopology };
+/** routed: the Internet also reaches Traefik on this map. */
+export type InfraData = { kind: "internet" | "tunnel" | "traefik" | "manager"; server: ServerTopology; routed?: boolean };
 export type NetworkData = { kind: "network"; net: TopoNetwork; serverId: string; members: number };
 export type MapNodeData = ServiceData | ProjectData | ServerData | InfraData | NetworkData;
 export type MapNode = Node<MapNodeData>;
 
-export type EdgeKind = "web" | "tunnel" | "db" | "net" | "signin";
+export type EdgeKind = "web" | "tunnel" | "port" | "db" | "net" | "signin";
+
+/** Reached on the server's own ports, around Traefik. */
+export const isDirect = (svc: TopoService) => !!svc.hostNetwork || publicPorts(svc).length > 0;
+
+/** The ports an app opens on the server, in a few characters. */
+export function plugText(svc: TopoService): string {
+  if (svc.hostNetwork) return "host network";
+  const [first, ...more] = publicPorts(svc);
+  return `${first.hostPort}/${first.protocol}${more.length ? ` +${more.length}` : ""}`;
+}
 
 type Size = { w: number; h: number };
 
@@ -104,8 +119,9 @@ export function buildGraph(
         return { size, put: (auto) => add({ id, type: "service", data, position: current.get(id) ?? saved[`provider:${svc.id}`] ?? auto }, size) };
       }),
     );
+    const direct = s.projects.some((p) => p.services.some(isDirect));
+    if (ingress || direct) single({ ...infra("internet", s), data: { kind: "internet", server: s, routed: ingress } }, { w: INFRA_W, h: INFRA_H }, ingress ? GAP : GAP * 2);
     if (ingress) {
-      single(infra("internet", s), { w: INFRA_W, h: INFRA_H });
       if (s.tunnel) {
         single(infra("tunnel", s), { w: INFRA_W, h: INFRA_H });
         edges.push(edge(`internet:${s.id}`, `tunnel:${s.id}`, "tunnel"), edge(`tunnel:${s.id}`, `traefik:${s.id}`, "tunnel"));
@@ -137,6 +153,7 @@ export function buildGraph(
       const previews = s.projects.filter((pv) => pv.parentId === p.id);
       for (const svc of p.services) {
         if (svc.domain && svc.port && s.traefik) edges.push(edge(`traefik:${s.id}`, `svc:${svc.id}`, "web", isShared(svc) ? "side" : undefined));
+        if (isDirect(svc)) edges.push(portEdge(s.id, svc, ingress));
         for (const db of svc.uses) edges.push(edge(`svc:${svc.id}`, `svc:${db}`, "db"));
       }
       const inside = p.services.filter((svc) => !isShared(svc));
@@ -295,6 +312,14 @@ function edge(source: string, target: string, kind: EdgeKind, handle?: "side" | 
     // Off the middle, where the routing lines turn.
     ...(kind === "signin" && { pathOptions: { stepPosition: 0.3 } }),
   };
+}
+
+/** From the Internet straight to an app, by the side when Traefik is below; dotted and still in the host network, where its ports aren't known. */
+function portEdge(serverId: string, svc: TopoService, aside: boolean): Edge {
+  const e = edge(`internet:${serverId}`, `svc:${svc.id}`, "port");
+  // Turns in the gap above the app's frame, clear of the frames' titles.
+  const side = aside && { sourceHandle: "direct", pathOptions: { offset: LANE } };
+  return { ...e, ...side, targetHandle: "port", ...(svc.hostNetwork && { animated: false, className: "map-edge-port map-edge-host" }) };
 }
 
 /**

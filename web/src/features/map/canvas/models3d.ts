@@ -91,6 +91,11 @@ export function cabinet(w: number, d: number, blades: number, live: number, stat
   return { obj: g, top: h };
 }
 
+/** Where a direct port's cable plugs in: an amber socket on a cabinet's right side, the one facing the camera. */
+export function socket(w: number): THREE.Object3D {
+  return mesh(new RoundedBoxGeometry(6, 14, 18, 2, 2), mat(0xf59e0b, { metal: 0.2, rough: 0.4, emissive: 0xf59e0b, glow: 0.35 }), w * 0.3 + 2, 11, 0);
+}
+
 /** A database: the classic stack of disks, in its engine's color, a light in its state on top. */
 export function disks(r: number, kind: DatabaseKind, state: string, on: boolean): Model {
   const g = new THREE.Group();

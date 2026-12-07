@@ -1,10 +1,10 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { Fingerprint, GitFork, GitPullRequest, Globe, HardDrive, Network, Plus, Server, ShieldCheck, TriangleAlert } from "lucide-react";
+import { EthernetPort, Fingerprint, GitFork, GitPullRequest, Globe, HardDrive, Network, Plus, Server, ShieldCheck, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { CloudflareIcon } from "@/components/brand-icons";
 import { stateColors } from "@/components/common";
 import { LogoMark } from "@/features/layout/logo";
-import { ReachIcon, reachOf } from "@/features/services/reach";
+import { portLabel, publicPorts, ReachIcon, reachOf } from "@/features/services/reach";
 import { ServiceIcon } from "@/components/service-icon";
 import { issueRing, issueText, projectProblems, serviceIssue, serviceState } from "@/features/map/topology";
 import { Button } from "@kipit-labs/kipitidy/button";
@@ -12,12 +12,34 @@ import { cn } from "@/lib/utils";
 import { NewServiceDialog } from "@/features/projects/new-service-dialog";
 import { serviceLabel } from "@/features/sign-in/link";
 import { databasePorts, isDatabase } from "@/api";
+import { isDirect, plugText } from "./build";
 import type { InfraData, MapNode, NetworkData, ProjectData, ServerData, ServiceData } from "./build";
 
 type Props<T> = NodeProps<MapNode> & { data: T };
 
 /** Handles are invisible until hovered: the canvas reads as a diagram, not a wiring tool. */
 const handle = "!size-2 !border-0 !bg-muted-foreground/40 opacity-0 transition-opacity group-hover:opacity-100";
+
+/** Where a line only the map draws attaches. */
+const hidden = "!size-0 !min-h-0 !min-w-0 !border-0 opacity-0";
+
+/** The plug's middle, where its line lands. */
+const plugAt = { left: "75%" };
+
+/** On the card's top edge, where the line from the Internet plugs in: the ports the app opens on the server. */
+function PortPlug({ svc }: { svc: ServiceData["svc"] }) {
+  const ports = publicPorts(svc);
+  return (
+    <span
+      title={svc.hostNetwork ? "Listens on the server's ports directly" : `Open on the server: ${ports.map(portLabel).join(", ")}`}
+      style={plugAt}
+      className="absolute -top-2.5 flex h-5 -translate-x-1/2 whitespace-nowrap items-center gap-1 rounded-full border border-amber-500/60 bg-card px-1.5 font-mono text-[11px] text-amber-700 dark:text-amber-400"
+    >
+      <EthernetPort className="size-3 shrink-0" />
+      {plugText(svc)}
+    </span>
+  );
+}
 
 function Card({ selected, className, children }: { selected?: boolean; className?: string; children: ReactNode }) {
   return (
@@ -71,6 +93,8 @@ function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<S
   const problem = serviceIssue(svc);
   const state = serviceState(svc);
   const live = svc.containers.filter((c) => !c.retired);
+  // Without a domain, the plug already tells how it's reached.
+  const plugSaysIt = isDirect(svc) && !svc.domain;
   // One replica in the service's own state repeats the dot by the name: per-replica dots only tell something with several.
   const replicasLikeService =
     !svc.stopped && !svc.sleeping && live.length === 1 && dotColor(live[0].health || live[0].state) === dotColor(state);
@@ -90,8 +114,12 @@ function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<S
           <span title={state} className={cn("mt-1.5 size-2 shrink-0 rounded-full", dotColor(state))} />
         </div>
         <p className="flex min-w-0 items-center gap-1 font-mono text-[11px] text-muted-foreground">
-          {isDb ? <HardDrive className="size-3 shrink-0" /> : <ReachIcon service={svc} className="size-3 shrink-0" />}
-          <span className="truncate">{isDb ? `:${databasePorts[svc.kind as keyof typeof databasePorts]}` : reachOf(svc).label}</span>
+          {!plugSaysIt && (
+            <>
+              {isDb ? <HardDrive className="size-3 shrink-0" /> : <ReachIcon service={svc} className="size-3 shrink-0" />}
+              <span className="truncate">{isDb ? `:${databasePorts[svc.kind as keyof typeof databasePorts]}` : reachOf(svc).label}</span>
+            </>
+          )}
           {!isDb && reachOf(svc).kind === "http" ? <span className="shrink-0">:{svc.port}</span> : null}
           {svc.signIn && <SignInTag title={`Signs in with ${serviceLabel(svc.signIn)}`}>{serviceLabel(svc.signIn)}</SignInTag>}
           {shared && <SignInTag title="Sign-in provider, for every project">{apps === 1 ? "1 app" : `${apps} apps`}</SignInTag>}
@@ -119,6 +147,7 @@ function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<S
           )
         )}
         <Handle type="source" position={Position.Bottom} className={handle} />
+        {!isDb && <Handle id="port" type="target" position={Position.Top} style={plugAt} isConnectable={false} className={hidden} />}
         {/* Sign-in lines leave by the top, away from the databases' below. */}
         {!isDb && !svc.provider && <Handle id="signin" type="source" position={Position.Top} style={{ left: "15%" }} className={cn(handle, "!bg-pink-500")} />}
         {svc.provider && (
@@ -128,6 +157,7 @@ function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<S
           </>
         )}
       </Card>
+      {isDirect(svc) && <PortPlug svc={svc} />}
     </Stack>
   );
 }
@@ -212,9 +242,10 @@ const infraLabels: Record<InfraData["kind"], { icon: ReactNode; title: string }>
   manager: { icon: <LogoMark className="size-4" />, title: "kipitiny" },
 };
 
-function InfraNode({ data: { kind, server: s }, selected }: Props<InfraData>) {
+function InfraNode({ data: { kind, server: s, routed }, selected }: Props<InfraData>) {
   const { icon, title } = infraLabels[kind];
   const container = kind === "traefik" ? s.proxy : kind === "tunnel" ? s.cloudflared : kind === "manager" ? s.manager?.container : undefined;
+  const direct = s.projects.some((p) => p.services.some(isDirect));
   const missing = (kind === "traefik" && !s.proxy) || (kind === "tunnel" && !s.cloudflared);
   return (
     <Card selected={selected} className="space-y-1.5">
@@ -235,8 +266,8 @@ function InfraNode({ data: { kind, server: s }, selected }: Props<InfraData>) {
         </div>
       )}
       {kind === "manager" && <p className="truncate font-mono text-[11px] text-muted-foreground">{s.manager?.domain || "no domain routed"}</p>}
-      {kind === "tunnel" && <p className="text-[11px] text-muted-foreground">No public ports</p>}
-      {kind === "internet" && <p className="text-[11px] text-muted-foreground">{s.tunnel ? "Through Cloudflare" : "Ports 80 and 443"}</p>}
+      {kind === "tunnel" && <p className="text-[11px] text-muted-foreground">{direct ? "Domains only" : "No public ports"}</p>}
+      {kind === "internet" && <p className="text-[11px] text-muted-foreground first-letter:uppercase">{[routed && (s.tunnel ? "Through Cloudflare" : "Ports 80 and 443"), direct && "direct ports"].filter(Boolean).join(" + ")}</p>}
       {missing && (
         <p className="flex items-center gap-1 text-[11px] text-destructive">
           <TriangleAlert className="size-3" />
@@ -244,7 +275,8 @@ function InfraNode({ data: { kind, server: s }, selected }: Props<InfraData>) {
         </p>
       )}
       <Handle type="source" position={Position.Bottom} className={handle} />
-      {kind === "traefik" && <Handle id="side" type="source" position={Position.Left} style={sideHandle} isConnectable={false} className="!size-0 !min-h-0 !min-w-0 !border-0 opacity-0" />}
+      {kind === "traefik" && <Handle id="side" type="source" position={Position.Left} style={sideHandle} isConnectable={false} className={hidden} />}
+      {kind === "internet" && <Handle id="direct" type="source" position={Position.Right} isConnectable={false} className={hidden} />}
     </Card>
   );
 }

@@ -53,6 +53,10 @@ order: 3
   project): a canvas of
   what runs where, how traffic gets in (Traefik's entrypoints or a Cloudflare
   tunnel), which apps use which databases, and the networks created by hand.
+  A port published on the server shows on its app, with a line straight from
+  the Internet, as it goes around Traefik and the tunnel (dotted for an app in
+  the host network, whose ports kipitiny doesn't know; none for a port bound to
+  a private address). Click *Internet* for all that is open on the server.
   Pan, zoom and drag nodes (a project by its title); positions are saved for
   everyone (*Reset layout* puts them back). Nodes never sit on one another:
   a node dropped on others pushes them aside, and new ones take the nearest
