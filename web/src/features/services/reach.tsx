@@ -5,6 +5,12 @@ import { cn } from "@/lib/utils";
 export const portLabel = (p: PublishedPort) =>
   `${p.hostIp ? (p.hostIp.includes(":") ? `[${p.hostIp}]:` : `${p.hostIp}:`) : ""}${p.hostPort}${p.containerPort !== p.hostPort ? `→${p.containerPort}` : ""}/${p.protocol}`;
 
+/** An address only the server or its private network reaches: loopback, private, VPN (100.64/10) and link-local ranges. */
+const privateIP = /^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1$|f[cd]|fe80:)/i;
+
+/** The ports published on an address the Internet may reach. */
+export const publicPorts = (s: { publishedPorts?: PublishedPort[] }) => (s.publishedPorts ?? []).filter((p) => !privateIP.test(p.hostIp ?? ""));
+
 type Reachable = { domain?: string; port?: number; publishedPorts?: PublishedPort[]; hostNetwork?: boolean };
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CanvasPoint, ServerTopology, TopoProject, TopoService } from "@/api";
-import { SVC_H, SVC_W, buildGraph, layoutKey, nodeKey, shownEdges, untangle, type MapNode } from "./build";
+import { SVC_H, SVC_W, buildGraph, layoutKey, nodeKey, plugText, shownEdges, untangle, type MapNode } from "./build";
 
 const svc = (id: string, more: Partial<TopoService> = {}): TopoService => ({
   id,
@@ -148,6 +148,51 @@ describe("buildGraph", () => {
     expect(g.edges).toEqual([expect.objectContaining({ id: "net:svc:web:net:n1", animated: false, deletable: true })]);
     expect(node(g.nodes, "project:p1").data).toMatchObject({ net: { name: "kt-p1" } });
     expect(ids(build([s], {}, new Map(), "p1").nodes)).not.toContain("net:n2");
+  });
+
+  describe("ports published on the server", () => {
+    const tcp = (hostPort: number, hostIp?: string) => ({ hostIp, hostPort, containerPort: hostPort, protocol: "tcp" as const });
+    const mc = svc("mc", { publishedPorts: [tcp(25565)] });
+
+    it("are reached straight from the Internet, around Traefik and the tunnel", () => {
+      for (const tunnel of [false, true]) {
+        const g = build([server("local", [project("games", [mc])], { traefik: true, tunnel })]);
+        expect(g.edges).toContainEqual(expect.objectContaining({ id: "port:internet:local:svc:mc", sourceHandle: "direct", targetHandle: "port", animated: true, deletable: false }));
+        expect(node(g.nodes, "internet:local").data).toMatchObject({ routed: true });
+      }
+    });
+
+    it("come besides the HTTP route of an app that has both", () => {
+      const g = build([server("local", [project("vpn", [svc("nb", { domain: "vpn.example", port: 80, publishedPorts: [tcp(3478)] })])], { traefik: true })]);
+      expect(edgeIds(g)).toEqual(expect.arrayContaining(["web:traefik:local:svc:nb", "port:internet:local:svc:nb"]));
+    });
+
+    it("bring the Internet to a map without Traefik or a public app", () => {
+      const s = server("local", [project("games", [mc])], { traefik: true });
+      const own = build([s], {}, new Map(), "games");
+      expect(ids(own.nodes)).toEqual(["internet:local", "project:games", "svc:mc"]);
+      expect(node(own.nodes, "internet:local").data).toMatchObject({ routed: false });
+      // Nothing stands under it: the line leaves by the bottom.
+      expect(own.edges.map((e) => [e.id, e.sourceHandle])).toEqual([["port:internet:local:svc:mc", undefined]]);
+      expect(edgeIds(build([{ ...s, traefik: false }]))).toEqual(["port:internet:local:svc:mc"]);
+    });
+
+    it("aren't drawn when bound to a private address", () => {
+      const g = build([server("local", [project("ops", [svc("adminer", { publishedPorts: [tcp(8081, "127.0.0.1")] })])])]);
+      expect(ids(g.nodes)).toEqual(["project:ops", "svc:adminer"]);
+      expect(g.edges).toEqual([]);
+    });
+
+    it("are unknown in the host network: a still line", () => {
+      const g = build([server("local", [project("ops", [svc("agent", { hostNetwork: true })])])]);
+      expect(g.edges).toEqual([expect.objectContaining({ id: "port:internet:local:svc:agent", animated: false })]);
+    });
+
+    it("are named on the app in a few characters", () => {
+      expect(plugText(mc)).toBe("25565/tcp");
+      expect(plugText(svc("a", { publishedPorts: [tcp(1, "127.0.0.1"), { ...tcp(2), protocol: "udp" }, tcp(3), tcp(4)] }))).toBe("2/udp +2");
+      expect(plugText(svc("a", { hostNetwork: true }))).toBe("host network");
+    });
   });
 
   describe("a sign-in provider", () => {

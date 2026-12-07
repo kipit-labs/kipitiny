@@ -218,6 +218,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
 const legend: [EdgeKind, string][] = [
   ["web", "HTTP routing"],
   ["tunnel", "Cloudflare tunnel"],
+  ["port", "Direct port"],
   ["db", "Uses database"],
   ["net", "On a network"],
   ["signin", "Signs in with (select one)"],
