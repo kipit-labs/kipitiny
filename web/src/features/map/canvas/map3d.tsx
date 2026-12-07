@@ -24,6 +24,7 @@ export default function Map3D({ nodes, edges, dark, selected, onSelect }: { node
   const host = useRef<HTMLDivElement>(null);
   const world = useRef<{ root: THREE.Group; fit: (box: THREE.Box3) => void; select: (id: string | null) => void; light: (box: THREE.Box3) => void } | null>(null);
   const fitted = useRef(false);
+  const shown = useRef("");
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
@@ -152,12 +153,14 @@ export default function Map3D({ nodes, edges, dark, selected, onSelect }: { node
       renderer.dispose();
       el.replaceChildren();
       world.current = null;
+      // React mounts twice in development: the next world starts empty.
+      shown.current = "";
+      fitted.current = false;
     };
   }, []);
 
   // The scene, rebuilt when something it shows changes (the map refreshes
   // every few seconds, container uptimes with it); the view is fitted once.
-  const shown = useRef("");
   useEffect(() => {
     const w = world.current;
     const key = JSON.stringify([dark, edges.map((e) => e.id), nodes.map((n) => [n.id, n.parentId, n.position, n.width, n.height, looks(n)])]);
