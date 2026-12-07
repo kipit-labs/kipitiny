@@ -190,7 +190,8 @@ function FileView({
       )}
 
       <div className="min-h-0 flex-1 overflow-hidden">
-        {file.isPending || (file.data && !Editor) ? (
+        {/* The editor starts with the file's text: set later, it would replace what was typed, and undo would empty the file. */}
+        {file.isPending || (file.data && !(Editor && base)) ? (
           <Loading />
         ) : file.error ? (
           <div className="space-y-3 p-6">
