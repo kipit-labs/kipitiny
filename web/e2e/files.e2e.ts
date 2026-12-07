@@ -31,7 +31,7 @@ async function folder(files: Locator, ...path: string[]) {
   for (const name of path) await open(files, name);
 }
 
-test("upload a file into a volume, edit it, move it, delete it", async ({ page, account }) => {
+test("upload a file into a volume, edit it, move it, delete it", async ({ page, account, phone }) => {
   await newProject(page, account.project("files"));
   await newApp(page, "web", "nginx:1.29-alpine");
   await page.getByRole("tab", { name: "Settings" }).click();
@@ -56,7 +56,11 @@ test("upload a file into a volume, edit it, move it, delete it", async ({ page, 
 
   await action(page, files, "notes.txt", "Edit");
   const edit = page.getByRole("dialog", { name: "site/notes.txt" });
-  await edit.getByRole("textbox", { name: "Contents of notes.txt" }).fill("final version\n");
+  const text = edit.getByRole("textbox", { name: "Contents of notes.txt" });
+  await expect(text).toHaveText("first draft");
+  await text.press(phone ? "Meta+z" : "Control+z");
+  await expect(text, "nothing to undo in a file just opened").toHaveText("first draft");
+  await text.fill("final version\n");
   await edit.getByRole("button", { name: "Save", exact: true }).click();
   await expect(edit.getByText("Saved", { exact: true })).toBeVisible();
   await edit.getByRole("button", { name: "Close" }).click();
