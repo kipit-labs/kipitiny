@@ -49,6 +49,8 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
     setSelected(id);
     setPanel(true);
   };
+  // The kinds of line turned off in the legend, for this visit.
+  const [hidden, setHidden] = useState<EdgeKind[]>([]);
   const [adding, setAdding] = useState<"project" | "network" | null>(null);
   const auth = useQuery({ queryKey: ["auth"], queryFn: api.authState, staleTime: Infinity });
   // The user's preferred view opens; the 3D button only switches this visit.
@@ -104,7 +106,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
     save.mutate(positions);
   };
 
-  const lines = shownEdges(edges, selected);
+  const lines = shownEdges(edges, selected, hidden);
   const opened = panel && nodes.find((n) => n.id === selected);
   const dark = resolvedTheme === "dark";
 
@@ -149,7 +151,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
           className="flex flex-wrap items-center gap-3 rounded-lg border bg-card/90 px-3 py-1.5 backdrop-blur max-sm:[&:not(:has(>button))]:hidden"
         >
           <div className="max-sm:hidden">
-            <Legend />
+            <Legend hidden={hidden} onToggle={(kind) => setHidden(hidden.includes(kind) ? hidden.filter((k) => k !== kind) : [...hidden, kind])} />
           </div>
           <Button
             variant={view3d ? "secondary" : "ghost"}
@@ -224,15 +226,25 @@ const legend: [EdgeKind, string][] = [
   ["signin", "Signs in with (select one)"],
 ];
 
-function Legend() {
+/** What each line is; a click hides or shows its kind. */
+function Legend({ hidden, onToggle }: { hidden: EdgeKind[]; onToggle: (kind: EdgeKind) => void }) {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+    <ul className="-mx-1.5 flex flex-wrap gap-1 text-xs text-muted-foreground">
       {legend.map(([kind, label]) => (
-        <li key={kind} className="flex items-center gap-1.5">
-          <svg aria-hidden width="20" height="6" className={`map-legend-${kind}`}>
-            <path d="M0,3 H20" strokeWidth={2} />
-          </svg>
-          {label}
+        <li key={kind}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-pressed={!hidden.includes(kind)}
+            title={hidden.includes(kind) ? "Show these lines" : "Hide these lines"}
+            onClick={() => onToggle(kind)}
+            className={cn("h-6 gap-1.5 px-1.5 text-xs font-normal", hidden.includes(kind) && "line-through opacity-50")}
+          >
+            <svg aria-hidden width="20" height="6" className={`h-1.5! w-5! map-legend-${kind}`}>
+              <path d="M0,3 H20" strokeWidth={2} />
+            </svg>
+            {label}
+          </Button>
         </li>
       ))}
     </ul>
