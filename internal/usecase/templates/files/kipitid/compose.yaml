@@ -47,7 +47,7 @@ x-template:
 name: kipitid
 services:
   app:
-    image: ghcr.io/kipit-labs/kipitid:0.8.0
+    image: ghcr.io/kipit-labs/kipitid:0.8.1
     expose: ["8080"]
     environment:
       KIPITID_APP_URL: https://${DOMAIN}
