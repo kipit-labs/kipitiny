@@ -54,7 +54,7 @@ x-template:
 name: kipitchat
 services:
   app:
-    image: ghcr.io/kipit-labs/kipitchat:0.3.0
+    image: ghcr.io/kipit-labs/kipitchat:0.4.0
     expose: ["8080"]
     # The browsers reach the port kipitchat announces, so both sides match.
     ports:
