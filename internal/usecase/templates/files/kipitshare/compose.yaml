@@ -43,7 +43,7 @@ x-template:
 name: kipitshare
 services:
   app:
-    image: ghcr.io/kipit-labs/kipitshare:0.4.0
+    image: ghcr.io/kipit-labs/kipitshare:0.6.0
     expose: ["8080"]
     environment:
       KIPITSHARE_APP_URL: https://${DOMAIN}
