@@ -10,7 +10,7 @@ Five phases, in order. Never skip the failing test or the real-usage tests.
 
 ## 1. Understand
 
-- Restate the bug: what happens, what should happen and the doc or rule that says so (`site/docs/…`, CLAUDE.md,
+- Restate the bug: what happens, what should happen and the doc or rule that says so (`site/docs/…`, AGENTS.md,
   `docs/design.md`), and the code involved.
 - Ask with AskUserQuestion only when the expected behavior is genuinely unclear.
 
@@ -23,7 +23,7 @@ Five phases, in order. Never skip the failing test or the real-usage tests.
 
 ## 3. Fix
 
-- Fix the root cause once, in the shared code: grep every caller of what you change. Follow CLAUDE.md rules.
+- Fix the root cause once, in the shared code: grep every caller of what you change. Follow AGENTS.md rules.
 - Branch `fix/<short-name>` from `main` (several related fixes = stacked PRs, one branch each, per the stacked PRs
   workflow).
 - User docs in `site/docs/` when behavior changes; an `UPGRADE.md` notice under `## Unreleased` if running servers
@@ -32,7 +32,7 @@ Five phases, in order. Never skip the failing test or the real-usage tests.
 
 ## 4. Test in real usage
 
-Same as the feature skill's phase 3 (`.claude/skills/feature/SKILL.md`): the worktree's own test
+Same as the feature skill's phase 3 (`.agents/skills/feature/SKILL.md`): the worktree's own test
 environment (`scripts/test-env.sh up`), test resources in `test-<fix>-*` projects, API and real browser, never the
 production MCP server, never the host's `kipitiny-manager-1`. Exercise:
 - the bug's reproduction: now fixed;

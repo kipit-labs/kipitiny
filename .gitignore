@@ -13,3 +13,7 @@ cover.out
 web/test-results/
 web/playwright-report/
 web/e2e-data/
+
+# Claude Code local state; only the skills symlink is shared
+.claude/*
+!.claude/skills
