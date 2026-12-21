@@ -9,7 +9,9 @@ import { Section } from "@kipit-labs/kipitidy/section";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@kipit-labs/kipitidy/dialog";
+import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
+import { PersonRow } from "@kipit-labs/kipitidy/person-row";
 import { Tip } from "@kipit-labs/kipitidy/tooltip";
 import { timeAgo } from "@/lib/format";
 import { api, type UserAccess, type UserView } from "@/api";
@@ -79,10 +81,7 @@ export function UsersPage() {
       </Section>
       <Section title="Members" description="Only see and do what you grant them, project by project.">
         {users.data && members.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed py-8 text-center">
-            <UserRound className="size-5 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">No members yet. Invite someone with access to the projects you pick.</p>
-          </div>
+          <EmptyState icon={UserRound} title="No members yet" description="Invite someone with access to the projects you pick." />
         ) : (
           <ul className="-mx-3 -my-2 divide-y">{members.map(row)}</ul>
         )}
@@ -124,29 +123,30 @@ export function UsersPage() {
 function UserRow({ user: u, me, onEdit, remove }: { user: UserView; me: boolean; onEdit: () => void; remove: ReactNode }) {
   const projects = Object.keys(u.grants).length;
   return (
-    <li className="flex items-center gap-3 px-3 py-2.5">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-sm font-semibold uppercase">
-        {u.username.slice(0, 1)}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">
-          {u.username}
-          {me && <span className="font-normal text-muted-foreground"> (you)</span>}
-        </p>
-        <p className="truncate text-xs text-muted-foreground">
-          {u.role !== "admin" && `${plural(projects, "project")}, ${plural(u.features.length, "server feature")} · `}
-          Joined {timeAgo(u.createdAt)}
-        </p>
-      </div>
-      {u.totpEnabled ? <Tag className="hidden sm:inline">2FA</Tag> : <Tag className="hidden bg-transparent sm:inline">No 2FA</Tag>}
-      <div className="flex gap-1">
-        <Tip content="Edit access">
-          <Button variant="ghost" size="icon-sm" aria-label="Edit access" onClick={onEdit}>
-            <Pencil />
-          </Button>
-        </Tip>
-        {remove || <span className="size-7" />}
-      </div>
+    <li className="px-3 py-2.5">
+      <PersonRow
+        // Seeded by username like the sidebar's, so a person has one avatar.
+        person={{ id: u.username, name: me ? `${u.username} (you)` : u.username }}
+        meta={
+          <>
+            {u.role !== "admin" && `${plural(projects, "project")}, ${plural(u.features.length, "server feature")} · `}
+            Joined {timeAgo(u.createdAt)}
+          </>
+        }
+        action={
+          <div className="flex items-center gap-3">
+            {u.totpEnabled ? <Tag className="hidden sm:inline">2FA</Tag> : <Tag className="hidden bg-transparent sm:inline">No 2FA</Tag>}
+            <div className="flex gap-1">
+              <Tip content="Edit access">
+                <Button variant="ghost" size="icon-sm" aria-label="Edit access" onClick={onEdit}>
+                  <Pencil />
+                </Button>
+              </Tip>
+              {remove || <span className="size-8" />}
+            </div>
+          </div>
+        }
+      />
     </li>
   );
 }
