@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ChevronsUpDown,
   DatabaseBackup,
   ExternalLink,
   FolderKanban,
@@ -16,14 +15,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { toast } from "sonner";
 import { UpdateDialog } from "@/features/layout/update-dialog";
 import { Button } from "@kipit-labs/kipitidy/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@kipit-labs/kipitidy/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@kipit-labs/kipitidy/dropdown-menu";
 import {
   Sidebar,
   SidebarContent,
@@ -39,14 +31,16 @@ import {
   SidebarProvider,
   useSidebar,
 } from "@kipit-labs/kipitidy/sidebar";
+import { SidebarBrand } from "@kipit-labs/kipitidy/sidebar-brand";
+import { SidebarUser } from "@kipit-labs/kipitidy/sidebar-user";
 import { Tip } from "@kipit-labs/kipitidy/tooltip";
 import { cn } from "@/lib/utils";
-import { Logo } from "@/features/layout/logo";
+import { LogoMark } from "@/features/layout/logo";
 import { DemoBanner } from "@/demo/banner";
 import { api, type Branding } from "../../api";
 import { useAccess } from "@/lib/access";
 import { friendlyError } from "@/lib/errors";
-import { BrandingPreview, useApplyBranding } from "@/lib/branding";
+import { BrandingPreview, defaultBrandName, useApplyBranding, useBranding } from "@/lib/branding";
 import { takeSSOParam } from "@/lib/sso";
 import { AcceptInvite, Login, Setup } from "../auth/Auth";
 import { settingsGroups, settingsPages, useSettingsAccess } from "../settings";
@@ -89,7 +83,7 @@ function App({ username }: { username: string }) {
     <SidebarProvider>
       <Sidebar variant="inset">
         <SidebarHeader>
-          <Logo className="px-2 pt-1 text-lg" />
+          <Brand />
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup>
@@ -274,19 +268,24 @@ function UpdateNotice() {
   );
 }
 
+/** The manager's name and logo, an admin's own if set, and the running version. */
+function Brand() {
+  const b = useBranding();
+  const status = useQuery({ queryKey: ["status"], queryFn: api.status, refetchInterval: 15_000 });
+  return <SidebarBrand logo={b.logo ? <img src={b.logo} alt="" /> : <LogoMark />} name={b.name || defaultBrandName} version={status.data?.version ?? "…"} />;
+}
+
 function DockerStatus() {
   const status = useQuery({ queryKey: ["status"], queryFn: api.status, refetchInterval: 15_000 });
   const docker = status.data?.docker;
   const { admin } = useAccess();
-  // Members get the version only: the server's state is the admins'.
-  if (!admin)
-    return <div className="truncate px-2 text-xs text-muted-foreground">{status.data && `kipitiny ${status.data.version}`}</div>;
+  // The server's state is the admins'.
+  if (!admin) return null;
   return (
     <Tip content={status.data?.dockerError}>
       <div className="flex items-center gap-2 px-2 text-xs text-muted-foreground">
         <span className={cn("size-2 shrink-0 rounded-full", docker ? "bg-emerald-500" : "bg-red-500")} />
         <span className="truncate">
-          {status.data && `kipitiny ${status.data.version} · `}
           {docker ? `Docker ${docker.version}` : "Docker unreachable"}
         </span>
       </div>
@@ -296,61 +295,27 @@ function DockerStatus() {
 
 function NavUser({ username }: { username: string }) {
   const qc = useQueryClient();
-  const { isMobile, setOpenMobile } = useSidebar();
+  const { setOpenMobile } = useSidebar();
   const logout = useMutation({ meta: { error: "Couldn't sign out" }, mutationFn: api.logout, onSettled: () => qc.resetQueries() });
-  const avatar = (
-    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sm font-semibold text-sidebar-primary-foreground uppercase">
-      {username.slice(0, 1)}
-    </span>
-  );
-
   return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <SidebarMenuButton
-              size="lg"
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-            >
-              {avatar}
-              <span className="flex-1 truncate text-left text-sm font-medium">{username}</span>
-              <ChevronsUpDown className="ml-auto size-4" />
-            </SidebarMenuButton>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            className="w-(--radix-dropdown-menu-trigger-width) min-w-56"
-            side={isMobile ? "bottom" : "right"}
-            align="end"
-            sideOffset={4}
-          >
-            <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-2 px-2 py-1.5 text-sm">
-                {avatar}
-                <span className="truncate font-medium">{username}</span>
-              </div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem asChild className="gap-2">
-              <Link to="/account" onClick={() => setOpenMobile(false)}>
-                <UserRound />
-                Account
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className="gap-2">
-              <Link to="/preferences" onClick={() => setOpenMobile(false)}>
-                <SlidersHorizontal />
-                Preferences
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" className="gap-2" onClick={() => logout.mutate()}>
-              <LogOut />
-              Sign out
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
+    <SidebarUser person={{ id: username, name: username }} label={`${username}, account menu`}>
+      <DropdownMenuItem asChild className="gap-2">
+        <Link to="/account" onClick={() => setOpenMobile(false)}>
+          <UserRound />
+          Account
+        </Link>
+      </DropdownMenuItem>
+      <DropdownMenuItem asChild className="gap-2">
+        <Link to="/preferences" onClick={() => setOpenMobile(false)}>
+          <SlidersHorizontal />
+          Preferences
+        </Link>
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem variant="destructive" className="gap-2" onClick={() => logout.mutate()}>
+        <LogOut />
+        Sign out
+      </DropdownMenuItem>
+    </SidebarUser>
   );
 }
