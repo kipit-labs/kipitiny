@@ -15,12 +15,12 @@ Four phases, in order. Never skip the questions or the real-usage tests.
 - Write a plan: what changes where, PR split (multi-step work = stacked PRs, one `feat/...` branch per step), and the
   real-usage test list you will run in phase 3.
 - **Ask before implementing.** List every open question, ambiguity, and contradiction you found (with the design doc,
-  CLAUDE.md rules, existing behavior, or the request itself). Ask them with AskUserQuestion, wait for answers, and
+  AGENTS.md rules, existing behavior, or the request itself). Ask them with AskUserQuestion, wait for answers, and
   only then start. A plan with zero questions is suspicious: say explicitly why nothing is unclear.
 
 ## 2. Implement
 
-Follow CLAUDE.md rules. Unit/integration tests for new logic, user docs in `site/docs/`, an `UPGRADE.md` notice if
+Follow AGENTS.md rules. Unit/integration tests for new logic, user docs in `site/docs/`, an `UPGRADE.md` notice if
 running servers are disrupted. `make cover`, `make e2e` and `make lint` green before phase 3.
 
 ## 3. Test in real usage
