@@ -51,6 +51,39 @@ order: 8
   never pruned. A run that finds the service busy (deploy, restore) retries for
   15 minutes.
 
+## Point-in-time recovery
+
+A backup brings back the moment it was made. Point-in-time recovery brings back
+**any second** of the last days (7 by default, up to 30), for example the one
+before a bad `DELETE`. It is off until you turn it on in a PostgreSQL service's
+Backups tab, needs PostgreSQL 15 or later, and doesn't restart the database.
+
+- A full copy of the instance (`pg_basebackup`) goes to the storage you pick once a
+  day, and its write-ahead log (WAL) every 5 minutes, sooner under heavy
+  writes. Losing the server loses at most what was written since. An encrypted
+  storage encrypts them too. Prefer a storage off the server, with room for one
+  compressed full copy per day kept, plus the WAL.
+- **Go back to…** takes a moment and makes an ordinary backup of one database as
+  it was then, even a database dropped since. A throwaway server with no network
+  replays the log up to that moment and is dumped. **The live database never
+  changes**: verify or download the backup, then restore it like any other. The
+  server needs free disk for a second copy of the whole instance meanwhile, and
+  kipitiny checks before starting.
+- **It can't fill the disk.** PostgreSQL keeps the WAL that isn't stored yet, up to
+  1 GB (`max_slot_wal_keep_size`; a limit you set yourself stays). While storing
+  fails, the Backups tab says why and how much is waiting, and after 10 minutes
+  the *Backup failed* notification goes out.
+- Past that limit PostgreSQL drops the oldest WAL, which leaves a **gap**: you are
+  notified, a new full copy starts by itself, and the moments before the gap stay
+  available. A very large import can cause one too.
+- Turning it off deletes what it stored, and so does deleting the service. Backups,
+  including those made with *Go back to…*, are kept.
+- It is an addition: keep your backup schedules. Only backups can be found by
+  another manager, and they alone survive the service.
+
+In the API: `GET` and `PUT /api/services/{id}/recovery` (`enabled`, `targetId`, `days`),
+and `POST /api/services/{id}/recovery/backups` with `at` (RFC 3339) and `database`.
+
 ## Restore tests
 
 A backup nobody restored is a hope. *Verify* (or a schedule with restore tests on,

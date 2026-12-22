@@ -57,3 +57,43 @@ test("back up a database, lose a row, restore it", async ({ page, account }) => 
   const data = await sql(page, "select item from orders;");
   await expect(data.getByRole("cell", { name: "boots" })).toBeVisible();
 });
+
+test("go back to the moment before a row was lost", async ({ page, account }) => {
+  await newProject(page, account.project("ledger"));
+  await page.getByRole("main").getByRole("button", { name: "New service" }).first().click();
+  await page.getByRole("button", { name: /^PostgreSQL/ }).click();
+  const form = page.getByRole("dialog", { name: "New PostgreSQL database" });
+  await form.getByLabel("Name").fill("db");
+  await form.getByRole("button", { name: "Create & deploy" }).click();
+  await expect(page.getByRole("main").getByText("healthy", { exact: true })).toBeVisible({ timeout: 90_000 });
+
+  await page.getByRole("tab", { name: "Backups" }).click();
+  const recovery = page.getByRole("region", { name: "Point-in-time recovery" });
+  await recovery.getByRole("button", { name: "Turn on" }).click();
+  await page.getByRole("dialog", { name: "Turn on point-in-time recovery" }).getByRole("button", { name: "Turn on" }).click();
+  await expect(recovery.getByRole("button", { name: "Go back to…" })).toBeVisible({ timeout: 60_000 });
+
+  await sql(page, "create table entries (item text); insert into entries values ('rent');", true);
+  // The database's clock names the moment, to the second: the next one starts before anything is lost.
+  const clock = await sql(page, "select pg_sleep(1.1), to_char(now() + interval '1 second', 'YYYY-MM-DD\"T\"HH24:MI:SS') || 'Z' as moment;");
+  const moment = new Date((await clock.getByRole("cell", { name: /^\d{4}-\d\d-\d\dT/ }).textContent())!);
+  await sql(page, "select pg_sleep(1.1); delete from entries;", true);
+  await expect((await sql(page, "select count(*) as left from entries;")).getByRole("cell", { name: "0", exact: true })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Backups" }).click();
+  await recovery.getByRole("button", { name: "Go back to…" }).click();
+  const dialog = page.getByRole("dialog");
+  const time = await page.evaluate((iso) => new Date(iso).toTimeString().slice(0, 8), moment.toISOString());
+  await dialog.getByRole("textbox", { name: "Time" }).fill(time);
+  await dialog.getByRole("button", { name: "Make the backup" }).click();
+  await expect(dialog.getByRole("heading", { name: /^Backed up/ })).toBeVisible({ timeout: 90_000 });
+  await dialog.getByRole("link", { name: "Open backup" }).click();
+
+  await page.getByRole("button", { name: "Restore", exact: true }).click();
+  const confirm = page.getByRole("alertdialog");
+  await confirm.getByRole("textbox").fill("db");
+  await confirm.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: /^succeeded/ })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole("definition").getByRole("link", { name: "db", exact: true }).click();
+  await expect((await sql(page, "select item from entries;")).getByRole("cell", { name: "rent" })).toBeVisible();
+});

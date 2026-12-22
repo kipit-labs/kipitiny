@@ -8,6 +8,8 @@ func restoreKey(restoreID string) string { return "restore/" + restoreID }
 const (
 	// BackupPreBackup: running the service's pre-backup command.
 	BackupPreBackup = "prebackup"
+	// BackupRecover: replaying to a past moment in a throwaway server.
+	BackupRecover = "recover"
 	// BackupPrepare: reading the server's version and extensions.
 	BackupPrepare = "prepare"
 	// BackupSnapshot: taking a consistent copy of the manager's database.

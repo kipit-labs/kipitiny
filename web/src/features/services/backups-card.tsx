@@ -4,6 +4,7 @@ import { Section } from "@kipit-labs/kipitidy/section";
 import { BackupNowDialog } from "@/features/backups/backup-now-dialog";
 import { timeAgo } from "@/lib/format";
 import { api, type Service as ServiceT } from "../../api";
+import { RecoveryCard } from "../backups/recovery-card";
 import { BackupList } from "../backups/BackupList";
 import { Schedules } from "../backups/Schedules";
 
@@ -60,6 +61,9 @@ export function BackupsCard({
         </div>
       )}
       <Schedules serviceId={serviceId} targets={targets.data ?? []} databases={databases.data} />
+      {kind === "postgres" && (
+        <RecoveryCard serviceId={serviceId} name={name} targets={targets.data ?? []} databases={databases.data} canEdit={canBackUp} />
+      )}
       <div className="space-y-2">
         <h3 className="text-sm font-medium">History</h3>
         <BackupList backups={backups.data ?? []} targets={targets.data ?? []} />

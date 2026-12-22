@@ -23,7 +23,7 @@ import (
 
 // seedable reports whether a backup can seed a preview's database.
 func seedable(b domain.Backup) bool {
-	return b.Kind == domain.BackupKindPostgres || b.Kind == domain.BackupKindDump
+	return (b.Kind == domain.BackupKindPostgres || b.Kind == domain.BackupKindDump) && b.AsOf == nil
 }
 
 // LatestSeedable returns the service's latest successful backup a preview

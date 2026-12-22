@@ -41,6 +41,9 @@ export function BackupSteps({ backup: b, step = b.step }: { backup: Backup; step
             { id: "upload", title: "Archive and upload them", hint: uploaded ?? stream },
           ]
         : [
+            ...(b.asOf
+              ? [{ id: "recover" as const, title: "Replay the database to that moment", hint: "In a throwaway server with no network: the live one is untouched" }]
+              : []),
             { id: "prepare", title: "Read the server's version", hint: "Recorded, so a restore picks a server that can load it" },
             {
               id: "upload",

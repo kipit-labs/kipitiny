@@ -66,7 +66,14 @@ func (s *Store) DeleteBackupTarget(ctx context.Context, id string) error {
 		return mapErr(err)
 	}
 	if n > 0 {
-		return fmt.Errorf("%w: %d backups are stored on this target", domain.ErrConflict, n)
+		return fmt.Errorf("%w: %d backups are stored on this target; delete them first", domain.ErrConflict, n)
+	}
+	for _, m := range []any{(*domain.Recovery)(nil), (*domain.RecoveryFile)(nil)} {
+		if used, err := s.db.NewSelect().Model(m).Where("target_id = ?", id).Exists(ctx); err != nil {
+			return mapErr(err)
+		} else if used {
+			return fmt.Errorf("%w: point-in-time recovery stores its files on this target; turn it off", domain.ErrConflict)
+		}
 	}
 	return deleteByID(ctx, s.db, "backup_targets", id)
 }

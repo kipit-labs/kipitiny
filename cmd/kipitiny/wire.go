@@ -70,6 +70,7 @@ func wire(ctx context.Context, cfg config.Config, log *slog.Logger) (handler htt
 		func() error { return c.StartReconciler(ctx) },
 		c.StartUpdateChecker,
 		c.StartDNSSync,
+		c.StartRecovery,
 		c.StartStats,
 		c.StartUptime,
 		c.StartErrorsWatch,

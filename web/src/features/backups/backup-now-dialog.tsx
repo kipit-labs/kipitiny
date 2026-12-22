@@ -167,7 +167,7 @@ export function BackupNowDialog({
 }
 
 /** A backup just started, followed until it ends. */
-function BackupProgress({ id, what, onClose }: { id: string; what: ReactNode; onClose: () => void }) {
+export function BackupProgress({ id, what, onClose }: { id: string; what: ReactNode; onClose: () => void }) {
   const q = useQuery({
     queryKey: ["backups", "one", id],
     queryFn: () => api.getBackup(id),

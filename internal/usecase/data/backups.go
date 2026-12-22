@@ -188,10 +188,12 @@ func (c *Data) runBackup(svc domain.Service, containerID string, st Storage, tar
 	start := time.Now()
 
 	var err error
-	switch b.Kind {
-	case domain.BackupKindVolume:
+	switch {
+	case b.AsOf != nil:
+		err = c.dumpAsOf(ctx, svc, st, target, &b)
+	case b.Kind == domain.BackupKindVolume:
 		err = c.dumpVolumes(ctx, svc, st, target, &b)
-	case domain.BackupKindDump:
+	case b.Kind == domain.BackupKindDump:
 		err = c.dumpDatabase(ctx, svc, containerID, st, target, &b)
 	default:
 		err = c.dump(ctx, svc, containerID, st, target, &b)

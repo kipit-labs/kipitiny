@@ -14,7 +14,8 @@ type BackupRepository interface {
 	// SetBackupTargetKey gives an unencrypted target an age key; ErrConflict
 	// if it already has one (replacing it would orphan its backups).
 	SetBackupTargetKey(ctx context.Context, id, identity, recipient string) error
-	// DeleteBackupTarget returns ErrConflict while backups reference it.
+	// DeleteBackupTarget returns ErrConflict while backups or point-in-time
+	// recovery use it.
 	DeleteBackupTarget(ctx context.Context, id string) error
 	// CreateBackup keeps b.CreatedAt when set (an adopted backup).
 	CreateBackup(ctx context.Context, b Backup) (Backup, error)
@@ -109,6 +110,8 @@ type Backup struct {
 	// rules (and salt) hashing to RulesHash; empty for other backups.
 	SourceID  string `bun:"source_id" json:"sourceId,omitempty"`
 	RulesHash string `bun:"rules_hash" json:"rulesHash,omitempty"`
+	// AsOf is the past moment a backup made by point-in-time recovery shows.
+	AsOf *time.Time `bun:"as_of" json:"asOf,omitempty"`
 	// Volumes names the volumes in a volume backup's archive.
 	Volumes []string `bun:"volumes" json:"volumes,omitempty"`
 	// Image is the backed-up service's image: a restore test falls back to
