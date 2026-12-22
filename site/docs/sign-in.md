@@ -99,6 +99,33 @@ It is an entry of the app's environment (`KIPITCHAT_LOCAL_LOGIN=false`), given a
 
 **A kipit app is only unlinked by force.** Once kipitchat, kipitshare or kipitfit has synced kipitid's people, it refuses to start without kipitid (`this database holds kipitid's people`), even if no one has signed in yet: its redeploy fails, and the version left running can't sign anyone in. So its **Sign-in** card asks you to type the app's name, the API and MCP need `force`, and the map refuses. Linking it again to the same kipitid brings it back. Forced while kipitid doesn't answer, the client stays there: delete it in kipitid's **Admin › Apps**.
 
+To run a kipit app without kipitid for good and keep its people, [take it off kipitid](#leaving-kipitid) before unlinking it.
+
 While linked, the three entries (marked **Set by sign-in** in the **Environment** tab) and the app's domain can't change: the client is bound to them. To change the domain, unlink (by force for a kipit app, which is down in between), change it, then link again.
 
 Deleting an app deletes its client too (if the provider is down, the client stays: delete it in kipitid's **Admin › Apps**). A provider, or a project holding one, can't be deleted while apps that stay sign in with it: unlink them first.
+
+## Leaving kipitid
+
+A kipit app can leave kipitid and keep everyone, with what they own, as accounts of its own. A command of the app does it, before you unlink it. **kipitfit** has it from 0.15.0 on. It asks kipitid nothing, so it works even when kipitid is gone.
+
+kipitiny has no button for this: the command must run while the app is stopped, and the app's image has no shell, so neither a [scheduled job](/docs/jobs) nor the app's terminal can run it. You run it once from the server's terminal.
+
+1. Check that the app runs a version with the command. If not, change its image and deploy it.
+2. **Stop** the app, then **back up** its `data` volume from its **Backups** tab, and wait for the backup to succeed. Leave the app linked: the command reads the provider from its settings.
+3. Open the terminal of the server the app runs on (**Settings › Servers**, or SSH). Run this with your project's name in place of `kipitfit`, and the email of the person who will be admin. They must have signed in to the app before.
+
+   ```sh
+   APP=$(docker ps -aq -f name=^kipitfit-app-1- | head -n 1)
+   docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$APP" |
+     docker run --rm --env-file /dev/stdin --volumes-from "$APP" \
+       "$(docker inspect -f '{{.Config.Image}}' "$APP")" leave-kipitid ana@example.com
+   ```
+
+   It starts a one-off container of the app's latest version with its volume and environment, and removes it afterwards. Keep the link it prints. If it is refused or interrupted, nothing changed.
+4. **Unlink** the app in its **Sign-in** card. The card warns that the app won't start without kipitid: that no longer holds once the command succeeded.
+5. **Deploy** the app. Don't use **Start**: it would start the old container, whose settings still name kipitid, and connect the app to it again. If that happens, stop the app and start over from step 3.
+6. The admin opens the link within 24 hours and chooses a password. Running the command again gives a new link.
+7. On the app's **Admin › People** page, everyone marked *Pending* has no way in yet: *Password link* makes theirs.
+
+Everyone who signed in with kipitid is signed out, and kipitid's other admins become members. What each app keeps, and how to come back, is in its README: [kipitfit](https://github.com/kipit-labs/kipitfit#readme).
