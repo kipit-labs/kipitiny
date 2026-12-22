@@ -13,16 +13,18 @@ import (
 )
 
 type linkSignInIn struct {
-	Service     string   `json:"service" jsonschema:"the app as project/service, or its ID"`
-	Provider    string   `json:"provider" jsonschema:"the sign-in provider (a kipitid service) as project/service, or its ID"`
-	Profile     string   `json:"profile" jsonschema:"kipit for a kipit app (kipitrek, kipitfit, kipitchat, kipitshare: synced with kipitid's people), oidc for any other"`
-	Callback    string   `json:"callback,omitempty" jsonschema:"oidc only: the path on the app's URL its sign-in comes back to, e.g. /login/generic_oauth"`
-	IssuerEnv   string   `json:"issuerEnv" jsonschema:"the app's env entry taking the issuer, e.g. KIPITCHAT_OIDC_ISSUER"`
-	ClientIDEnv string   `json:"clientIdEnv" jsonschema:"the app's env entry taking the client ID"`
-	SecretEnv   string   `json:"secretEnv" jsonschema:"the app's env entry taking the client secret (write-only)"`
-	OnlyEnv     string   `json:"onlyEnv,omitempty" jsonschema:"the app's env entry turning its own sign-in off, as NAME=value, e.g. KIPITCHAT_LOCAL_LOGIN=false: unlinking removes it"`
-	Only        bool     `json:"only,omitempty" jsonschema:"set onlyEnv: people sign in with the provider only, accounts made in the app are locked out"`
-	Groups      []string `json:"groups,omitempty" jsonschema:"only the members of these groups of the provider (and its admins) may sign in; default: everyone. set_sign_in_access changes it"`
+	Service      string   `json:"service" jsonschema:"the app as project/service, or its ID"`
+	Provider     string   `json:"provider" jsonschema:"the sign-in provider: a kipitid service as project/service, one entered by hand by its name, or an ID"`
+	Profile      string   `json:"profile" jsonschema:"kipit for a kipit app (kipitrek, kipitfit, kipitchat, kipitshare: synced with kipitid's people), oidc for any other"`
+	Callback     string   `json:"callback,omitempty" jsonschema:"oidc only: the path on the app's URL its sign-in comes back to, e.g. /login/generic_oauth"`
+	IssuerEnv    string   `json:"issuerEnv" jsonschema:"the app's env entry taking the issuer, e.g. KIPITCHAT_OIDC_ISSUER"`
+	ClientIDEnv  string   `json:"clientIdEnv" jsonschema:"the app's env entry taking the client ID"`
+	SecretEnv    string   `json:"secretEnv" jsonschema:"the app's env entry taking the client secret (write-only)"`
+	OnlyEnv      string   `json:"onlyEnv,omitempty" jsonschema:"the app's env entry turning its own sign-in off, as NAME=value, e.g. KIPITCHAT_LOCAL_LOGIN=false: unlinking removes it"`
+	Only         bool     `json:"only,omitempty" jsonschema:"set onlyEnv: people sign in with the provider only, accounts made in the app are locked out"`
+	ClientID     string   `json:"clientId,omitempty" jsonschema:"only for a provider entered by hand, with profile oidc: the client the person made there, whose redirect URI is https://<app domain><callback>"`
+	ClientSecret string   `json:"clientSecret,omitempty" jsonschema:"that client's secret"`
+	Groups       []string `json:"groups,omitempty" jsonschema:"kipitid only: only the members of these groups of the provider (and its admins) may sign in; default: everyone. set_sign_in_access changes it"`
 }
 
 func (t *tools) linkSignIn(ctx context.Context, _ *mcp.CallToolRequest, in linkSignInIn) (*mcp.CallToolResult, deploy.SignInView, error) {
@@ -36,7 +38,7 @@ func (t *tools) linkSignIn(ctx context.Context, _ *mcp.CallToolRequest, in linkS
 			return deploy.SignInView{}, err
 		}
 		return t.c.LinkSignIn(ctx, svc.ID, deploy.SignInRequest{ProviderID: p.ID, Profile: in.Profile, Callback: in.Callback,
-			IssuerEnv: in.IssuerEnv, ClientIDEnv: in.ClientIDEnv, SecretEnv: in.SecretEnv, OnlyEnv: in.OnlyEnv, Only: in.Only, SignInAccess: groupAccess(in.Groups)})
+			IssuerEnv: in.IssuerEnv, ClientIDEnv: in.ClientIDEnv, SecretEnv: in.SecretEnv, OnlyEnv: in.OnlyEnv, Only: in.Only, ClientID: in.ClientID, ClientSecret: in.ClientSecret, SignInAccess: groupAccess(in.Groups)})
 	})
 	return nil, out, friendly(err)
 }

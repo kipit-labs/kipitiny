@@ -2,8 +2,13 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"io/fs"
+	"path/filepath"
 	"testing"
+
+	"github.com/pressly/goose/v3"
 
 	"github.com/kipit-labs/kipitiny/internal/domain"
 )
@@ -66,5 +71,100 @@ func TestSignIns(t *testing.T) {
 	}
 	if ls, err := s.ListSignIns(ctx, ""); err != nil || len(ls) != 0 {
 		t.Errorf("after deleting the provider = %+v, %v", ls, err)
+	}
+}
+
+// A provider entered by hand has a name of its own, takes links as a service does, and stays while an app uses it.
+func TestSignInProviders(t *testing.T) {
+	ctx := context.Background()
+	s := open(t)
+	p, err := s.CreateSignInProvider(ctx, domain.SignInProvider{Name: "Authentik", Issuer: "https://auth.example.com/"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CreateSignInProvider(ctx, domain.SignInProvider{Name: "Authentik", Issuer: "https://x"}); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("the same name again = %v", err)
+	}
+	if ps, err := s.ListSignInProviders(ctx); err != nil || len(ps) != 1 || ps[0].Issuer != "https://auth.example.com/" {
+		t.Errorf("list = %+v, %v", ps, err)
+	}
+	prj, _ := s.CreateProject(ctx, domain.Project{Name: "world"})
+	app, err := s.CreateService(ctx, domain.Service{ProjectID: prj.ID, Name: "chat", Kind: domain.ServiceKindApp, Image: "nginx"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CreateSignIn(ctx, domain.SignIn{ServiceID: app.ID, ProviderID: p.ID, ClientID: "c", Profile: "oidc", IssuerEnv: "I", ClientIDEnv: "C", SecretEnv: "S"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteSignInProvider(ctx, p.ID); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("deleting it in use = %v", err)
+	}
+	if err := s.DeleteService(ctx, app.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteSignInProvider(ctx, p.ID); err != nil {
+		t.Errorf("deleting it unused = %v", err)
+	}
+	if err := s.DeleteSignInProvider(ctx, p.ID); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("deleting it again = %v", err)
+	}
+}
+
+// Links made before providers could be entered by hand survive the migration, and going back drops only those to one.
+func TestSignInProvidersMigration(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "k.db")
+	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(ON)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	sub, _ := fs.Sub(migrations, "migrations")
+	p, err := goose.NewProvider(goose.DialectSQLite3, db, sub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.UpTo(ctx, 82); err != nil {
+		t.Fatal(err)
+	}
+	exec := func(q string) {
+		t.Helper()
+		if _, err := db.ExecContext(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	row := func() (n int, only string) {
+		t.Helper()
+		if err := db.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(MAX(only_env), '') FROM sign_ins`).Scan(&n, &only); err != nil {
+			t.Fatal(err)
+		}
+		return n, only
+	}
+	exec(`INSERT INTO projects (id, name, server_id, created_at, updated_at) VALUES ('p', 'p', '` + domain.LocalServerID + `', '2026-01-01', '2026-01-01')`)
+	for _, id := range []string{"id", "chat", "rss"} {
+		exec(`INSERT INTO services (id, project_id, name, kind, image, server_id, created_at, updated_at) VALUES ('` + id + `', 'p', '` + id + `', 'app', 'x', '` + domain.LocalServerID + `', '2026-01-01', '2026-01-01')`)
+	}
+	exec(`INSERT INTO sign_ins VALUES ('chat', 'id', 'chat', 'kipit', 'I', 'C', 'S', 'ana', '2026-01-01T00:00:00Z', 'L=false')`)
+	if _, err := p.UpTo(ctx, 83); err != nil {
+		t.Fatal(err)
+	}
+	if n, only := row(); n != 1 || only != "L=false" {
+		t.Errorf("after migrating: %d links, only %q", n, only)
+	}
+	exec(`INSERT INTO sign_in_providers VALUES ('hand', 'Authentik', 'https://a', '2026-01-01T00:00:00Z')`)
+	exec(`INSERT INTO sign_ins VALUES ('rss', 'hand', 'rss', 'oidc', 'I', 'C', 'S', 'ana', '2026-01-01T00:00:00Z', '')`)
+	if _, err := p.DownTo(ctx, 82); err != nil {
+		t.Fatal(err)
+	}
+	if n, only := row(); n != 1 || only != "L=false" {
+		t.Errorf("after going back: %d links, only %q", n, only)
+	}
+	if _, err := p.UpTo(ctx, 83); err != nil {
+		t.Fatal(err)
+	}
+	exec(`DELETE FROM services WHERE id = 'id'`)
+	if n, _ := row(); n != 0 {
+		t.Errorf("deleting the provider service left %d links", n)
 	}
 }

@@ -82,6 +82,8 @@ type Manager interface {
 	ConfirmedUser(ctx context.Context, password string) (domain.User, error)
 	CheckSecretScheme(ctx context.Context, ref string) error
 	ResolveSecrets(ctx context.Context, refs []string) (map[string]string, error)
+	// CheckIssuer fails unless an OpenID Connect provider answers at issuer.
+	CheckIssuer(ctx context.Context, issuer string) error
 
 	// Network: a service's routing and domains, DNS, ports, basic auth.
 	RouteFor(ctx context.Context, svc domain.Service) network.Routing

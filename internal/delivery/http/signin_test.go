@@ -130,3 +130,67 @@ func TestSignInRoutes(t *testing.T) {
 	}
 	do("DELETE", "/api/services/"+app.ID+"/sign-in", "", 404, nil)
 }
+
+// Admins enter a provider by its issuer, whose discovery document is read; members can't, and it goes once unused.
+func TestSignInProviderRoutes(t *testing.T) {
+	t.Setenv("DOCKER_HOST", "unix:///nonexistent/docker.sock")
+	m := newMembers(t)
+	var issuer string
+	idp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/.well-known/openid-configuration" {
+			http.NotFound(w, r)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]string{"issuer": issuer, "authorization_endpoint": issuer + "/auth", "token_endpoint": issuer + "/token", "jwks_uri": issuer + "/keys"})
+	}))
+	t.Cleanup(idp.Close)
+	issuer = idp.URL
+	srv := httptest.NewServer(m.api)
+	t.Cleanup(srv.Close)
+	do := func(tok, method, path, body string, want int, out any) {
+		t.Helper()
+		req, _ := http.NewRequest(method, srv.URL+path, strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+tok)
+		req.Header.Set("Content-Type", "application/json")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		b, _ := io.ReadAll(res.Body)
+		if res.StatusCode != want {
+			t.Fatalf("%s %s %s = %d %s, want %d", method, path, body, res.StatusCode, b, want)
+		}
+		if out != nil {
+			_ = json.Unmarshal(b, out)
+		}
+	}
+	root, err := m.st.GetUserByUsername(context.Background(), "admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	actor, err := m.c.UserActor(context.Background(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tok, err := m.c.CreateAPIToken(identity.WithActor(context.Background(), actor), identity.TokenInput{Name: "admin's"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin := tok.Token
+	member := m.token(t, identity.PermView, identity.PermEnv)
+	const path = "/api/sign-in-providers"
+	do(member, "POST", path, `{"name":"Authentik","issuer":"`+issuer+`"}`, 403, nil)
+	for _, bad := range []string{`{"issuer":"` + issuer + `"}`, `{"name":"a/b","issuer":"` + issuer + `"}`, `{"name":"A","issuer":"ftp://x"}`, `{"name":"A","issuer":"` + issuer + `/other"}`} {
+		do(admin, "POST", path, bad, 400, nil)
+	}
+	var p struct{ ID, Kind, Issuer string }
+	do(admin, "POST", path, `{"name":"Authentik","issuer":"`+issuer+`"}`, 201, &p)
+	if p.Kind != "oidc" || p.Issuer != issuer {
+		t.Errorf("added %+v", p)
+	}
+	do(admin, "POST", path, `{"name":"Authentik","issuer":"`+issuer+`"}`, 400, nil)
+	do(member, "DELETE", path+"/"+p.ID, "", 403, nil)
+	do(admin, "DELETE", path+"/"+p.ID, "", 204, nil)
+	do(admin, "DELETE", path+"/"+p.ID, "", 404, nil)
+}

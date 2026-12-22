@@ -13,10 +13,23 @@ type SignInRepository interface {
 	ListSignIns(ctx context.Context, providerID string) ([]SignIn, error)
 	CreateSignIn(ctx context.Context, s SignIn) (SignIn, error)
 	DeleteSignIn(ctx context.Context, serviceID string) error
+
+	ListSignInProviders(ctx context.Context) ([]SignInProvider, error)
+	GetSignInProvider(ctx context.Context, id string) (SignInProvider, error)
+	CreateSignInProvider(ctx context.Context, p SignInProvider) (SignInProvider, error)
+	// DeleteSignInProvider is refused (ErrConflict) while an app signs in with it.
+	DeleteSignInProvider(ctx context.Context, id string) error
 }
 
-// SignIn links an app to a sign-in provider (an OpenID Connect provider the manager runs, kipitid for now): the
-// client made there, and the app's env entries the link set, which only unlinking changes.
+// SignInProvider is an OpenID Connect provider entered by hand: the manager can't make clients there, people do.
+type SignInProvider struct {
+	ID        string    `bun:"id,pk" json:"id"`
+	Name      string    `bun:"name" json:"name"`
+	Issuer    string    `bun:"issuer" json:"issuer"`
+	CreatedAt time.Time `bun:"created_at" json:"createdAt"`
+}
+
+// SignIn links an app to a sign-in provider (a kipitid the manager runs, or a SignInProvider): the client there, and the app's env entries the link set, which only unlinking changes.
 type SignIn struct {
 	ServiceID  string `bun:"service_id,pk" json:"serviceId"`
 	ProviderID string `bun:"provider_id" json:"providerId"`

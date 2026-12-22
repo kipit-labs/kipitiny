@@ -1,18 +1,34 @@
 ---
 title: Sign-in providers
-description: Apps signing in with a kipitid of the server, linked in one step
+description: Apps signing in with a kipitid of the server, or any OpenID Connect provider
 order: 23
 ---
 
-> An app can sign in with a [kipitid](https://github.com/kipit-labs/kipitid) running on the server: kipitiny makes the app's OpenID Connect client there and fills the app's settings, so there is nothing to copy between them. kipitid is the only kind of provider for now.
+> An app can sign in with a [kipitid](https://github.com/kipit-labs/kipitid) running on the server: kipitiny makes the app's OpenID Connect client there and fills the app's settings, so there is nothing to copy between them. Any other OpenID Connect provider (Authentik, Keycloak, Zitadel, Pocket ID…) works too, [entered by hand](#any-other-provider): you make each app's client there.
 
 ## Providers
 
-A provider is an app service whose environment has `KIPITID_PROVISION_SECRET`: the **kipitid** template generates it. The secret lets kipitiny make and delete the clients of the apps it links, and nothing else: kipitid only deletes the clients it made this way. It needs kipitid 0.8.0 or later: an older one refuses the link and says to update it.
+A kipitid is a provider as soon as it runs: it is an app service whose environment has `KIPITID_PROVISION_SECRET`: the **kipitid** template generates it. The secret lets kipitiny make and delete the clients of the apps it links, and nothing else: kipitid only deletes the clients it made this way. It needs kipitid 0.8.0 or later: an older one refuses the link and says to update it.
 
 kipitiny reaches it at its address on the proxy network when it runs on this server, else at its public URL (`KIPITID_APP_URL`), which is also the issuer the apps get.
 
 **Integrations › Sign-in providers** lists them with the apps signing in with each, whatever their project; without one yet, it installs a kipitid. The kipitid itself is a service like any other, in its own project: its backups, logs and deploys are there.
+
+### Any other provider
+
+**Integrations › Sign-in providers › Add a provider** (`POST /api/sign-in-providers` with `name` and `issuer`), for admins. The issuer is the URL the provider gives, kept to the letter, the last `/` included; kipitiny reads its `/.well-known/openid-configuration` before adding it. It can run anywhere, on this server too.
+
+kipitiny can't make clients there, so linking an app differs:
+
+- the form shows the redirect URI. Make a client with it at the provider, then paste its client ID and secret (`clientId` and `clientSecret` in the API and MCP, with the `oidc` profile);
+- who can sign in is chosen at the provider;
+- unlinking the app, or deleting it, leaves the client there: delete it yourself;
+- a template can't be linked while it installs: install it, then link it from its page;
+- a kipit app only signs in with it: people, friends and groups are synced by a kipitid only.
+
+Linking to one needs the **Sign-in providers** [feature](/docs/users#server-features), besides the **env** permission on the app. On the **Map**, its apps carry its name; it has no place of its own there.
+
+To change its name or issuer, unlink its apps, delete it and add it again. These providers are for apps: the ones people sign in to kipitiny itself with are in [Single sign-on](/docs/users#single-sign-on).
 
 ## Linking an app
 
@@ -21,7 +37,7 @@ kipitiny reaches it at its address on the proxy network when it runs on this ser
 
 Linking:
 
-1. makes the app's client at the provider: for a **kipit** app (one of the kipit apps, synced with kipitid's people), from the app's URL; for any other (**oidc**: Grafana, Immich…), with the redirect URI `https://<app domain><callback>`. Its client ID is the app's name (its project's, for a service called `app`), or `<name>-2`… when taken;
+1. makes the app's client at the kipitid: for a **kipit** app (one of the kipit apps, synced with kipitid's people), from the app's URL; for any other (**oidc**: Grafana, Immich…), with the redirect URI `https://<app domain><callback>`. Its client ID is the app's name (its project's, for a service called `app`), or `<name>-2`… when taken;
 2. writes the issuer, the client ID and the secret into the app's env entries (the secret as a write-only entry);
 3. redeploys the app.
 

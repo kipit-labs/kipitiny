@@ -140,7 +140,8 @@ function InstallForm({
   const [installed, setInstalled] = useState<TemplateResult | null>(null);
   const changed = () => setPlan(null);
   // Linked by default to the only provider, its only way in: a new app has no accounts of its own to lock out.
-  const { providers } = useSignInOptions(!!t.oidc);
+  // One entered by hand needs a client made for the app's address first: it is linked once installed.
+  const providers = useSignInOptions(!!t.oidc).providers.filter((p) => p.kind === "kipitid");
   const [pickedSignIn, setSignIn] = useState("");
   const [signInOnly, setSignInOnly] = useState(true);
   const [signInAccess, setSignInAccess] = useState(EVERYONE);

@@ -16,6 +16,27 @@ func (a *API) signInProviders(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, ps)
 }
 
+func (a *API) addSignInProvider(w http.ResponseWriter, r *http.Request) {
+	var req struct{ Name, Issuer string }
+	if !decode(w, r, &req) {
+		return
+	}
+	p, err := a.core.AddSignInProvider(r.Context(), req.Name, req.Issuer)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, p)
+}
+
+func (a *API) deleteSignInProvider(w http.ResponseWriter, r *http.Request) {
+	if err := a.core.DeleteSignInProvider(r.Context(), r.PathValue("id")); err != nil {
+		a.fail(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (a *API) signIn(w http.ResponseWriter, r *http.Request) {
 	v, err := a.core.SignInOf(r.Context(), r.PathValue("id"))
 	if err != nil {

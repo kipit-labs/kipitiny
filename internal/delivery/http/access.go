@@ -124,6 +124,8 @@ var routeAccess = map[string]access{
 	"GET /api/services/{id}/connection":                        onService(identity.PermEnv),
 	// Core also checks the provider's env permission or the sign-in feature: these use its credential.
 	"GET /api/sign-in-providers":              anyone,
+	"POST /api/sign-in-providers":             admin,
+	"DELETE /api/sign-in-providers/{id}":      admin,
 	"GET /api/sign-in-providers/{id}/groups":  anyone,
 	"GET /api/services/{id}/sign-in/access":   onService(identity.PermEnv),
 	"PUT /api/services/{id}/sign-in/access":   onService(identity.PermEnv),

@@ -107,6 +107,69 @@ test("link an app kipitiny doesn't know, with the settings its documentation giv
   await expect(dialog.getByRole("textbox", { name: "Callback path" })).toBeVisible();
 });
 
+test("add a provider kipitiny doesn't run, link an app with the client made there, then forget it", async ({ page, account }) => {
+  const server = createServer((req, res) => {
+    if (req.url !== "/.well-known/openid-configuration") return res.writeHead(404).end();
+    res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ issuer, authorization_endpoint: `${issuer}/auth`, token_endpoint: `${issuer}/token`, jwks_uri: `${issuer}/keys` }));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const issuer = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const [name, chat] = [account.project("idp"), account.project("chat")];
+  const project = await (await page.request.post("/api/projects", { data: { name: chat } })).json();
+  const svc = await (
+    await page.request.post(`/api/projects/${project.id}/services`, {
+      data: { name: "app", kind: "app", image: "traefik/whoami:v1.10", replicas: 1, icon: "kipitchat", port: 80, domain: `${chat}.localhost` },
+    })
+  ).json();
+
+  await sidebar(page, "Sign-in providers");
+  const main = page.getByRole("main");
+  await page.getByRole("button", { name: "Add a provider" }).click();
+  const adding = page.getByRole("dialog", { name: "Add a sign-in provider" });
+  await adding.getByLabel("Name").fill(name);
+  await adding.getByLabel("Issuer URL").fill(`${issuer}/typo`);
+  await adding.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText("couldn't read the issuer's OpenID configuration")).toBeVisible();
+  await adding.getByLabel("Issuer URL").fill(issuer);
+  await adding.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(adding).toBeHidden();
+
+  // The app's page gives the redirect URI to register there, and takes the client made with it.
+  await page.goto(`/services/${svc.id}`);
+  await main.getByRole("combobox", { name: "Provider" }).click();
+  await page.getByRole("option", { name: new RegExp(`^${name} `) }).click();
+  await expect(main.getByText(`https://${chat}.localhost/api/auth/oidc/callback`)).toBeVisible();
+  await expect(main.getByRole("combobox", { name: "Who can sign in" })).toBeHidden();
+  await main.getByRole("button", { name: "Link", exact: true }).click();
+  await expect(main.getByRole("textbox", { name: "Client ID" })).toHaveAccessibleDescription("Required");
+  await main.getByRole("textbox", { name: "Client ID" }).fill("made-there");
+  await main.getByLabel("Client secret").fill("its-secret");
+  await main.getByRole("button", { name: "Link", exact: true }).click();
+  await expect(main.getByText("made-there")).toBeVisible();
+  const { env } = await (await page.request.get(`/api/services/${svc.id}`)).json();
+  expect(env).toMatchObject({ KIPITCHAT_OIDC_ISSUER: issuer, KIPITCHAT_OIDC_CLIENT_ID: "made-there" });
+
+  // In use, it can't be deleted.
+  await main.getByRole("link", { name, exact: true }).click();
+  const card = main.getByRole("group", { name, exact: true });
+  await expect(card.getByRole("link", { name: chat, exact: true })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Delete" })).toBeDisabled();
+
+  // Unlinking says what is left to do there.
+  await card.getByRole("link", { name: chat, exact: true }).click();
+  await main.getByRole("button", { name: "Unlink" }).click();
+  const unlinking = page.getByRole("alertdialog", { name: `Unlink ${chat} from ${name}?` });
+  await expect(unlinking.getByText(`delete the client made-there at ${name} yourself`)).toBeVisible();
+  await unlinking.getByRole("button", { name: "Unlink" }).click();
+  await expect(main.getByRole("button", { name: "Link", exact: true })).toBeVisible();
+
+  await sidebar(page, "Sign-in providers");
+  await card.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("alertdialog", { name: `Delete ${name}?` }).getByRole("button", { name: "Delete" }).click();
+  await expect(card).toBeHidden();
+  await new Promise((resolve) => server.close(resolve));
+});
+
 test("link an app to a sign-in provider, make it the only way in, then unlink it and link it from the providers page", async ({ page, account, kipitid }) => {
   const pick = async (where: Locator, field: string, option: string) => {
     await where.getByRole("combobox", { name: field }).click();

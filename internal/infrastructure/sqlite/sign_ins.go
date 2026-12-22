@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/kipit-labs/kipitiny/internal/domain"
+	"github.com/kipit-labs/kipitiny/internal/ids"
 )
 
 func (s *Store) GetSignIn(ctx context.Context, serviceID string) (domain.SignIn, error) {
@@ -38,4 +39,39 @@ func (s *Store) DeleteSignIn(ctx context.Context, serviceID string) error {
 		return domain.ErrNotFound
 	}
 	return nil
+}
+
+func (s *Store) ListSignInProviders(ctx context.Context) ([]domain.SignInProvider, error) {
+	ps := []domain.SignInProvider{}
+	err := s.db.NewSelect().Model(&ps).Order("name").Scan(ctx)
+	return ps, mapErr(err)
+}
+
+func (s *Store) GetSignInProvider(ctx context.Context, id string) (domain.SignInProvider, error) {
+	var p domain.SignInProvider
+	err := s.db.NewSelect().Model(&p).Where("id = ?", id).Scan(ctx)
+	return p, mapErr(err)
+}
+
+func (s *Store) CreateSignInProvider(ctx context.Context, p domain.SignInProvider) (domain.SignInProvider, error) {
+	p.ID, p.CreatedAt = ids.New(), now()
+	if _, err := s.db.NewInsert().Model(&p).Exec(ctx); err != nil {
+		return domain.SignInProvider{}, mapErr(err)
+	}
+	return p, nil
+}
+
+func (s *Store) DeleteSignInProvider(ctx context.Context, id string) error {
+	res, err := s.db.NewDelete().TableExpr("sign_in_providers").Where("id = ?", id).
+		Where("NOT EXISTS (SELECT 1 FROM sign_ins WHERE provider_id = ?)", id).Exec(ctx)
+	if err != nil {
+		return mapErr(err)
+	}
+	if n, _ := res.RowsAffected(); n > 0 {
+		return nil
+	}
+	if _, err := s.GetSignInProvider(ctx, id); err != nil {
+		return err
+	}
+	return domain.ErrConflict
 }
