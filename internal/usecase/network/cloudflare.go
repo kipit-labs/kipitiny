@@ -69,6 +69,7 @@ type dnsState struct {
 	tunnelErr string
 	syncedAt  time.Time
 	status    map[string]DNSStatus // hostname -> status
+	access    map[string]DNSStatus // protected hostname -> its Access application
 	ips       map[string]string    // server ID -> detected public IP
 }
 
@@ -223,7 +224,7 @@ func (c *Network) DisconnectCloudflare(ctx context.Context) error {
 	}
 	s := c.cf(ctx)
 	s.mu.Lock()
-	s.token, s.zonesErr, s.tunnelErr, s.status = "", "", "", nil
+	s.token, s.zonesErr, s.tunnelErr, s.status, s.access = "", "", "", nil, nil
 	s.mu.Unlock()
 	c.mgr.Kick()
 	return nil

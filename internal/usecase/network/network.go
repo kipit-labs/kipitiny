@@ -39,7 +39,7 @@ type Manager interface {
 }
 
 // DNS is Cloudflare's API with a token (infrastructure/cloudflare): zones,
-// the records the manager owns and remotely-managed tunnel routes.
+// the records the manager owns, remotely-managed tunnel routes and Access.
 type DNS interface {
 	Zones(ctx context.Context) ([]cloudflare.Zone, error)
 	SSLMode(ctx context.Context, zoneID string) (string, error)
@@ -50,6 +50,11 @@ type DNS interface {
 	DeleteRecord(ctx context.Context, zoneID, id string) error
 	TunnelIngress(ctx context.Context, t cloudflare.Tunnel) ([]cloudflare.Ingress, map[string]any, error)
 	SetTunnelIngress(ctx context.Context, t cloudflare.Tunnel, cfg map[string]any, rules []cloudflare.Ingress) error
+	AccessApps(ctx context.Context, accountID string) ([]cloudflare.AccessApp, error)
+	CreateAccessApp(ctx context.Context, accountID string, a cloudflare.AccessApp) (string, error)
+	UpdateAccessApp(ctx context.Context, accountID string, a cloudflare.AccessApp) error
+	DeleteAccessApp(ctx context.Context, accountID, id string) error
+	AccessGroups(ctx context.Context, accountID string) ([]cloudflare.AccessGroup, error)
 }
 
 type Network struct {

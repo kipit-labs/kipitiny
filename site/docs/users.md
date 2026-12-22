@@ -89,7 +89,7 @@ A member's access is set per project. Any permission includes **view**.
 | Deploy | Deploy, roll back, start, stop, restart, maintenance mode, run a job now |
 | Settings | Create and edit services, apply compose files, rename, networks, uptime checks, scheduled jobs |
 | Env | Variables and secrets of the services and the project (secret files too), database connection strings |
-| Domains | Public domains and their middlewares |
+| Domains | Public domains, their middlewares and Cloudflare Access |
 | Backups | Back up now, verify, schedules, delete backups |
 | Restore | Replace a service's data with a backup (both the backup's project and the target's need it) |
 | Download | Download backups, export a project with its secrets |

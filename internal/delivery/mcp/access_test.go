@@ -127,6 +127,7 @@ var toolAccess = map[string]toolNeed{
 	"set_preview_settings":   onProject(identity.PermEnv),
 	"set_project_env":        onProject(identity.PermEnv),
 	"set_project_tags":       onProject(identity.PermSettings),
+	"set_cloudflare_access":  onProject(identity.PermDomains),
 	"set_service_networks":   onProject(identity.PermSettings),
 	"set_service_tags":       onProject(identity.PermSettings),
 	"set_sleep":              onProject(identity.PermSettings),

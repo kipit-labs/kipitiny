@@ -326,6 +326,7 @@ export const routesB: Route[] = [
     },
   ],
   ["POST", /^\/email\/providers\/([^/]+)\/test$/, () => undefined],
+  ["GET", /^\/services\/[^/]+\/access$/, () => ({ cloudflare: null, unavailable: "the app's server must receive its traffic through a Cloudflare tunnel", groups: [] })],
   ["GET", /^\/cloudflare$/, () => ({ connected: false, zones: [], tunnels: [] })],
   ["GET", /^\/git-providers$/, () => []],
   ["GET", /^\/sso-providers$/, () => (db.ssoProviders ??= [])],

@@ -82,6 +82,14 @@ func (c *Deployer) TraefikConfig(ctx context.Context, serverID, token string) ([
 	for _, p := range projects {
 		maintenance[p.ID] = p.Maintenance
 	}
+	// Domains Cloudflare Access protects stay closed on public ports, which go
+	// around it: the tunnel was taken out of the manager's configuration.
+	closed := map[string]bool{}
+	if !c.mgr.ViaTunnel(ctx, serverID) {
+		if closed, err = c.mgr.ProtectedHosts(ctx, serverID); err != nil {
+			return nil, err
+		}
+	}
 	routers, middlewares := map[string]any{}, map[string]any{}
 	for _, svc := range svcs {
 		if svc.Kind != domain.ServiceKindApp || svc.ServerID != serverID || !network.HTTPRouted(svc) {
@@ -132,11 +140,11 @@ func (c *Deployer) TraefikConfig(ctx context.Context, serverID, token string) ([
 			}
 		}
 		m := maintenance[svc.ProjectID]
-		if !m.Enabled {
+		if !m.Enabled && !closed[svc.Domain] {
 			continue
 		}
 		var appChain []string
-		if len(m.AllowIPs) > 0 {
+		if len(m.AllowIPs) > 0 && !closed[svc.Domain] {
 			if appChain, err = c.routerChain(ctx, svc, name); err != nil {
 				c.log.Warn("maintenance allowlist: read the app's router", "service", svc.ID, "err", err)
 			}

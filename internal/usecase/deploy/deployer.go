@@ -88,6 +88,10 @@ type Manager interface {
 	// Network: a service's routing and domains, DNS, ports, basic auth.
 	RouteFor(ctx context.Context, svc domain.Service) network.Routing
 	CheckDomain(ctx context.Context, s domain.Service, serverID string, others []domain.Service) error
+	// EnsureAccess fails unless Cloudflare Access protects svc's domain, when set.
+	EnsureAccess(ctx context.Context, svc domain.Service) error
+	AccessOf(ctx context.Context, svc domain.Service) network.AccessView
+	ProtectedHosts(ctx context.Context, serverID string) (map[string]bool, error)
 	DNSStatusOf(ctx context.Context, host string) *network.DNSStatus
 	KickDNS()
 	ViaTunnel(ctx context.Context, serverID string) bool

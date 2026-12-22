@@ -175,6 +175,7 @@ services:
 | `secrets` | list of env keys | apps | Which `environment` entries are secrets (write-only in the UI and API, masked everywhere, exported only with secrets). Without it, the values given as `${NAME}` are (see [Values](#values-references-and-secrets)). |
 | `password` | string, usually `${NAME}` | databases | The database's password at creation, to keep the credentials of a moved database. Empty generates one. It can't change afterwards. |
 | `middlewares` | mapping | public apps | Applied by Traefik to every request, below. |
+| `access` | mapping | public apps | Who Cloudflare Access lets in, below and in [Domains](/docs/domains#cloudflare-access). |
 | `routes` | list | public apps | Only some paths of the domain reach the app, each over its own scheme and port, below and in [Domains](/docs/domains#path-routes). Without it, the whole domain goes to `port`, or every path the other services sharing the domain don't list. |
 | `uptime` | mapping | public apps | An [uptime check](/docs/monitoring#uptime-checks) of the domain, below. `uptime: {}` checks `/` with the defaults. Without it, the app has no check: applying the file removes one set in the UI. |
 | `jobs` | mapping of names | apps | [Scheduled jobs](/docs/jobs), below. Without it, the app has none: applying the file removes the ones set in the UI. Left out of previews. |
@@ -188,6 +189,14 @@ services:
 | `ip_allowlist` | Up to 50 IPs or CIDR ranges allowed to connect. |
 | `rate_limit` | `average` requests per second per client IP, with bursts up to `burst` (defaults to `average`). |
 | `headers` | Response headers to set (up to 20); an empty value removes the header. |
+
+`access`, `cloudflare` with at least one entry:
+
+| Field | Meaning |
+|---|---|
+| `emails` | Email addresses let in. |
+| `email_domains` | Every address of these domains (`example.com`). |
+| `groups` | IDs of [Access groups](https://developers.cloudflare.com/cloudflare-one/identity/users/groups/) of the Cloudflare account. |
 
 `routes`, each entry:
 

@@ -106,3 +106,13 @@ func (a *API) syncCloudflare(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, v)
 }
+
+// serviceAccess is an app's Cloudflare Access; PATCH /api/services/{id} sets it.
+func (a *API) serviceAccess(w http.ResponseWriter, r *http.Request) {
+	v, err := a.core.ServiceAccess(r.Context(), r.PathValue("id"))
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}

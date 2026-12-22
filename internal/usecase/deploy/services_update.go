@@ -42,7 +42,9 @@ type ServicePatch struct {
 	Volumes []domain.Volume `json:"volumes"`
 	// Middlewares replaces the app's middlewares; nil keeps them.
 	Middlewares *network.MiddlewaresInput `json:"middlewares"`
-	PreBackup   *string                   `json:"preBackup"`
+	// Access replaces what protects the domain; nil keeps it.
+	Access    *domain.Access `json:"access"`
+	PreBackup *string        `json:"preBackup"`
 	// PublishedPorts replaces the app's published ports; nil keeps them.
 	PublishedPorts []domain.PublishedPort `json:"publishedPorts"`
 	// Routes replaces the app's routes; nil keeps them.
@@ -94,6 +96,13 @@ func (c *Deployer) updateService(ctx context.Context, id string, p ServicePatch)
 	if err := c.validate(ctx, svc); err != nil {
 		return domain.Service{}, err
 	}
+	accessChanged := !network.SameAccess(old.Access, svc.Access)
+	if accessChanged && svc.Access.Cloudflare != nil {
+		// It applies right away: on is never saved over an open domain.
+		if err := c.mgr.EnsureAccess(ctx, svc); err != nil {
+			return domain.Service{}, err
+		}
+	}
 	if err := c.mgr.ErrorsIdentity(ctx, &svc); err != nil {
 		return domain.Service{}, err
 	}
@@ -122,7 +131,7 @@ func (c *Deployer) updateService(ctx context.Context, id string, p ServicePatch)
 	if svc.Replicas != old.Replicas {
 		c.mgr.Kick() // scaling applies right away, other changes on the next deploy
 	}
-	if svc.Domain != old.Domain {
+	if svc.Domain != old.Domain || accessChanged {
 		c.mgr.KickDNS()
 	}
 	if svc.Analytics != old.Analytics || svc.Analytics && (svc.Domain != old.Domain ||
@@ -239,6 +248,9 @@ func (c *Deployer) patched(old domain.Service, p ServicePatch) (domain.Service, 
 		if svc.Middlewares, err = network.MergeMiddlewares(*p.Middlewares, old.Middlewares); err != nil {
 			return domain.Service{}, err
 		}
+	}
+	if p.Access != nil {
+		svc.Access = network.NormalizeAccess(*p.Access)
 	}
 	if svc.Kind.IsDatabase() {
 		if err := data.CheckDatabaseUpdate(old, svc); err != nil {

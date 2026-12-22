@@ -71,6 +71,8 @@ export type Service = {
   volumes: Volume[];
   /** Traefik middlewares on the public domain (apps only). */
   middlewares: Middlewares;
+  /** What protects the domain before requests reach the server. */
+  access: { cloudflare?: CloudflareAccess | null };
   /** Runs (sh -c) in a replica before each volume backup. */
   preBackup: string;
   /** Host ports bound straight to the container (apps only); such an app runs one replica. */
@@ -173,6 +175,9 @@ export type MiddlewaresInput = {
 };
 
 /** How an app's container runs beyond its image: compose's command, user, tmpfs… */
+/** Who Cloudflare Access lets in: anyone matching one of these. groups are IDs. */
+export type CloudflareAccess = { emails?: string[]; emailDomains?: string[]; groups?: string[] };
+
 export type Runtime = {
   /** Replaces the image's CMD. */
   command?: string[];
@@ -244,6 +249,7 @@ export type ServiceInput = {
   preDeploy?: string;
   volumes?: Volume[];
   middlewares?: MiddlewaresInput;
+  access?: Service["access"];
   preBackup?: string;
   publishedPorts?: PublishedPort[];
   routes?: Route[];

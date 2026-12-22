@@ -312,7 +312,8 @@ function ConnectCloudflareDialog() {
             description={
               <>
                 Permissions: <Mono>Zone › Zone › Read</Mono>, <Mono>Zone › DNS › Edit</Mono>, and{" "}
-                <Mono>Account › Cloudflare Tunnel › Edit</Mono> with a tunnel.
+                <Mono>Account › Cloudflare Tunnel › Edit</Mono> with a tunnel, plus <Mono>Account › Access: Apps and Policies › Edit</Mono> to use
+                Cloudflare Access.
               </>
             }
           />

@@ -133,7 +133,7 @@ func validateService(s domain.Service) error {
 		if len(s.Volumes) > 0 || s.PreBackup != "" {
 			return fmt.Errorf("%w: databases keep their data in their own volume, backed up as is", ErrInvalid)
 		}
-		if !s.Middlewares.IsZero() || len(s.PublishedPorts) > 0 || len(s.Routes) > 0 {
+		if !s.Middlewares.IsZero() || s.Access.Cloudflare != nil || len(s.PublishedPorts) > 0 || len(s.Routes) > 0 {
 			return fmt.Errorf("%w: databases are never public, so take no middlewares, routes or published ports", ErrInvalid)
 		}
 		if s.StopGraceSeconds != 0 {
@@ -154,6 +154,9 @@ func validateService(s domain.Service) error {
 		return err
 	}
 	if err := network.ValidateMiddlewares(s.Middlewares); err != nil {
+		return err
+	}
+	if err := network.ValidateAccess(s.Access); err != nil {
 		return err
 	}
 	if err := network.ValidatePorts(s); err != nil {

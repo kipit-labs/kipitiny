@@ -105,6 +105,7 @@ var routeAccess = map[string]access{
 	"POST /api/projects/{id}/services":                         onProject(identity.PermSettings),
 	"POST /api/projects/{id}/backups":                          onProject(identity.PermBackups),
 	"GET /api/services/{id}":                                   onService(identity.PermView),
+	"GET /api/services/{id}/access":                            onService(identity.PermDomains),
 	"PATCH /api/services/{id}":                                 onService(identity.PermSettings),
 	"DELETE /api/services/{id}":                                onService(identity.PermDelete),
 	"PUT /api/services/{id}/name":                              onService(identity.PermSettings),

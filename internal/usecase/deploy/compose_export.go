@@ -226,6 +226,9 @@ func exportFile(p domain.Project, svcs []domain.Service, checks map[string]domai
 			}
 			cs.X.Middlewares = cm
 		}
+		if a := s.Access.Cloudflare; a != nil {
+			cs.X.Access = &compose.Access{Cloudflare: &compose.CloudflareAccess{Emails: a.Emails, EmailDomains: a.EmailDomains, Groups: a.Groups}}
+		}
 		if chk, ok := checks[s.ID]; ok {
 			cs.X.Uptime = composeUptime(chk)
 		}

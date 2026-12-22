@@ -15,7 +15,7 @@ import (
 	"github.com/kipit-labs/kipitiny/internal/domain/cloudflare"
 )
 
-// StartDNSSync keeps Cloudflare DNS records and tunnel routes in line with
+// StartDNSSync keeps Cloudflare DNS records, tunnel routes and Access in line with
 // service domains: now, after changes, every ten minutes, and on demand
 // (SyncDNS).
 func (c *Network) StartDNSSync() error {
@@ -101,6 +101,11 @@ func (c *Network) syncDNS(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	// First: no hostname is routed before it is protected.
+	access, removeAccess, err := c.syncAccess(ctx, cf, zones)
+	if err != nil {
+		return err
+	}
 	status := map[string]DNSStatus{}
 	for host, w := range wants {
 		status[host] = c.applyRecord(ctx, cf, w)
@@ -124,6 +129,9 @@ func (c *Network) syncDNS(ctx context.Context) error {
 	}
 
 	tunnelErr := c.syncTunnelRoutes(ctx, cf, wants)
+	if tunnelErr == "" {
+		removeAccess()
+	}
 
 	sslModes := map[string]string{}
 	domains, _ := c.store.ListDomains(ctx)
@@ -136,7 +144,7 @@ func (c *Network) syncDNS(ctx context.Context) error {
 	}
 
 	s.mu.Lock()
-	s.zones, s.zonesErr, s.tunnelErr, s.status, s.sslModes, s.syncedAt = zones, "", tunnelErr, status, sslModes, time.Now()
+	s.zones, s.zonesErr, s.tunnelErr, s.status, s.access, s.sslModes, s.syncedAt = zones, "", tunnelErr, status, access, sslModes, time.Now()
 	s.mu.Unlock()
 	return nil
 }

@@ -46,7 +46,7 @@ func checkServiceChange(ctx context.Context, old, svc domain.Service) error {
 			return err
 		}
 	}
-	if svc.Domain != old.Domain || !reflect.DeepEqual(svc.Middlewares, old.Middlewares) || !network.SameRoutes(svc.Routes, old.Routes) {
+	if svc.Domain != old.Domain || !reflect.DeepEqual(svc.Middlewares, old.Middlewares) || !network.SameAccess(svc.Access, old.Access) || !network.SameRoutes(svc.Routes, old.Routes) {
 		if err := identity.Authorize(ctx, svc.ProjectID, identity.PermDomains); err != nil {
 			return err
 		}
@@ -84,4 +84,13 @@ func checkSecretRefs(ctx context.Context, old, env map[string]string) error {
 		}
 	}
 	return nil
+}
+
+// ServiceAccess is an app's Cloudflare Access, with the groups it may let in.
+func (c *Deployer) ServiceAccess(ctx context.Context, id string) (network.AccessView, error) {
+	svc, err := c.store.GetService(ctx, id)
+	if err != nil {
+		return network.AccessView{}, err
+	}
+	return c.mgr.AccessOf(ctx, svc), nil
 }
