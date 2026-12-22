@@ -86,20 +86,11 @@ func (c *Monitoring) SetAnalytics(ctx context.Context, in AnalyticsSettings) (An
 		return AnalyticsSettings{}, fmt.Errorf("%w: analytics need a domain for the tracker script", domain.ErrInvalid)
 	}
 	if in.Domain != "" {
-		if !domain.ValidDomain(in.Domain) {
-			return AnalyticsSettings{}, fmt.Errorf("%w: invalid domain %q", domain.ErrInvalid, in.Domain)
-		}
-		if in.Domain == c.cfg.Domain {
-			return AnalyticsSettings{}, fmt.Errorf("%w: domain %q is the manager's own", domain.ErrInvalid, in.Domain)
-		}
-		svcs, err := c.store.ListAllServices(ctx)
-		if err != nil {
+		if err := c.checkOwnDomain(ctx, in.Domain); err != nil {
 			return AnalyticsSettings{}, err
 		}
-		for _, s := range svcs {
-			if s.Domain == in.Domain {
-				return AnalyticsSettings{}, fmt.Errorf("%w: domain %q is used by %s", domain.ErrInvalid, in.Domain, s.Name)
-			}
+		if in.Domain == c.StatusDomain(ctx) {
+			return AnalyticsSettings{}, fmt.Errorf("%w: domain %q is the status page's", domain.ErrInvalid, in.Domain)
 		}
 	}
 	if !c.cfg.Traefik.Enabled && in.Enabled {

@@ -31,7 +31,8 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120_000,
     env: {
-      KIPITINY_ADDR: `127.0.0.1:${port}`,
+      // Every address: Traefik fetches its configuration and the status page from the manager.
+      KIPITINY_ADDR: `:${port}`,
       KIPITINY_DATA_DIR: "e2e-data",
       KIPITINY_SETUP_TOKEN: SETUP_TOKEN,
       // The analytics server's image: make e2e builds it from the binary under test.

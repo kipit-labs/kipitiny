@@ -104,6 +104,8 @@ type Manager interface {
 	NotifyOOM(ctx context.Context, serviceID, replica string)
 	SaveUptime(ctx context.Context, chk domain.UptimeCheck) error
 	RemoveUptime(ctx context.Context, serviceID string) error
+	// StatusDomain is the status page's domain, "" when it is off.
+	StatusDomain(ctx context.Context) string
 	ErrorsEnv(ctx context.Context, project domain.Project, svc domain.Service) map[string]string
 	ErrorsIdentity(ctx context.Context, svc *domain.Service) error
 

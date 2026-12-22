@@ -1,4 +1,4 @@
-import { Bell, BookOpen, ChartNoAxesColumn, Brush, Fingerprint, GitFork, HardDrive, Globe, Info, KeyRound, KeySquare, LogIn, Mail, Network, Package, Palette, ScrollText, Server, Users, type LucideIcon } from "lucide-react";
+import { Activity, Bell, BookOpen, ChartNoAxesColumn, Brush, Fingerprint, GitFork, HardDrive, Globe, Info, KeyRound, KeySquare, LogIn, Mail, Network, Package, Palette, ScrollText, Server, Users, type LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import type { Feature } from "@/api";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
@@ -20,6 +20,7 @@ import { PasswordManagers } from "./PasswordManagers";
 import { Registries } from "./Registries";
 import { Servers } from "./Servers";
 import { SSOPage } from "./SSO";
+import { StatusPage } from "./StatusPage";
 import { Storage } from "./Storage";
 import { TokensPage } from "./Tokens";
 import { UsersPage } from "./Users";
@@ -131,6 +132,13 @@ export const settingsPages: SettingsPage[] = [
     label: "Analytics",
     icon: ChartNoAxesColumn,
     page: Analytics,
+  },
+  {
+    slug: "status-page",
+    group: "Integrations",
+    label: "Status page",
+    icon: Activity,
+    page: StatusPage,
   },
   {
     slug: "appearance",

@@ -53,6 +53,7 @@ const pages = [
   "/notifications",
   "/email",
   "/analytics",
+  "/status-page",
   "/appearance",
   "/cleanup",
   "/users",

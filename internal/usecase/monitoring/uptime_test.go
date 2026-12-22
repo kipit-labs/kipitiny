@@ -172,6 +172,9 @@ func TestUptimeChecks(t *testing.T) {
 		t.Errorf("sent %q", sent)
 	}
 	mu.Unlock()
+	if is, err := c.store.ListIncidents(ctx, []string{svc.ID}, time.Now().Add(-time.Hour), 10); err != nil || len(is) != 1 || is[0].EndedAt == nil {
+		t.Errorf("incidents: %+v %v", is, err)
+	}
 
 	c.uptime.runs = nil // a restart: the results come from the store
 	v, err = c.Uptime(ctx, svc.ID)

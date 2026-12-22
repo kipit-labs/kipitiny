@@ -21,8 +21,16 @@ type MonitoringRepository interface {
 	AddUptimeResult(ctx context.Context, serviceID string, at time.Time, ok bool, latency time.Duration) error
 	// ListUptimeHours returns the hours from since on, oldest first.
 	ListUptimeHours(ctx context.Context, serviceID string, since time.Time) ([]UptimeHour, error)
-	// PruneUptime deletes the hours before before.
+	// ListUptimeDays sums those services' hours by UTC day, from since's day on.
+	ListUptimeDays(ctx context.Context, serviceIDs []string, since time.Time) ([]UptimeDay, error)
+	// PruneUptime deletes the hours before before, and the incidents ended by then.
 	PruneUptime(ctx context.Context, before time.Time) error
+	// OpenIncident records that a service's check went down, CloseIncidents that it is back up.
+	OpenIncident(ctx context.Context, serviceID string, at time.Time) error
+	CloseIncidents(ctx context.Context, serviceID string, at time.Time) error
+	// ListIncidents returns those services' incidents open or ended since since, newest first.
+	ListIncidents(ctx context.Context, serviceIDs []string, since time.Time, limit int) ([]Incident, error)
+	SetIncidentMessage(ctx context.Context, id, message string) error
 	AddAudit(ctx context.Context, e AuditEntry) error
 	ListAudit(ctx context.Context, limit int) ([]AuditEntry, error)
 	// PruneAudit deletes entries older than before.
@@ -65,6 +73,23 @@ type UptimeHour struct {
 	Failures  int       `bun:"failures" json:"failures"`
 	// LatencyMS sums the response times of the successful checks.
 	LatencyMS int64 `bun:"latency_ms" json:"latencyMs"`
+}
+
+// UptimeDay counts the checks of a service in one UTC day (2006-01-02).
+type UptimeDay struct {
+	ServiceID string
+	Day       string
+	Checks    int
+	Failures  int
+}
+
+// Incident is a time an uptime check was down. Message is what an admin tells visitors about it.
+type Incident struct {
+	ID        string     `bun:"id,pk" json:"id"`
+	ServiceID string     `bun:"service_id" json:"serviceId"`
+	StartedAt time.Time  `bun:"started_at" json:"startedAt"`
+	EndedAt   *time.Time `bun:"ended_at" json:"endedAt,omitempty"`
+	Message   string     `bun:"message" json:"message"`
 }
 
 type AuditEntry struct {

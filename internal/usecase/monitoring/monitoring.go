@@ -42,7 +42,7 @@ type Manager interface {
 	// ResourceAlerts are the thresholds shown with the notification settings.
 	ResourceAlerts(ctx context.Context) domain.ResourceAlerts
 	// CertResolver picks how a router gets its certificate; KickDNS syncs
-	// DNS records soon (the analytics domain).
+	// DNS records soon (the analytics and status page domains).
 	CertResolver(ctx context.Context, serverID, domain string) string
 	KickDNS()
 }
@@ -109,6 +109,7 @@ type Monitoring struct {
 	UptimeHTTP *http.Client
 	pushMu     sync.Mutex // generating the VAPID keys
 	uptime     uptimeState
+	status     statusPage
 
 	analyticsMu    sync.Mutex
 	analyticsSites string     // container ID and hostnames last sent to the analytics server

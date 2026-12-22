@@ -336,11 +336,36 @@ func TestUptime(t *testing.T) {
 	if h := hs[0]; !h.Hour.Equal(h0) || h.Checks != 3 || h.Failures != 1 || h.LatencyMS != 150 {
 		t.Errorf("first hour: %+v", h)
 	}
+	if ds, err := s.ListUptimeDays(ctx, []string{svc.ID}, h0.Add(10*time.Hour)); err != nil || !reflect.DeepEqual(ds, []domain.UptimeDay{{ServiceID: svc.ID, Day: "2026-10-04", Checks: 4, Failures: 1}}) {
+		t.Errorf("days: %+v %v", ds, err)
+	}
+	for _, at := range []time.Time{h0.Add(-2 * time.Hour), h0.Add(2 * time.Hour)} {
+		if err := s.OpenIncident(ctx, svc.ID, at); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.CloseIncidents(ctx, svc.ID, at.Add(time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	incidents := func() int {
+		t.Helper()
+		is, err := s.ListIncidents(ctx, []string{svc.ID}, h0.AddDate(-1, 0, 0), 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(is)
+	}
+	if n := incidents(); n != 2 {
+		t.Errorf("incidents: %d", n)
+	}
 	if err := s.PruneUptime(ctx, h0.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if hs, _ := s.ListUptimeHours(ctx, svc.ID, h0); len(hs) != 1 || hs[0].Checks != 1 {
 		t.Errorf("after prune: %+v", hs)
+	}
+	if n := incidents(); n != 1 {
+		t.Errorf("incidents after prune: %d", n)
 	}
 
 	if err := s.DeleteUptimeCheck(ctx, svc.ID); err != nil {
@@ -348,6 +373,9 @@ func TestUptime(t *testing.T) {
 	}
 	if hs, _ := s.ListUptimeHours(ctx, svc.ID, h0); len(hs) != 0 {
 		t.Errorf("results kept after delete: %+v", hs)
+	}
+	if n := incidents(); n != 0 {
+		t.Errorf("incidents kept after delete: %d", n)
 	}
 	if err := s.DeleteUptimeCheck(ctx, svc.ID); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("delete again: %v", err)
