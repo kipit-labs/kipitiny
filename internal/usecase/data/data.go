@@ -6,6 +6,7 @@ package data
 import (
 	"context"
 	"log/slog"
+	"net"
 	"sync"
 
 	"github.com/kipit-labs/kipitiny/internal/config"
@@ -28,7 +29,7 @@ type Manager interface {
 	// credential to pull image with, "" for none.
 	DockerFor(serverID string) domain.ContainerRuntime
 	RegistryAuth(ctx context.Context, image string) string
-	// OwnImageRef is the manager's own image, which runs the SQLite helper.
+	// OwnImageRef is the manager's own image, which runs the SQLite and S3 helpers.
 	OwnImageRef() string
 	// GoBackground runs an operation the manager waits for on shutdown;
 	// ShuttingDown reports that it refuses new ones.
@@ -64,6 +65,8 @@ type Data struct {
 	cron domain.Cron
 	// openStorage opens a backup target's objects.
 	openStorage func(domain.BackupTarget) (Storage, error)
+	// openObjects is a client of an S3 server, connected through dial.
+	openObjects func(s domain.ObjectServer, dial func(context.Context) (net.Conn, error)) (Objects, error)
 	mgr         Manager
 	log         *slog.Logger
 	// bg ends when the manager stops: scheduled backups run under it.
@@ -81,6 +84,6 @@ type Data struct {
 }
 
 // New builds the data use cases; bg is the manager's background context.
-func New(bg context.Context, cfg *config.Config, store domain.Store, crypt domain.Encryption, cron domain.Cron, openStorage func(domain.BackupTarget) (Storage, error), steps *progress.Steps, mgr Manager, log *slog.Logger) *Data {
-	return &Data{cfg: cfg, store: store, crypt: crypt, cron: cron, openStorage: openStorage, mgr: mgr, log: log, bg: bg, steps: steps, verifySem: make(chan struct{}, 1)}
+func New(bg context.Context, cfg *config.Config, store domain.Store, crypt domain.Encryption, cron domain.Cron, openStorage func(domain.BackupTarget) (Storage, error), openObjects func(domain.ObjectServer, func(context.Context) (net.Conn, error)) (Objects, error), steps *progress.Steps, mgr Manager, log *slog.Logger) *Data {
+	return &Data{cfg: cfg, store: store, crypt: crypt, cron: cron, openStorage: openStorage, openObjects: openObjects, mgr: mgr, log: log, bg: bg, steps: steps, verifySem: make(chan struct{}, 1)}
 }

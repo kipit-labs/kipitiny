@@ -64,7 +64,7 @@ export function FilesTab({ svc, onBackups }: { svc: Service; onBackups: () => vo
       });
     else toast.success(message);
   };
-  const uploads = useUploads(svc.id, refresh, (n) => changed(n === 1 ? "File uploaded" : `${n} files uploaded`));
+  const uploads = useUploads((path, file, opts) => api.uploadVolumeFile(svc.id, path, file, opts), refresh, (n) => changed(n === 1 ? "File uploaded" : `${n} files uploaded`));
 
   const mkdir = useMutation({
     meta: { error: "Couldn't create the folder" },

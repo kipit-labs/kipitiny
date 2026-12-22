@@ -129,9 +129,9 @@ func TestDataBrowserSQLiteDocker(t *testing.T) {
 	}
 
 	// The helper wrote as the file's owner: nothing beside it is root's.
-	h := c.files.helpers[helperKey(svc.ID, true)]
+	h := c.files.helpers[helperKey(svc.ID, helperSQLite)]
 	var out bytes.Buffer
-	if err := c.helperExec(ctx, svc, false, domain.ExecOptions{Cmd: []string{"find", "/v/data/db", "!", "-user", "1000"}}, func(r io.Reader) error {
+	if err := c.helperExec(ctx, svc, helperFiles, domain.ExecOptions{Cmd: []string{"find", "/v/data/db", "!", "-user", "1000"}}, func(r io.Reader) error {
 		_, err := out.ReadFrom(r)
 		return err
 	}); err != nil || out.Len() != 0 || h == nil {

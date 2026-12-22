@@ -318,7 +318,7 @@ func toContainer(s container.Summary) domain.Container {
 func toContainerInfo(in container.InspectResponse) domain.ContainerInfo {
 	info := domain.ContainerInfo{ID: in.ID, Name: in.Name, RestartCount: in.RestartCount}
 	if in.Config != nil {
-		info.Image, info.Labels = in.Config.Image, in.Config.Labels
+		info.Image, info.Labels, info.Env = in.Config.Image, in.Config.Labels, in.Config.Env
 	}
 	if st := in.State; st != nil {
 		info.State = &domain.ContainerState{

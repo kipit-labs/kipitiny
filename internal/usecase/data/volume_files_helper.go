@@ -52,15 +52,25 @@ func (c *Data) filesExecIn(ctx context.Context, svc domain.Service, vol fileVolu
 		opts.User = "0" // whatever user the image runs as
 		return filesStream(ctx, c.mgr.DockerFor(svc.ServerID), id, opts, read)
 	}
-	return c.helperExec(ctx, svc, false, opts, read)
+	return c.helperExec(ctx, svc, helperFiles, opts, read)
 }
 
-// helperExec runs opts in svc's helper (the SQLite one if sqlite), retried
+// helperKind is what a helper container of a service is for.
+type helperKind string
+
+const (
+	helperFiles  helperKind = "files"
+	helperSQLite helperKind = "sqlite"
+	// helperObjects is in the network of an S3 server's container.
+	helperObjects helperKind = "objects"
+)
+
+// helperExec runs opts in svc's helper of a kind, retried
 // once in a new helper if it was removed behind the manager's back, unless
 // stdin can't be rewound.
-func (c *Data) helperExec(ctx context.Context, svc domain.Service, sqlite bool, opts domain.ExecOptions, read func(io.Reader) error) error {
+func (c *Data) helperExec(ctx context.Context, svc domain.Service, kind helperKind, opts domain.ExecOptions, read func(io.Reader) error) error {
 	for attempt := 0; ; attempt++ {
-		h, id, err := c.acquireFilesHelper(ctx, svc, sqlite)
+		h, id, err := c.acquireFilesHelper(ctx, svc, kind, "")
 		if err != nil {
 			return err
 		}
@@ -82,11 +92,8 @@ func (c *Data) helperExec(ctx context.Context, svc domain.Service, sqlite bool, 
 }
 
 // helperKey names svc's helper of a kind in filesState.
-func helperKey(serviceID string, sqlite bool) string {
-	if sqlite {
-		return serviceID + "/sqlite"
-	}
-	return serviceID
+func helperKey(serviceID string, kind helperKind) string {
+	return serviceID + "/" + string(kind)
 }
 
 // filesStream runs opts in container id and hands its stdout to read. If read
@@ -144,18 +151,18 @@ func (c *Data) filesContainer(ctx context.Context, svc domain.Service, ref strin
 	return "", fmt.Errorf("%w: container %s of %s isn't running (it may have been replaced by a deploy)", ErrInvalid, id, svc.Name)
 }
 
-// acquireFilesHelper returns svc's running helper (the SQLite one if
-// sqlite), marked busy until releaseFilesHelper.
-func (c *Data) acquireFilesHelper(ctx context.Context, svc domain.Service, sqlite bool) (*filesHelper, string, error) {
+// acquireFilesHelper returns svc's running helper of a kind, marked busy until
+// releaseFilesHelper. container is the one helperObjects joins the network of.
+func (c *Data) acquireFilesHelper(ctx context.Context, svc domain.Service, kind helperKind, container string) (*filesHelper, string, error) {
 	vols := fileVolumes(svc)
-	if len(vols) == 0 {
+	if len(vols) == 0 && kind != helperObjects {
 		return nil, "", fmt.Errorf("%w: %s has no volumes", ErrInvalid, svc.Name)
 	}
 	names := make([]string, len(vols))
 	for i, v := range vols {
 		names[i] = v.name
 	}
-	sig := svc.ServerID + "|" + strconv.FormatBool(filesReadOnly(svc)) + "|" + strings.Join(names, ",")
+	sig := svc.ServerID + "|" + container + "|" + strconv.FormatBool(filesReadOnly(svc)) + "|" + strings.Join(names, ",")
 
 	if c.mgr.ShuttingDown() {
 		return nil, "", ErrShuttingDown
@@ -164,7 +171,7 @@ func (c *Data) acquireFilesHelper(ctx context.Context, svc domain.Service, sqlit
 	if c.files.helpers == nil {
 		c.files.helpers = map[string]*filesHelper{}
 	}
-	key := helperKey(svc.ID, sqlite)
+	key := helperKey(svc.ID, kind)
 	h := c.files.helpers[key]
 	if h == nil {
 		h = &filesHelper{key: key, serviceID: svc.ID}
@@ -183,10 +190,14 @@ func (c *Data) acquireFilesHelper(ctx context.Context, svc domain.Service, sqlit
 		mounts := helperMounts(svc, names, filesReadOnly(svc))
 		var id string
 		var err error
-		if sqlite {
-			id, err = c.startSQLiteHelper(ctx, dk, "kipitiny-sqlite-"+strings.ToLower(ids.New()), mounts)
-		} else {
-			id, err = startVolumeHelper(ctx, dk, "kipitiny-files-"+strings.ToLower(ids.New()), mounts)
+		name := "kipitiny-" + string(kind) + "-" + strings.ToLower(ids.New())
+		switch kind {
+		case helperSQLite:
+			id, err = c.startOwnHelper(ctx, dk, name, "none", mounts)
+		case helperObjects:
+			id, err = c.startOwnHelper(ctx, dk, name, "container:"+container, nil)
+		default:
+			id, err = startVolumeHelper(ctx, dk, name, mounts)
 		}
 		if err != nil {
 			return nil, "", fmt.Errorf("start file helper: %w", err)
@@ -243,8 +254,9 @@ func (c *Data) expireFilesHelper(h *filesHelper, t *time.Timer) {
 // CloseFilesHelper removes svc's helpers, if any, so its volumes are no
 // longer in use (before they are deleted). A transfer running in one is cut.
 func (c *Data) CloseFilesHelper(serviceID string) {
-	c.closeHelper(helperKey(serviceID, false))
-	c.closeHelper(helperKey(serviceID, true))
+	for _, kind := range []helperKind{helperFiles, helperSQLite, helperObjects} {
+		c.closeHelper(helperKey(serviceID, kind))
+	}
 }
 
 func (c *Data) closeHelper(key string) {

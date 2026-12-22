@@ -66,6 +66,13 @@ func main() {
 			// The data browser's SQLite client, run in a helper container of
 			// this image that mounts an app's volumes (app.sqliteRun).
 			os.Exit(sqlitehelper.Main(os.Args[2:], os.Stdin, os.Stdout))
+		case "dial":
+			// A connection to an app's port, on stdin and stdout, run in a
+			// helper container in its network (the objects browser).
+			if len(os.Args) != 3 || dial(os.Args[2], os.Stdin, os.Stdout) != nil {
+				os.Exit(1)
+			}
+			os.Exit(0)
 		case "healthcheck":
 			// Docker HEALTHCHECK for the manager image, which has no curl.
 			if probeCheck(healthURL(config.Load().Addr)) != nil {

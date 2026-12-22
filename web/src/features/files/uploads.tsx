@@ -5,7 +5,8 @@ import { Spinner } from "@kipit-labs/kipitidy/spinner";
 import { friendlyError } from "@/lib/errors";
 import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { ApiError, api } from "../../api";
+import type { UploadOptions } from "@/lib/upload";
+import { ApiError } from "../../api";
 
 /** Files sent at once. */
 const PARALLEL = 2;
@@ -26,17 +27,20 @@ export type Picked = { file: File; rel: string };
 
 let nextId = 0;
 
+/** Writes a file where path says; an existing one is a 409 unless overwrite. */
+type Send = (path: string, file: File, opts: UploadOptions & { overwrite?: boolean }) => Promise<unknown>;
+
 /**
- * The upload queue of a service's volumes: files go PARALLEL at a time, an
+ * The upload queue of a browser of files: they go PARALLEL at a time, an
  * existing file waits for the user to replace or skip it. onDone runs as each
  * file lands (to refresh the listing), onIdle once the queue drains.
  */
-export function useUploads(serviceId: string, onDone: () => void, onIdle: (written: number) => void) {
+export function useUploads(send: Send, onDone: () => void, onIdle: (written: number) => void) {
   const [items, setItems] = useState<Upload[]>([]);
   const aborts = useRef(new Map<number, AbortController>());
   const written = useRef(0);
-  const callbacks = useRef({ onDone, onIdle });
-  callbacks.current = { onDone, onIdle };
+  const callbacks = useRef({ send, onDone, onIdle });
+  callbacks.current = { send, onDone, onIdle };
 
   const patch = useCallback((id: number, p: Partial<Upload>) => setItems((all) => all.map((u) => (u.id === id ? { ...u, ...p } : u))), []);
 
@@ -53,8 +57,8 @@ export function useUploads(serviceId: string, onDone: () => void, onIdle: (writt
       const ctl = new AbortController();
       aborts.current.set(u.id, ctl);
       patch(u.id, { state: "sending", sent: 0, error: undefined });
-      api
-        .uploadVolumeFile(serviceId, u.path, u.file, { overwrite: u.overwrite, signal: ctl.signal, onProgress: (sent) => patch(u.id, { sent }) })
+      callbacks.current
+        .send(u.path, u.file, { overwrite: u.overwrite, signal: ctl.signal, onProgress: (sent) => patch(u.id, { sent }) })
         .then(() => {
           written.current++;
           patch(u.id, { state: "done", sent: u.file.size });
@@ -67,7 +71,7 @@ export function useUploads(serviceId: string, onDone: () => void, onIdle: (writt
         })
         .finally(() => aborts.current.delete(u.id));
     }
-  }, [items, serviceId, patch]);
+  }, [items, patch]);
 
   const add = (dir: string, picked: Picked[]) =>
     setItems((all) => [

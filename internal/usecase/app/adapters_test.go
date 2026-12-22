@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+	"net"
 	"net/http"
 
 	"github.com/kipit-labs/kipitiny/internal/config"
@@ -48,6 +50,9 @@ func testAdapters(cfg config.Config, local *docker.Client) Adapters {
 		// Local backup targets are under the data directory.
 		OpenStorage: func(t domain.BackupTarget) (data.Storage, error) {
 			return storage.Open(t, storage.Env{DataDir: cfg.DataDir})
+		},
+		OpenObjects: func(s domain.ObjectServer, dial func(context.Context) (net.Conn, error)) (data.Objects, error) {
+			return storage.OpenObjects(s, dial)
 		},
 		SMTP:                smtp.Client{},
 		Channels:            notify.Channels{},

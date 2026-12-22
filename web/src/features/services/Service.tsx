@@ -24,6 +24,8 @@ import { DeployErrorsBanner, ErrorsTab } from "@/features/services/errors-tab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kipit-labs/kipitidy/tabs";
 import { useAccess } from "@/lib/access";
 import { FilesTab } from "@/features/files/files-tab";
+import { hasObjects } from "@/features/objects/objects";
+import { ObjectsTab } from "@/features/objects/objects-tab";
 import { useTab } from "@/hooks/use-tab";
 import { serviceState, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -59,7 +61,7 @@ export function Service() {
   });
   const deploying = deployments.data?.some((d) => d.status === "running") ?? false;
   const [selected, setSelected] = useState<string | null>(null);
-  const [tab, setTab] = useTab(["overview", "deployments", "logs", "terminal", "data", "files", "environment", "jobs", "backups", "analytics", "errors", "settings"], "overview");
+  const [tab, setTab] = useTab(["overview", "deployments", "logs", "terminal", "data", "files", "objects", "environment", "jobs", "backups", "analytics", "errors", "settings"], "overview");
   const git = useProjectGit(service.data?.projectId ?? "");
   const gitManaged = !!git.data;
   const { can } = useAccess();
@@ -238,6 +240,7 @@ export function Service() {
             {may("terminal") && <TabsTrigger value="terminal">Terminal</TabsTrigger>}
             {hasData && may("data") && <TabsTrigger value="data">Data</TabsTrigger>}
             {may("files") && <TabsTrigger value="files">Files</TabsTrigger>}
+            {hasObjects(svc) && may("data") && <TabsTrigger value="objects">Objects</TabsTrigger>}
             <TabsTrigger value="environment">Environment</TabsTrigger>
             {svc.kind === "app" && <TabsTrigger value="jobs">Jobs</TabsTrigger>}
             {canBackup(svc) && <TabsTrigger value="backups">Backups</TabsTrigger>}
@@ -291,6 +294,11 @@ export function Service() {
           {may("files") && (
             <TabsContent value="files">
               <FilesTab svc={svc} onBackups={() => setTab("backups")} />
+            </TabsContent>
+          )}
+          {hasObjects(svc) && may("data") && (
+            <TabsContent value="objects">
+              <ObjectsTab svc={svc} writable={may("data-write")} />
             </TabsContent>
           )}
           {svc.analytics && (
