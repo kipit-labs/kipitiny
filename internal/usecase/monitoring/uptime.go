@@ -23,8 +23,10 @@ const (
 	uptimeUpAfter   = 2
 	// uptimeRecent is how many results each check keeps.
 	uptimeRecent = 60
-	// uptimeKeep is how long hourly counts are kept.
-	uptimeKeep = 30 * 24 * time.Hour
+	// uptimeKeep is how long hourly counts and incidents are kept: what the
+	// status page shows.
+	uptimeKeep  = (statusDays + 1) * 24 * time.Hour
+	uptimeMonth = 30 * 24 * time.Hour
 
 	DefaultUptimeInterval = 60
 	DefaultUptimeTimeout  = 10
@@ -214,6 +216,9 @@ func (c *Monitoring) runUptime(ctx context.Context, chk domain.UptimeCheck, r *u
 	if err := c.store.SetUptimeState(ctx, chk.ServiceID, down, out.At); err != nil && !errors.Is(err, domain.ErrNotFound) {
 		c.log.Warn("save uptime state", "service", svc.Name, "err", err)
 	}
+	if err := c.recordIncident(ctx, chk.ServiceID, down, out.At); err != nil {
+		c.log.Warn("save incident", "service", svc.Name, "err", err)
+	}
 	c.notifyUptime(ctx, svc, url, down, lastError, since, out.At)
 }
 
@@ -301,13 +306,13 @@ func (c *Monitoring) Uptime(ctx context.Context, serviceID string) (UptimeView, 
 	c.uptime.mu.Unlock()
 
 	now := time.Now()
-	hours, err := c.store.ListUptimeHours(ctx, serviceID, now.Add(-uptimeKeep))
+	hours, err := c.store.ListUptimeHours(ctx, serviceID, now.Add(-uptimeMonth))
 	if err != nil {
 		return UptimeView{}, err
 	}
 	v.Uptime24h, v.AvgLatencyMS = uptimeOver(hours, now.Add(-24*time.Hour))
 	v.Uptime7d, _ = uptimeOver(hours, now.Add(-7*24*time.Hour))
-	v.Uptime30d, _ = uptimeOver(hours, now.Add(-uptimeKeep))
+	v.Uptime30d, _ = uptimeOver(hours, now.Add(-uptimeMonth))
 	return v, nil
 }
 

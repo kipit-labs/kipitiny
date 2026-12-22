@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/kipit-labs/kipitiny/internal/domain"
 	"github.com/kipit-labs/kipitiny/internal/usecase/deploy"
 	"github.com/kipit-labs/kipitiny/internal/usecase/identity"
 	"github.com/kipit-labs/kipitiny/internal/usecase/network"
@@ -22,8 +23,8 @@ const (
 	customPageCSP = "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
 )
 
-// Pages serves the maintenance pages Traefik shows for apps that can't
-// answer, and the configuration Traefik routes them with. Public: visitors
+// Pages serves the public status page, the maintenance pages Traefik shows
+// for apps that can't answer, and the configuration Traefik routes them with. Public: visitors
 // of any app reach it through Traefik, whatever the request (a form post to
 // an app that is down too).
 func Pages(c *app.App, log *slog.Logger) http.Handler {
@@ -44,6 +45,23 @@ func Pages(c *app.App, log *slog.Logger) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(b)
+	})
+	mux.HandleFunc(network.StatusPath, func(w http.ResponseWriter, r *http.Request) {
+		body, err := c.StatusPageHTML(r.Context())
+		h := w.Header()
+		h.Set("Cache-Control", "no-store")
+		switch {
+		case errors.Is(err, domain.ErrNotFound):
+			http.Error(w, "Not found", http.StatusNotFound)
+			return
+		case err != nil:
+			log.Error("status page", "err", err)
+			http.Error(w, "The status page is unavailable, try again soon", http.StatusInternalServerError)
+			return
+		}
+		h.Set("Content-Type", "text/html; charset=utf-8")
+		h.Set("Content-Security-Policy", pageCSP)
+		_, _ = w.Write(body)
 	})
 	mux.HandleFunc(network.PagesPath+"down", func(w http.ResponseWriter, r *http.Request) {
 		writePage(w, r, c.MaintenancePage(r.Context(), "", r.URL.Query().Get("url")))

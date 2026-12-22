@@ -12,6 +12,7 @@ import (
 
 	"github.com/kipit-labs/kipitiny/internal/config"
 	"github.com/kipit-labs/kipitiny/internal/domain"
+	"github.com/kipit-labs/kipitiny/internal/usecase/monitoring"
 	"github.com/kipit-labs/kipitiny/internal/usecase/network"
 )
 
@@ -122,7 +123,9 @@ type dynamicConfig struct {
 
 func TestTraefikConfig(t *testing.T) {
 	ctx := context.Background()
-	c := newTestCore(t, config.Config{})
+	withTraefik := config.Config{}
+	withTraefik.Traefik.Enabled = true
+	c := newTestCore(t, withTraefik)
 	p, err := c.store.CreateProject(ctx, domain.Project{Name: "shop", ServerID: domain.LocalServerID})
 	if err != nil {
 		t.Fatal(err)
@@ -184,5 +187,21 @@ func TestTraefikConfig(t *testing.T) {
 	r = get().HTTP.Routers[name+"-maintenance"]
 	if r.Priority != maintenancePriority || r.Service != network.PagesService+"@file" || r.Rule != "Host(`shop.example.com`)" {
 		t.Errorf("maintenance router = %+v", r)
+	}
+
+	if _, err := c.SetStatusPage(ctx, monitoring.StatusPageSettings{Enabled: true, Domain: "status.example.com"}); err != nil {
+		t.Fatal(err)
+	}
+	// Whatever the path, the status page's domain gives only the page.
+	cfg = get()
+	r = cfg.HTTP.Routers[statusRouter]
+	if r.Rule != "Host(`status.example.com`)" || r.Service != network.PagesService+"@file" || r.TLS["certResolver"] != network.CertResolverTLS || !slices.Equal(r.Middlewares, []string{statusRouter}) {
+		t.Errorf("status page router = %+v", r)
+	}
+	if got := string(cfg.HTTP.Middlewares[statusRouter]["replacePath"]); got != `{"path":"/api/pages/status"}` {
+		t.Errorf("status page path = %s", got)
+	}
+	if _, err := c.CreateService(ctx, p.ID, ServiceInput{Name: "thief", Kind: domain.ServiceKindApp, Image: "nginx", Replicas: 1, Domain: "status.example.com", Port: 80}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("an app took the status page's domain: %v", err)
 	}
 }

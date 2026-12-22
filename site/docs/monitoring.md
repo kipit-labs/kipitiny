@@ -80,8 +80,30 @@ a project synced from git can only set it there.
   2 successful ones, so one slow answer doesn't flood the channels
   (`uptime.down`, `uptime.up`).
 - The last 60 results are shown with their response time; hourly availability
-  is kept for 30 days. Both survive manager restarts and updates.
+  is kept for 90 days. Both survive manager restarts and updates.
 - A check pauses while the service is stopped or not deployed yet.
+
+## Status page
+
+*Settings › Status page* (admins) publishes a page on a domain of its own,
+such as `status.example.com`, that tells anyone whether your apps are up. No
+sign-in, no script, nothing to deploy.
+
+Pick any app with an [uptime check](#uptime-checks), from any project, and give
+it the name visitors read. For each, the page shows:
+
+- its state: **Operational**, **Down**, **Maintenance** (its project is in
+  [maintenance mode](/docs/domains#maintenance-page)) or **Not monitored** (its
+  check is paused, or the app is stopped);
+- its availability per day over the last 90 days, in UTC. History starts with
+  the check; before this version it was kept 30 days.
+
+Below them, the last 20 **incidents**: each time a check went down and came back
+up. Write a message on one in the settings to tell visitors what happened.
+
+The page never shows a project, a server, an address or an error, and its domain
+serves nothing else of the manager. It is up to 30 seconds late. The manager
+serves it: when the manager's server is down, so is the page.
 
 ## Email
 

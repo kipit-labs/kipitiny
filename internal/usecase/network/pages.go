@@ -10,6 +10,8 @@ const (
 	// PagesPath is where the manager serves maintenance pages and the
 	// Traefik configuration that routes to them.
 	PagesPath = "/api/pages/"
+	// StatusPath is the public status page.
+	StatusPath = PagesPath + "status"
 )
 
 const (

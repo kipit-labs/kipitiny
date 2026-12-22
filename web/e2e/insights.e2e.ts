@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { ANALYTICS_DOMAIN, expect, test } from "./fixtures";
-import { newApp, newProject } from "./steps";
+import { newApp, newProject, sidebar } from "./steps";
 
 // The analytics server global-setup turned on, reached through Traefik's HTTPS port: on this machine with a dind,
 // on the runner's host in CI (make e2e). Its certificate is Traefik's own.
@@ -109,4 +109,48 @@ test("see an error an app reported in its Errors tab, then resolve it", async ({
   await expect(tab.getByText("No open issues.")).toBeVisible();
   await tab.getByRole("radio", { name: /^Resolved/ }).click();
   await expect(issue).toBeVisible();
+});
+
+// The manager has one status page: a phone and a desktop publishing theirs at once would undo each other.
+test("publish a status page that shows an app under its public name only", async ({ page, account, phone }) => {
+  test.skip(phone, "one status page per manager");
+  const domain = `${account.username}-status.localhost`;
+  await newProject(page, account.project("shop"));
+  await newApp(page, "web", "traefik/whoami:v1.10");
+  const settings = await networking(page);
+  await settings.getByRole("textbox", { name: "Domain" }).fill(`${account.username}-shop.localhost`);
+  await settings.getByRole("spinbutton", { name: "Port" }).first().fill("80");
+  await page.getByRole("button", { name: "Save domain" }).click();
+  await expect(page.getByText("Domain saved")).toBeVisible();
+  await page.getByRole("tab", { name: "Overview" }).click();
+  await page.getByRole("button", { name: "Add check" }).click();
+  await page.getByRole("dialog", { name: "Uptime check" }).getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await sidebar(page, "Status page");
+  const label = `${account.project("shop")}/web`;
+  await page.getByRole("checkbox", { name: "Publish the page" }).click();
+  await page.getByRole("textbox", { name: "Domain" }).fill(domain);
+  await page.getByRole("textbox", { name: "Title" }).fill("Acme status");
+  await page.getByRole("checkbox", { name: label }).click();
+  await page.getByRole("textbox", { name: `Public name of ${label}` }).fill("Public shop");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Open the page" })).toHaveAttribute("href", `https://${domain}`);
+
+  // Traefik polls its configuration: the page answers within seconds. Every path of its domain is the page, the
+  // manager's API included, signed in or not.
+  for (const path of ["/", "/api/projects", "/api/auth/state"]) {
+    await expect(async () => {
+      const res = await page.request.get(traefik + path, { headers: { host: domain } });
+      expect(res.status()).toBe(200);
+      const body = await res.text();
+      expect(body).toContain("<h1>Acme status</h1>");
+      expect(body).toContain("Public shop");
+      expect(body).not.toContain(account.username);
+    }).toPass({ timeout: 30_000 });
+  }
+
+  await page.getByRole("checkbox", { name: "Publish the page" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Open the page" })).toHaveCount(0);
 });

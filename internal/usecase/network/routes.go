@@ -130,6 +130,9 @@ func (c *Network) CheckDomain(ctx context.Context, s domain.Service, serverID st
 	if s.Domain == "" {
 		return nil
 	}
+	if s.Domain == c.mgr.StatusDomain(ctx) {
+		return fmt.Errorf("%w: domain %q is the status page's", domain.ErrInvalid, s.Domain)
+	}
 	var group []domain.Service
 	for _, o := range others {
 		if o.Domain != s.Domain {

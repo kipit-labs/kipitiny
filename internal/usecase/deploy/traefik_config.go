@@ -54,11 +54,14 @@ func (c *Deployer) ProviderToken(ctx context.Context, serverID string) (string, 
 	return hex.EncodeToString(mac.Sum(nil)), nil
 }
 
+const statusRouter = "kipitiny-status-page"
+
 // TraefikConfig is the dynamic configuration a server's Traefik polls (HTTP
 // provider): for each app it routes, a fallback router serving the page when
 // no replica carries the app's router (stopped, crashed, never ready), and
 // while its project is in maintenance mode a router above the app's sending
-// visitors to the page, and the allowed IPs to the app.
+// visitors to the page, and the allowed IPs to the app; the public status
+// page on the manager's server.
 func (c *Deployer) TraefikConfig(ctx context.Context, serverID, token string) ([]byte, error) {
 	want, err := c.ProviderToken(ctx, serverID)
 	if err != nil {
@@ -166,6 +169,18 @@ func (c *Deployer) TraefikConfig(ctx context.Context, serverID, token string) ([
 				chain = append(chain, retry)
 			}
 			routers[name+"-maintenance"+suffix(i)] = router(p.rule, maintenancePriority+p.priority, p.service+"@docker", chain...)
+		}
+	}
+	if d := c.mgr.StatusDomain(ctx); d != "" && serverID == domain.LocalServerID {
+		// Every path is the page: nothing else of the manager answers there.
+		tls := map[string]any{}
+		if rt := c.mgr.RouteFor(ctx, domain.Service{Domain: d, ServerID: serverID}); rt.Resolver != "" {
+			tls["certResolver"] = rt.Resolver
+		}
+		middlewares[statusRouter] = map[string]any{"replacePath": map[string]string{"path": network.StatusPath}}
+		routers[statusRouter] = map[string]any{
+			"rule": "Host(`" + d + "`)", "entryPoints": []string{"websecure"}, "tls": tls,
+			"service": network.PagesService + "@file", "middlewares": []string{statusRouter},
 		}
 	}
 	return json.Marshal(map[string]any{"http": map[string]any{"routers": routers, "middlewares": middlewares}})

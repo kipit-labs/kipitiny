@@ -24,6 +24,7 @@ func (fakeManager) RegistryAuth(context.Context, string) string { return "" }
 func (fakeManager) GoLoop(func()) error                         { return nil }
 func (fakeManager) Kick()                                       {}
 func (fakeManager) AnalyticsDomain(context.Context) string      { return "" }
+func (fakeManager) StatusDomain(context.Context) string         { return "" }
 func (fakeManager) CheckSecretScheme(context.Context, string) error {
 	return errors.New("no password manager")
 }

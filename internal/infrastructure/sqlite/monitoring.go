@@ -63,7 +63,10 @@ func (s *Store) DeleteUptimeCheck(ctx context.Context, serviceID string) error {
 		if n, _ := res.RowsAffected(); n == 0 {
 			return domain.ErrNotFound
 		}
-		_, err = tx.NewDelete().Model((*domain.UptimeHour)(nil)).Where("service_id = ?", serviceID).Exec(ctx)
+		if _, err = tx.NewDelete().Model((*domain.UptimeHour)(nil)).Where("service_id = ?", serviceID).Exec(ctx); err != nil {
+			return mapErr(err)
+		}
+		_, err = tx.NewDelete().Model((*domain.Incident)(nil)).Where("service_id = ?", serviceID).Exec(ctx)
 		return mapErr(err)
 	})
 }
@@ -101,8 +104,12 @@ func (s *Store) ListUptimeHours(ctx context.Context, serviceID string, since tim
 }
 
 func (s *Store) PruneUptime(ctx context.Context, before time.Time) error {
-	_, err := s.db.NewDelete().Model((*domain.UptimeHour)(nil)).
-		Where("hour < ?", before.UTC().Truncate(time.Hour)).Exec(ctx)
+	if _, err := s.db.NewDelete().Model((*domain.UptimeHour)(nil)).
+		Where("hour < ?", before.UTC().Truncate(time.Hour)).Exec(ctx); err != nil {
+		return mapErr(err)
+	}
+	_, err := s.db.NewDelete().Model((*domain.Incident)(nil)).
+		Where("ended_at < ?", before.UTC().Truncate(time.Microsecond)).Exec(ctx)
 	return mapErr(err)
 }
 

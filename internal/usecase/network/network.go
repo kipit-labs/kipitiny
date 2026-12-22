@@ -30,6 +30,8 @@ type Manager interface {
 	ProviderToken(ctx context.Context, serverID string) (string, error)
 	// AnalyticsDomain is the analytics server's domain, "" when it is off.
 	AnalyticsDomain(ctx context.Context) string
+	// StatusDomain is the status page's, "" when it is off.
+	StatusDomain(ctx context.Context) string
 	// CheckSecretScheme and ResolveSecrets read password managers, for
 	// basic auth passwords given as references.
 	CheckSecretScheme(ctx context.Context, ref string) error

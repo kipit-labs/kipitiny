@@ -11,6 +11,7 @@ import (
 var tables = map[string]string{
 	"project_git": "project_git",
 	"audit_entry": "audit_log",
+	"incident":    "status_incidents",
 }
 
 func init() {

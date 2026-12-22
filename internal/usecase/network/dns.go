@@ -207,8 +207,10 @@ func (c *Network) WantedRecords(ctx context.Context, zones []cloudflare.Zone) (m
 	if c.cfg.Domain != "" && c.cfg.Traefik.Enabled {
 		add(c.cfg.Domain, domain.LocalServerID, false)
 	}
-	if d := c.mgr.AnalyticsDomain(ctx); d != "" && c.cfg.Traefik.Enabled {
-		add(d, domain.LocalServerID, false)
+	for _, d := range []string{c.mgr.AnalyticsDomain(ctx), c.mgr.StatusDomain(ctx)} {
+		if d != "" && c.cfg.Traefik.Enabled {
+			add(d, domain.LocalServerID, false)
+		}
 	}
 	return wants, nil
 }

@@ -37,6 +37,8 @@ func (p networkPorts) AnalyticsDomain(ctx context.Context) string {
 	return ""
 }
 
+func (p networkPorts) StatusDomain(ctx context.Context) string { return p.c.StatusDomain(ctx) }
+
 func (p networkPorts) CheckSecretScheme(ctx context.Context, ref string) error {
 	return p.c.CheckSecretScheme(ctx, ref)
 }
