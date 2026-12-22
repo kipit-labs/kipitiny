@@ -127,7 +127,7 @@ ln -s .. up`)
 	if err := c.DeleteVolumePaths(ctx, svc.ID, []string{"data/b.jar", "data/mods/etc", "logs/mods-copy", "data/up"}); err != nil {
 		t.Fatal(err)
 	}
-	h := c.files.helpers[svc.ID]
+	h := c.files.helpers[helperKey(svc.ID, helperFiles)]
 	if err := c.mgr.DockerFor(svc.ServerID).Exec(ctx, h.id, domain.ExecOptions{Cmd: []string{"test", "-f", "/etc/passwd"}}); err != nil {
 		t.Errorf("deleting a symlink followed it: %v", err)
 	}
