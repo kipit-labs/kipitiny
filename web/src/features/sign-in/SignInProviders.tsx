@@ -103,19 +103,20 @@ function PickApp({ provider, templates, onDone }: { provider: SignInProvider; te
   const apps = topology.data.servers.flatMap((s) =>
     s.projects
       .filter((p) => !p.parentId && can(p.id, "env"))
-      .flatMap((p) => p.services.filter((svc) => !linkRefusal(svc, p, templates)).map((svc) => ({ svc, name: serviceLabel({ name: svc.name, projectName: p.name }) }))),
+      .flatMap((p) => p.services.filter((svc) => !linkRefusal(svc, p)).map((svc) => ({ svc, known: oidcOf(svc, templates), name: serviceLabel({ name: svc.name, projectName: p.name }) }))),
   );
+  apps.sort((a, b) => Number(!!b.known) - Number(!!a.known)); // the apps made to sign in with a provider first
   const app = apps.find((a) => a.svc.id === picked) ?? apps[0];
   if (!app)
     return (
       <p className="text-sm text-muted-foreground">
-        No app to link. kipitiny links the apps of its templates that sign in with a provider (kipitchat, kipitshare…) once they have a domain; any other goes through the API or MCP.
+        No app to link: an app needs a domain, the provider sends people back to it.
       </p>
     );
   return (
     <div className="space-y-4">
       <FloatingSelect label="App" value={app.svc.id} onValueChange={setPicked} options={apps.map((a) => ({ value: a.svc.id, label: `${a.name} (${a.svc.domain})` }))} />
-      <LinkForm key={app.svc.id} app={{ id: app.svc.id, name: app.name }} oidc={oidcOf(app.svc, templates)!} providers={[provider]} onDone={onDone} />
+      <LinkForm key={app.svc.id} app={{ id: app.svc.id, name: app.name, domain: app.svc.domain }} known={app.known} providers={[provider]} onDone={onDone} />
     </div>
   );
 }

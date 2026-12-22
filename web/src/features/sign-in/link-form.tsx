@@ -6,8 +6,10 @@ import { api, type SignInProvider, type TemplateOIDC } from "@/api";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
+import { Mono } from "@kipit-labs/kipitidy/mono";
 import { AccessField } from "./access-field";
-import { EVERYONE, linkRequest, serviceLabel } from "./link";
+import { AppSettingsFields, NO_SETTINGS } from "./app-settings-fields";
+import { EVERYONE, linkRequest, serviceLabel, settingsErrors } from "./link";
 
 /** The providers apps can sign in with, and the templates saying how each app does. */
 export function useSignInOptions(enabled = true) {
@@ -27,13 +29,21 @@ export function useSignInRefresh(id: string) {
 export const providerOptions = (providers: SignInProvider[]) =>
   providers.map((p) => ({ value: p.id, label: `${serviceLabel(p)} (${p.issuer.replace(/^https?:\/\//, "")})` }));
 
-/** Links an app to a provider; it redeploys with its new settings. */
-export function LinkForm({ app, oidc, providers, disabled, onDone }: { app: { id: string; name: string }; oidc: TemplateOIDC; providers: SignInProvider[]; disabled?: boolean; onDone?: () => void }) {
+/** An app to link. env is what it has already, where the page knows it. */
+export type LinkableApp = { id: string; name: string; domain?: string; env?: Record<string, string> };
+
+/** Links an app to a provider; it redeploys with its new settings. known is how it signs in, asked for when no template says. */
+export function LinkForm({ app, known, providers, disabled, onDone }: { app: LinkableApp; known?: TemplateOIDC; providers: SignInProvider[]; disabled?: boolean; onDone?: () => void }) {
   const refresh = useSignInRefresh(app.id);
   const [picked, setPicked] = useState("");
+  const [settings, setSettings] = useState(NO_SETTINGS);
+  const [checked, setChecked] = useState(false);
   const [only, setOnly] = useState(false);
   const [access, setAccess] = useState(EVERYONE);
   const provider = providers.find((p) => p.id === picked) ?? providers[0];
+  const oidc = known ?? settings;
+  const errors = known ? {} : settingsErrors(settings);
+  const replaced = [oidc.env.issuer, oidc.env.clientId, oidc.env.clientSecret].filter((name) => app.env && Object.hasOwn(app.env, name));
   const link = useMutation({
     meta: { error: "Couldn't link the app" },
     mutationFn: () => api.linkSignIn(app.id, linkRequest(oidc, provider.id, only, access)),
@@ -46,15 +56,28 @@ export function LinkForm({ app, oidc, providers, disabled, onDone }: { app: { id
   });
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    link.mutate();
+    setChecked(true);
+    if (!Object.keys(errors).length) link.mutate();
   };
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={onSubmit} noValidate className="space-y-4">
       <FloatingSelect label="Provider" value={provider.id} options={providerOptions(providers)} onValueChange={(v) => {
         setPicked(v);
         setAccess(EVERYONE); // groups are the provider's
       }} />
-      <AccessField provider={provider} value={access} onValueChange={setAccess} ownAccounts={!only} />
+      {!known && <AppSettingsFields domain={app.domain} value={settings} onValueChange={setSettings} errors={checked ? errors : {}} />}
+      {replaced.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {replaced.map((name, i) => (
+            <span key={name}>
+              {i > 0 && ", "}
+              <Mono>{name}</Mono>
+            </span>
+          ))}{" "}
+          already set by hand: linking replaces what is there.
+        </p>
+      )}
+      <AccessField provider={provider} value={access} onValueChange={setAccess} ownAccounts={!only || !oidc.env.only} />
       {oidc.env.only && (
         <CheckboxField
           label={`Only sign in with ${serviceLabel(provider)}`}

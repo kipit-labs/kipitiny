@@ -15,7 +15,7 @@ import { Button } from "@kipit-labs/kipitidy/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@kipit-labs/kipitidy/dialog";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { linkRefusal, oidcOf, serviceLabel } from "@/features/sign-in/link";
-import { LinkForm, useSignInOptions } from "@/features/sign-in/link-form";
+import { LinkForm, useSignInOptions, type LinkableApp } from "@/features/sign-in/link-form";
 import { unlinkWarning } from "@/features/sign-in/sign-in-card";
 import { dbRef } from "@/lib/format";
 import { api, databaseUrlKey, isDatabase, type ServerTopology, type SignInProvider, type TemplateOIDC, type TopoProject, type TopoService } from "@/api";
@@ -38,7 +38,7 @@ export function useCanvasEdits(servers: ServerTopology[]) {
   const qc = useQueryClient();
   const [link, setLink] = useState<{ app: Found; db: Found } | null>(null);
   const { providers, templates } = useSignInOptions();
-  const [signIn, setSignIn] = useState<{ app: { id: string; name: string }; provider: SignInProvider; oidc: TemplateOIDC } | null>(null);
+  const [signIn, setSignIn] = useState<{ app: LinkableApp; provider: SignInProvider; known?: TemplateOIDC } | null>(null);
   const [removal, setRemoval] = useState<{ edges: Edge[]; lines: string[] } | null>(null);
   const resolveRemoval = useRef<(ok: boolean) => void>(undefined);
 
@@ -85,7 +85,7 @@ export function useCanvasEdits(servers: ServerTopology[]) {
       return "";
     }
     const to = find(c.target);
-    if (providers.some((p) => p.id === to?.svc.id)) return linkRefusal(from.svc, from.project, templates);
+    if (providers.some((p) => p.id === to?.svc.id)) return linkRefusal(from.svc, from.project);
     if (!to || !isDatabase(to.svc.kind)) return "Draw lines to a database, a network or a sign-in provider";
     if (isDatabase(from.svc.kind)) return "Only apps use databases";
     if (to.project.id !== from.project.id) return "Apps only reference databases of their own project; put both on a network instead";
@@ -117,7 +117,7 @@ export function useCanvasEdits(servers: ServerTopology[]) {
     }
     const to = find(c.target)!;
     const provider = providers.find((p) => p.id === to.svc.id);
-    if (provider) return setSignIn({ app: { id: from.svc.id, name: serviceLabel({ name: from.svc.name, projectName: from.project.name }) }, provider, oidc: oidcOf(from.svc, templates)! });
+    if (provider) return setSignIn({ app: { id: from.svc.id, name: serviceLabel({ name: from.svc.name, projectName: from.project.name }), domain: from.svc.domain }, provider, known: oidcOf(from.svc, templates) });
     setLink({ app: from, db: to });
   };
 
@@ -222,7 +222,7 @@ export function useCanvasEdits(servers: ServerTopology[]) {
                 </DialogTitle>
                 <DialogDescription>Makes the app&apos;s client at the provider, fills its settings and redeploys it.</DialogDescription>
               </DialogHeader>
-              <LinkForm app={signIn.app} oidc={signIn.oidc} providers={[signIn.provider]} onDone={() => setSignIn(null)} />
+              <LinkForm app={signIn.app} known={signIn.known} providers={[signIn.provider]} onDone={() => setSignIn(null)} />
             </>
           )}
         </DialogContent>

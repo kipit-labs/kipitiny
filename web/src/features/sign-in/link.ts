@@ -1,7 +1,7 @@
 import { imageBase, type IconSource } from "@/components/service-icon";
 import { isDatabase, type AppTemplate, type Deployment, type SignIn, type SignInAccess, type SignInLink, type TemplateOIDC, type TopoProject, type TopoService } from "@/api";
 
-/** How app svc signs in with a provider: its template's settings, found by image or icon; undefined for an app no template describes. */
+/** How app svc signs in with a provider: its template's settings, found by image or icon; undefined for an app no template describes: the person gives them. */
 export function oidcOf(svc: IconSource, templates: AppTemplate[]): TemplateOIDC | undefined {
   const names = [svc.image && imageBase(svc.image), svc.icon].filter(Boolean);
   return templates.find((t) => t.oidc && names.includes(t.icon))?.oidc;
@@ -9,11 +9,10 @@ export function oidcOf(svc: IconSource, templates: AppTemplate[]): TemplateOIDC 
 
 /** Why an app can't be linked to a provider from the UI, or "". */
 export function linkRefusal(
-  svc: Pick<TopoService, "name" | "kind" | "image" | "icon" | "domain" | "signIn" | "provider">,
+  svc: Pick<TopoService, "name" | "kind" | "domain" | "signIn" | "provider">,
   project: Pick<TopoProject, "name" | "gitPath">,
-  templates: AppTemplate[],
 ) {
-  if (svc.provider || isDatabase(svc.kind) || !oidcOf(svc, templates)) return `kipitiny doesn't know how ${svc.name} signs in with a provider; link it through the API or MCP`;
+  if (svc.provider || isDatabase(svc.kind)) return "Only apps sign in with a provider";
   if (svc.signIn) return `${svc.name} already signs in with ${serviceLabel(svc.signIn)}: unlink it first`;
   if (project.gitPath) return `${project.name} follows ${project.gitPath} in git: set ${svc.name}'s sign-in there`;
   if (!svc.domain) return `${svc.name} needs a domain: the provider sends people back to it`;
@@ -24,6 +23,22 @@ export const EVERYONE: SignInAccess = { restricted: false, allowedGroups: [] };
 
 export function linkRequest({ profile, callback = "", env }: TemplateOIDC, providerId: string, only: boolean, access: SignInAccess): SignInLink {
   return { providerId, profile, callback, issuerEnv: env.issuer, clientIdEnv: env.clientId, secretEnv: env.clientSecret, onlyEnv: env.only ?? "", only: only && !!env.only, ...access };
+}
+
+const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** What is wrong in the settings given for an app no template describes, by field; empty when they can be linked. */
+export function settingsErrors({ callback = "", env }: TemplateOIDC) {
+  const names = { issuer: env.issuer, clientId: env.clientId, clientSecret: env.clientSecret, only: env.only?.split("=")[0] ?? "" };
+  const errors: Partial<Record<"callback" | keyof typeof names, string>> = {};
+  if (!callback.startsWith("/") || /[?#\s]/.test(callback)) errors.callback = "A path of the app, starting with /";
+  for (const [field, name] of Object.entries(names) as [keyof typeof names, string][]) {
+    if (field === "only" && !env.only) continue;
+    if (!ENV_NAME.test(name)) errors[field] = field === "only" ? "An entry with its value, as NAME=value" : name ? "Letters, digits and _ only" : "Required";
+    else if (Object.values(names).filter((n) => n === name).length > 1) errors[field] = "Each setting goes in an entry of its own";
+  }
+  if (env.only && !errors.only && !env.only.split("=").slice(1).join("=")) errors.only = "An entry with its value, as NAME=value";
+  return errors;
 }
 
 const entry = (onlyEnv: string) => {

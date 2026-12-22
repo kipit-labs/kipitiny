@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppTemplate } from "@/api";
-import { EVERYONE, isOnly, linkNotRunning, linkRefusal, linkRequest, oidcOf, sameAccess, serviceLabel, withOnly } from "./link";
+import { EVERYONE, isOnly, linkNotRunning, linkRefusal, linkRequest, oidcOf, sameAccess, serviceLabel, settingsErrors, withOnly } from "./link";
 
 const oidc = { service: "app", profile: "kipit" as const, env: { issuer: "ISS", clientId: "ID", clientSecret: "SEC", only: "LOCAL=false" } };
 const templates = [
@@ -20,17 +20,16 @@ describe("oidcOf", () => {
 });
 
 describe("linkRefusal", () => {
-  const svc = { name: "app", kind: "app", image: "kipitchat:1", domain: "chat.example" } as const;
+  const svc = { name: "app", kind: "app", domain: "chat.example" } as const;
   const project = { name: "chat" };
-  it("lets a known app with a domain be linked", () => expect(linkRefusal(svc, project, templates)).toBe(""));
+  it("lets any app with a domain be linked", () => expect(linkRefusal(svc, project)).toBe(""));
   it.each([
-    ["a database", { ...svc, kind: "postgres" as const }, project, /doesn't know how/],
-    ["a provider", { ...svc, provider: true }, project, /doesn't know how/],
-    ["an app no template describes", { ...svc, image: "nginx:1" }, project, /doesn't know how/],
+    ["a database", { ...svc, kind: "postgres" as const }, project, /Only apps/],
+    ["a provider", { ...svc, provider: true }, project, /Only apps/],
     ["a linked app", { ...svc, signIn: { id: "id", name: "app", projectName: "kipitid" } }, project, /already signs in with kipitid/],
     ["a git project's app", svc, { ...project, gitPath: "compose.yml" }, /follows compose.yml in git/],
     ["an app without a domain", { ...svc, domain: undefined }, project, /needs a domain/],
-  ])("refuses %s", (_, s, p, why) => expect(linkRefusal(s, p, templates)).toMatch(why));
+  ])("refuses %s", (_, s, p, why) => expect(linkRefusal(s, p)).toMatch(why));
 });
 
 describe("linkRequest", () => {
@@ -38,6 +37,23 @@ describe("linkRequest", () => {
     expect(linkRequest(oidc, "p", true, { restricted: true, allowedGroups: ["family"] })).toEqual({ restricted: true, allowedGroups: ["family"], providerId: "p", profile: "kipit", callback: "", issuerEnv: "ISS", clientIdEnv: "ID", secretEnv: "SEC", onlyEnv: "LOCAL=false", only: true }));
   it("never asks for the only way in from an app without one", () =>
     expect(linkRequest({ ...oidc, env: { ...oidc.env, only: undefined } }, "p", true, EVERYONE)).toMatchObject({ onlyEnv: "", only: false }));
+});
+
+describe("settingsErrors", () => {
+  const ok = { ...oidc, profile: "oidc" as const, callback: "/oauth2/callback" };
+  it.each([
+    ["complete settings", ok, []],
+    ["no only way in", { ...ok, env: { ...ok.env, only: "" } }, []],
+    ["= signs in the only way in's value", { ...ok, env: { ...ok.env, only: "FLAGS=a=b" } }, []],
+    ["no callback", { ...ok, callback: "" }, ["callback"]],
+    ["a whole URL as callback", { ...ok, callback: "https://a.example/cb" }, ["callback"]],
+    ["a callback with a query", { ...ok, callback: "/cb?x=1" }, ["callback"]],
+    ["no secret entry", { ...ok, env: { ...ok.env, clientSecret: "" } }, ["clientSecret"]],
+    ["a name with a dash", { ...ok, env: { ...ok.env, issuer: "MY-ISSUER" } }, ["issuer"]],
+    ["one entry used twice", { ...ok, env: { ...ok.env, clientId: "ISS" } }, ["issuer", "clientId"]],
+    ["an only way in without a value", { ...ok, env: { ...ok.env, only: "LOCAL" } }, ["only"]],
+    ["an only way in with an empty value", { ...ok, env: { ...ok.env, only: "LOCAL=" } }, ["only"]],
+  ])("checks %s", (_, settings, want) => expect(Object.keys(settingsErrors(settings))).toEqual(want));
 });
 
 describe("sameAccess", () => {

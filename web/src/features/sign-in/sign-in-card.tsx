@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clock, ExternalLink, Fingerprint, KeyRound, Unlink } from "lucide-react";
+import { Clock, ExternalLink, Fingerprint, KeyRound, Link2, Unlink } from "lucide-react";
 import { useId, useState } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { api, type Service, type SignInAccess, type SignInApp, type SignInView } from "@/api";
+import { api, isDatabase, type Service, type SignInAccess, type SignInApp, type SignInView } from "@/api";
 import { ErrorText } from "@/components/common";
 import { timeAgo } from "@/lib/format";
 import { Button } from "@kipit-labs/kipitidy/button";
@@ -29,6 +29,8 @@ type Props = { svc: Service; projectName: string; gitManaged: boolean; canDeploy
 export function SignInSection({ svc, projectName, gitManaged, canDeploy, busy }: Props) {
   const { providers, templates } = useSignInOptions();
   const link = useQuery({ queryKey: ["sign-in", svc.id], queryFn: () => api.signIn(svc.id) });
+  // Most apps have no use for the form when no template says they sign in with a provider: it opens on demand.
+  const [opened, setOpened] = useState(false);
   const provider = providers.find((p) => p.id === svc.id);
   if (provider)
     return (
@@ -50,20 +52,19 @@ export function SignInSection({ svc, projectName, gitManaged, canDeploy, busy }:
   if (link.data) return <Linked canRestrict={providers.some((p) => p.id === link.data!.providerId)} svc={svc} projectName={projectName} link={link.data} gitManaged={gitManaged} canDeploy={canDeploy} busy={busy} />;
   const oidc = oidcOf(svc, templates);
   // A git project's environment is its compose file's: there is nothing to link here.
-  if (link.data === undefined || !oidc || !providers.length || gitManaged) return null;
+  if (link.data === undefined || !providers.length || gitManaged || isDatabase(svc.kind)) return null;
+  const app = { id: svc.id, name: serviceLabel({ name: svc.name, projectName }), domain: svc.domain, env: svc.env };
   return (
     <Section title="Sign-in" description="Let people sign in with an account they have at a provider you run. The client and its settings are made for you.">
-      {svc.domain ? (
-        <>
-          {svc.env[oidc.env.issuer] && (
-            <p className="mb-4 text-sm text-muted-foreground">
-              <Mono>{oidc.env.issuer}</Mono> is already set by hand: linking replaces it, with the client ID and secret.
-            </p>
-          )}
-          <LinkForm disabled={busy} app={{ id: svc.id, name: serviceLabel({ name: svc.name, projectName }) }} oidc={oidc} providers={providers} />
-        </>
-      ) : (
+      {!svc.domain ? (
         <p className="text-sm text-muted-foreground">Give the app a domain first: the provider sends people back to it.</p>
+      ) : oidc || opened ? (
+        <LinkForm disabled={busy} app={app} known={oidc} providers={providers} />
+      ) : (
+        <Button variant="outline" size="sm" onClick={() => setOpened(true)}>
+          <Link2 data-icon="inline-start" />
+          Link to a provider
+        </Button>
       )}
     </Section>
   );

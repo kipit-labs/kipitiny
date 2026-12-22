@@ -45,11 +45,12 @@ func fakeKipitid(t *testing.T) (url string, clients func() []string) {
 		}
 		var req struct {
 			ClientID, AppURL string
+			RedirectURIs     []string
 			domain.SignInAccess
 		}
 		_ = json.NewDecoder(r.Body).Decode(&req)
 		access = req.SignInAccess
-		ids = append(ids, req.ClientID+" "+req.AppURL)
+		ids = append(ids, req.ClientID+" "+strings.Join(append(req.RedirectURIs, req.AppURL), ""))
 		w.WriteHeader(http.StatusCreated)
 		_ = json.NewEncoder(w).Encode(map[string]string{"clientId": req.ClientID, "clientSecret": "s3cret"})
 	}))
@@ -144,6 +145,19 @@ func TestAPISignInLink(t *testing.T) {
 		t.Errorf("clients left at the provider: %q", got)
 	}
 	env("the unlinked app redeployed", map[string]string{"ISSUER": "", "CLIENT": "", "SECRET": "", "LOCAL_LOGIN": ""})
+
+	// Any other app, with its callback instead of a profile kipitid knows: unlinked without force.
+	link = map[string]any{"providerId": provider.ID, "profile": "oidc", "callback": "/oauth2/callback", "issuerEnv": "OIDC_URL", "clientIdEnv": "OIDC_ID", "secretEnv": "OIDC_SECRET"}
+	admin.do(http.MethodPut, "/api/services/"+app.ID+"/sign-in", link, nil, http.StatusOK)
+	if got := clients(); len(got) != 1 || got[0] != "chat https://chat.localhost/oauth2/callback" {
+		t.Errorf("clients at the provider: %q", got)
+	}
+	env("the app linked as oidc redeployed", map[string]string{"OIDC_URL": issuer, "OIDC_ID": "chat", "OIDC_SECRET": "s3cret"})
+	admin.do(http.MethodDelete, "/api/services/"+app.ID+"/sign-in", nil, nil, http.StatusNoContent)
+	if got := clients(); len(got) != 0 {
+		t.Errorf("clients left at the provider: %q", got)
+	}
+	env("the app unlinked again redeployed", map[string]string{"OIDC_URL": "", "OIDC_ID": "", "OIDC_SECRET": ""})
 }
 
 func containerEnv(t *testing.T, a *testApp, id string) map[string]string {
