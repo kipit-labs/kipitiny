@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import type { Locator } from "@playwright/test";
 
 import { expect, test as base } from "./fixtures";
-import { sidebar } from "./steps";
+import { sidebar, toast } from "./steps";
 
 type Kipitid = {
   /** Its URL, which the manager next to this process reaches. */
@@ -88,6 +88,7 @@ test("link an app kipitiny doesn't know, with the settings its documentation giv
   await main.getByRole("button", { name: "Link", exact: true }).click();
   await expect(main.getByRole("switch", { name: `Only sign in with ${id}` })).toBeChecked();
   expect(kipitid.lastClient).toMatchObject({ profile: "oidc", redirectURIs: [`https://${rss}.localhost:8443/oauth2/callback`] });
+  await toast(page, `${rss} is linked to ${id}`);
   await page.getByRole("tab", { name: "Environment" }).click();
   await expect(main.getByText("Set by sign-in")).toHaveCount(3);
 
@@ -146,6 +147,7 @@ test("add a provider kipitiny doesn't run, link an app with the client made ther
   await main.getByLabel("Client secret").fill("its-secret");
   await main.getByRole("button", { name: "Link", exact: true }).click();
   await expect(main.getByText("made-there")).toBeVisible();
+  await toast(page, `${chat} is linked to ${name}`);
   const { env } = await (await page.request.get(`/api/services/${svc.id}`)).json();
   expect(env).toMatchObject({ KIPITCHAT_OIDC_ISSUER: issuer, KIPITCHAT_OIDC_CLIENT_ID: "made-there" });
 
@@ -162,6 +164,7 @@ test("add a provider kipitiny doesn't run, link an app with the client made ther
   await expect(unlinking.getByText(`delete the client made-there at ${name} yourself`)).toBeVisible();
   await unlinking.getByRole("button", { name: "Unlink" }).click();
   await expect(main.getByRole("button", { name: "Link", exact: true })).toBeVisible();
+  await toast(page, `${chat} no longer signs in with ${name}`);
 
   await sidebar(page, "Sign-in providers");
   await card.getByRole("button", { name: "Delete" }).click();
@@ -230,10 +233,11 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   const save = main.getByRole("button", { name: "Save who can sign in" });
   const family = main.getByRole("checkbox", { name: "family" });
   await expect(family).toBeChecked();
+  await toast(page, `${chat} is linked to ${id}`);
   await family.click();
   await expect(main.getByText(`No group picked: only ${id}'s admins can sign in.`)).toBeVisible();
   await save.click();
-  await expect(page.getByText(`Only ${id}'s admins can sign in to ${chat}`)).toBeVisible();
+  await toast(page, `Only ${id}'s admins can sign in to ${chat}`);
   expect(kipitid.access).toEqual({ restricted: true, allowedGroups: [] });
 
   // Family and friends are let in, then everyone.
@@ -242,10 +246,12 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   await main.getByRole("checkbox", { name: "friends" }).click();
   await save.click();
   await expect(save).toBeHidden();
+  await toast(page, `Only the groups you picked can sign in to ${chat}`);
   expect(kipitid.access).toEqual({ restricted: true, allowedGroups: ["family", "friends"] });
   await pick(main, "Who can sign in", `Everyone in ${id}`);
   await save.click();
   await expect(save).toBeHidden();
+  await toast(page, `Everyone in ${id} can sign in to ${chat}`);
   expect(kipitid.access).toEqual({ restricted: false, allowedGroups: [] });
 
   // Its three entries can't be edited; the only way in is the switch's.
@@ -254,6 +260,7 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   await expect(only).toBeEnabled({ timeout: 30_000 }); // linking redeploys the app, which holds it meanwhile
   await only.click();
   await expect(only).toBeChecked();
+  await toast(page, `${id} is the only way in`);
   await page.getByRole("tab", { name: "Environment" }).click();
   await expect(main.getByText("Set by sign-in")).toHaveCount(3);
   await expect(main.getByRole("button", { name: "Edit KIPITCHAT_LOCAL_LOGIN" })).toBeVisible();
@@ -275,6 +282,7 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   await unlinking.getByRole("button", { name: "Unlink anyway" }).click();
   await expect(main.getByRole("button", { name: "Link", exact: true })).toBeVisible();
   expect([...kipitid.clients]).toEqual([]);
+  await toast(page, `${chat} no longer signs in with ${id}`);
   await page.getByRole("tab", { name: "Environment" }).click();
   await expect(main.getByText("No variables or secrets yet.")).toBeVisible();
 
@@ -295,6 +303,7 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   await expect(dialog).toBeHidden();
   await expect(card.getByRole("link", { name: chat, exact: true })).toBeVisible();
   expect([...kipitid.clients]).toEqual([chat]);
+  await toast(page, `${chat} is linked to ${id}`);
 
   // On the map, the app carries its provider's name and the provider says how many apps it has.
   await sidebar(page, "Map");
