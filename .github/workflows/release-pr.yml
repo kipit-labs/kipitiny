@@ -14,14 +14,16 @@ jobs:
   version:
     runs-on: ubuntu-latest
     steps:
+      # The pull request merged into main: its first parent is that main, while
+      # the event's base.sha can predate a release the merge already includes.
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
       - name: A VERSION change is a release PR
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
           TITLE: ${{ github.event.pull_request.title }}
         run: |
-          git fetch -q --depth=1 origin "$BASE"
-          old=$(git show FETCH_HEAD:VERSION) new=$(cat VERSION)
+          old=$(git show HEAD^1:VERSION) new=$(cat VERSION)
           if [ "$new" != "$old" ] && [ "$TITLE" != "chore(release): $new" ]; then
             echo "::error::VERSION changes $old -> $new, so merging releases $new: title the PR \"chore(release): $new\", or revert VERSION."
             exit 1
