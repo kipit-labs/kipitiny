@@ -9,6 +9,14 @@ Add a notice under `## Unreleased` in the change that causes it, as
 `- warning: …` (disruptive) or `- info: …`; continue on indented lines. The
 release renames the section to its version.
 
+## 0.57.0
+- info: PostgreSQL databases can now go back to any second of the last days, 7 by
+  default (point-in-time recovery, in the **Backups** tab). It is off by
+  default and needs PostgreSQL 15 or later. Turned on, it uses extra disk: a
+  full copy a day and the changes since on the storage you pick, and up to 1 GB
+  on the database's own disk. Turning it off deletes what it stored; ordinary
+  backups are kept.
+
 ## 0.47.1
 - info: kipitiny moved to the kipit-labs GitHub organization. Images are now
   `ghcr.io/kipit-labs/kipitiny` and the manager updates from there. This is
