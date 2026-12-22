@@ -5,7 +5,9 @@ import { TagsCard } from "@/components/tags";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kipit-labs/kipitidy/tabs";
 import { useTab } from "@/hooks/use-tab";
 import { api, httpRouted, isDatabase, type Service as ServiceT } from "../../../api";
+import { useAccess } from "@/lib/access";
 import { AccessCard } from "./access";
+import { CloudflareAccessCard } from "./cloudflare-access";
 import { ContainerCard } from "./container";
 import { GeneralCard, PreviewCard } from "./general";
 import { HostAccessCard } from "./host-access";
@@ -39,6 +41,7 @@ export function ServiceSettings({
   danger: ReactNode;
 }) {
   const qc = useQueryClient();
+  const { can } = useAccess();
   const isDb = isDatabase(svc.kind);
   const app = svc.kind === "app";
   const http = app && httpRouted(svc);
@@ -140,6 +143,7 @@ export function ServiceSettings({
     access: (
       <GitOwned path={gitPath}>
         <AccessCard key={`access-${svc.id}`} svc={svc} />
+        {can(svc.projectId, "domains") && <CloudflareAccessCard key={`cloudflare-${svc.id}`} svc={svc} />}
       </GitOwned>
     ),
     storage: (

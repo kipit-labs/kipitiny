@@ -133,6 +133,9 @@ func (c *Network) CheckDomain(ctx context.Context, s domain.Service, serverID st
 	if s.Domain == c.mgr.StatusDomain(ctx) {
 		return fmt.Errorf("%w: domain %q is the status page's", domain.ErrInvalid, s.Domain)
 	}
+	if err := c.checkAccess(ctx, s, serverID); err != nil {
+		return err
+	}
 	var group []domain.Service
 	for _, o := range others {
 		if o.Domain != s.Domain {
@@ -155,6 +158,8 @@ func (c *Network) CheckDomain(ctx context.Context, s domain.Service, serverID st
 		switch {
 		case len(o.Routes) == 0 && len(s.Routes) == 0 && HTTPRouted(o) && HTTPRouted(s):
 			return fmt.Errorf("%w: %s already takes the whole domain %q: give one of them routes", domain.ErrInvalid, o.Name, s.Domain)
+		case o.Access.Cloudflare != nil && s.Access.Cloudflare != nil && !SameAccess(o.Access, s.Access):
+			return fmt.Errorf("%w: %s sets who Cloudflare Access lets in to %q: change it there, or set the same people", domain.ErrInvalid, o.Name, s.Domain)
 		case o.Analytics && s.Analytics:
 			return fmt.Errorf("%w: analytics already count %q through %s", domain.ErrInvalid, s.Domain, o.Name)
 		}

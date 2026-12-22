@@ -144,6 +144,9 @@ func (c *Network) SetServerNetwork(ctx context.Context, id string, in ServerNetw
 			}
 		}
 		sv.TunnelToken = token
+		if err := c.checkTunnelRemoval(ctx, sv); err != nil {
+			return domain.Server{}, err
+		}
 	}
 	if sv, err = c.store.UpdateServer(ctx, sv); err != nil {
 		return domain.Server{}, err

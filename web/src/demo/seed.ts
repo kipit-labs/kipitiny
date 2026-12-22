@@ -116,6 +116,7 @@ export function service(p: Partial<Service> & Pick<Service, "id" | "name" | "kin
     preDeploy: "",
     volumes: [],
     middlewares: {},
+    access: {},
     preBackup: "",
     publishedPorts: [],
     routes: [],

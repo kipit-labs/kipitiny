@@ -142,6 +142,8 @@ type Service struct {
 	Volumes []Volume `bun:"volumes" json:"volumes"`
 	// Middlewares apply to a public app's requests through Traefik.
 	Middlewares Middlewares `bun:"middlewares,type:text" json:"middlewares"`
+	// Access protects the domain at Cloudflare's edge.
+	Access Access `bun:"access,type:text" json:"access"`
 	// PublishedPorts are host ports bound straight to an app's container,
 	// for traffic Traefik doesn't carry (game servers, MQTT…). An app with
 	// published ports runs one replica.

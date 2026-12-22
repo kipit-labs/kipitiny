@@ -266,6 +266,16 @@ func (c *Deployer) runDeploy(project domain.Project, svc domain.Service, dep dom
 func (c *Deployer) deploy(ctx context.Context, project domain.Project, svc domain.Service, dep domain.Deployment,
 	out io.Writer, logf func(string, ...any)) error {
 
+	// svc may be an older deployment's: who gets in is always today's.
+	current, err := c.store.GetService(ctx, svc.ID)
+	if err != nil {
+		return err
+	}
+	guarded := svc
+	guarded.Access = current.Access
+	if err := c.mgr.EnsureAccess(ctx, guarded); err != nil {
+		return err
+	}
 	dk := c.mgr.DockerFor(svc.ServerID)
 	// A deploy wakes a sleeping project: the pre-deploy command and the new
 	// replicas need its databases.

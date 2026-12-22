@@ -1,6 +1,6 @@
 // Package cloudflare is a small client for the parts of the Cloudflare API the
-// manager uses: zones, DNS records and remotely-managed tunnel routes
-// (network.DNS).
+// manager uses: zones, DNS records, remotely-managed tunnel routes and Access
+// applications (network.DNS).
 package cloudflare
 
 import (

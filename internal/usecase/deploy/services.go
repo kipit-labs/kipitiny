@@ -38,7 +38,9 @@ type ServiceInput struct {
 	Volumes []domain.Volume `json:"volumes"`
 	// Middlewares apply to a public app's requests (apps only).
 	Middlewares *network.MiddlewaresInput `json:"middlewares"`
-	PreBackup   string                    `json:"preBackup"`
+	// Access protects a public app's domain (apps only).
+	Access    domain.Access `json:"access"`
+	PreBackup string        `json:"preBackup"`
 	// PublishedPorts bind host ports to the app's container (apps only).
 	PublishedPorts []domain.PublishedPort `json:"publishedPorts"`
 	// Routes send some paths of the domain to the app (apps only).
@@ -178,6 +180,7 @@ func (c *Deployer) serviceFromInput(projectID string, in ServiceInput) (domain.S
 		}
 		svc.Middlewares = mw
 	}
+	svc.Access = network.NormalizeAccess(in.Access)
 	if !domain.ValidName(svc.Name) {
 		return domain.Service{}, fmt.Errorf("%w: name must be lowercase letters, digits and dashes (max 40)", ErrInvalid)
 	}

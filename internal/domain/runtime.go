@@ -119,6 +119,20 @@ type RateLimit struct {
 	Burst   int `json:"burst"`
 }
 
+// Access is what protects an app's domain before requests reach the server.
+type Access struct {
+	// Cloudflare asks visitors to sign in at Cloudflare Access; nil is off.
+	Cloudflare *CloudflareAccess `json:"cloudflare,omitempty"`
+}
+
+// CloudflareAccess is who Cloudflare Access lets in: anyone matching one of
+// these. Groups are IDs of the account's Access groups.
+type CloudflareAccess struct {
+	Emails       []string `json:"emails,omitempty"`
+	EmailDomains []string `json:"emailDomains,omitempty"`
+	Groups       []string `json:"groups,omitempty"`
+}
+
 // Maintenance is a project's maintenance page, served by the manager through
 // Traefik when one of its apps has no replica to answer, and maintenance
 // mode, which serves it to every visitor of its apps while the replicas

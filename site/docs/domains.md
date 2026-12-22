@@ -163,7 +163,7 @@ error until then).
 List your domains in *Infrastructure › Domains & DNS* and connect Cloudflare
 there with an API token (*My Profile › API Tokens*) allowed
 **Zone › Zone › Read** and **Zone › DNS › Edit**, plus **Account › Cloudflare
-Tunnel › Edit** with a tunnel. Connecting adds the token's zones to the list,
+Tunnel › Edit** with a tunnel (and more for [Access](#cloudflare-access)). Connecting adds the token's zones to the list,
 so you don't type them in; a zone whose SSL/TLS mode is Full or Full (strict)
 comes in **Proxied**. For every service domain in one of the token's
 zones, the manager then keeps the DNS record in sync:
@@ -195,6 +195,48 @@ proxied, so only the first and last options work.
 DNS follows a domain change right away, but Traefik routes the new domain
 after the service's next deploy: until then the service shows in yellow, with a
 **Deploy now** button.
+
+## Cloudflare Access
+
+[Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/policies/access/)
+makes visitors sign in at Cloudflare, with a code sent by email or an identity
+provider of your account, before any request reaches the server. That suits
+staging, previews and admin tools.
+
+Turn it on in an app's *Settings › Access › Cloudflare Access*, with who gets in:
+emails, whole email domains, or Access groups of the account (`set_cloudflare_access` in
+MCP, `x-kipitiny.access` in a [compose file](/docs/compose)). It applies right
+away, for every path of the domain. It needs:
+
+- the server behind a [Cloudflare Tunnel](#cloudflare-tunnel-no-open-ports). With public
+  ports, anyone who knows the server's address would go around Cloudflare, so
+  kipitiny refuses Access there, and refuses to remove the tunnel of a server
+  whose apps use it;
+- the domain in a zone of the connected account, and
+  **Account › Access: Apps and Policies › Edit** on the API token. To pick groups,
+  also **Account › Access: Organizations, Identity Providers, and Groups › Read**.
+
+The manager keeps one Access application per domain, named
+`<domain> (managed by kipitiny)`. Every sync puts back the people set here, removes
+other policies from it, and leaves its other settings alone (identity providers,
+session length…). It follows the domain when it changes, and is deleted with the
+app. Applications you made yourself are never touched: a domain that already has
+one can't turn Access on here.
+
+A protected app is never up without it: turning Access on, and each deploy, fail
+if Cloudflare doesn't have the application. The [previews](/docs/previews) of a
+protected app are protected the same way, each on its own domain.
+
+- Webhooks, mobile apps and API clients can't sign in, so they are stopped. To let
+  one path through, add your own Access application for that path
+  (`app.example.com/webhook`) in Cloudflare, with a *Bypass* policy.
+- Access guards the domain, not the app's published host ports: those are reached
+  at the server's address. Bind them to `127.0.0.1`, or don't publish any.
+- An [uptime check](/docs/monitoring) of the domain gets Cloudflare's sign-in page, so
+  it stays up even when the app is down.
+- Disconnecting Cloudflare leaves the applications in place, still protecting.
+- If you take `KIPITINY_CLOUDFLARE_TUNNEL_TOKEN` out of the configuration, the
+  protected domains of that server show the maintenance page.
 
 For local testing use a `*.localhost` domain and alternate ports, e.g.
 `KIPITINY_HTTP_PORT=8081 KIPITINY_HTTPS_PORT=8443`, then

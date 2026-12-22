@@ -91,6 +91,7 @@ func TestProjectsAndServices(t *testing.T) {
 	svc.Volumes = []domain.Volume{{Name: "uploads", Path: "/app/uploads"}}
 	svc.PublishedPorts = []domain.PublishedPort{{HostPort: 25565, ContainerPort: 25565, Protocol: "tcp"}}
 	svc.StopGraceSeconds = 60
+	svc.Access = domain.Access{Cloudflare: &domain.CloudflareAccess{Emails: []string{"ann@example.com"}}}
 	svc.Icon = "ghost"
 	svc.Analytics = true
 	svc.Files = []domain.ServiceFile{{Path: "/etc/app.conf", Content: []byte("a=1\n"), Size: 4, Mode: 0o600, Source: "config:app"}}
@@ -111,7 +112,7 @@ func TestProjectsAndServices(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got2.Replicas != 3 || got2.Env["A"] != "1" || got2.Env["B"] != "2" || got2.Domain != "shop.example.com" ||
-		!reflect.DeepEqual(got2.Volumes, svc.Volumes) || !slices.Equal(got2.PublishedPorts, svc.PublishedPorts) || got2.StopGraceSeconds != 60 || got2.Icon != "ghost" || !got2.Analytics || !reflect.DeepEqual(got2.Middlewares, svc.Middlewares) ||
+		!reflect.DeepEqual(got2.Volumes, svc.Volumes) || !slices.Equal(got2.PublishedPorts, svc.PublishedPorts) || got2.StopGraceSeconds != 60 || got2.Icon != "ghost" || !got2.Analytics || !reflect.DeepEqual(got2.Middlewares, svc.Middlewares) || !reflect.DeepEqual(got2.Access, svc.Access) ||
 		!reflect.DeepEqual(got2.Runtime, svc.Runtime) || !reflect.DeepEqual(got2.Files, svc.Files) || !reflect.DeepEqual(got2.DependsOn, svc.DependsOn) || !slices.Equal(got2.ProjectNetworks, svc.ProjectNetworks) {
 		t.Fatalf("service round-trip mismatch: %+v", got2)
 	}

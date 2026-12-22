@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 )
 
@@ -64,6 +65,60 @@ type Record struct {
 
 // Managed reports whether the manager owns r.
 func (r Record) Managed() bool { return r.Comment == ManagedComment }
+
+// AccessApp is a self-hosted application of Cloudflare Access: what asks
+// visitors of a hostname to sign in.
+type AccessApp struct {
+	ID       string         `json:"id"`
+	Name     string         `json:"name"`
+	Domain   string         `json:"domain"`
+	Domains  []string       `json:"self_hosted_domains"`
+	Policies []AccessPolicy `json:"policies"`
+	// Raw is the application as Cloudflare gave it: an update keeps the
+	// settings the manager has none for (identity providers, session…).
+	Raw map[string]any `json:"-"`
+}
+
+// AccessAppName names the manager's application for host.
+func AccessAppName(host string) string { return host + " (" + ManagedComment + ")" }
+
+// Covers reports whether the application protects all of host.
+func (a AccessApp) Covers(host string) bool {
+	return strings.EqualFold(a.Domain, host) || slices.ContainsFunc(a.Domains, func(d string) bool { return strings.EqualFold(d, host) })
+}
+
+type AccessPolicy struct {
+	ID         string       `json:"id,omitempty"`
+	Name       string       `json:"name"`
+	Decision   string       `json:"decision"`
+	Precedence int          `json:"precedence"`
+	Include    []AccessRule `json:"include"`
+}
+
+// AccessRule matches visitors by one of its fields.
+type AccessRule struct {
+	Email       *AccessEmail       `json:"email,omitempty"`
+	EmailDomain *AccessEmailDomain `json:"email_domain,omitempty"`
+	Group       *AccessGroupRef    `json:"group,omitempty"`
+}
+
+type (
+	AccessEmail struct {
+		Email string `json:"email"`
+	}
+	AccessEmailDomain struct {
+		Domain string `json:"domain"`
+	}
+	AccessGroupRef struct {
+		ID string `json:"id"`
+	}
+)
+
+// AccessGroup is a group of people of the account.
+type AccessGroup struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
 
 // Tunnel identifies a remotely-managed tunnel.
 type Tunnel struct {

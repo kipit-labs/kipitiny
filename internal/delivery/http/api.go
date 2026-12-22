@@ -92,6 +92,7 @@ func New(c *app.App, log *slog.Logger) *API {
 	handle("POST /api/projects/{id}/services", a.createService)
 	handle("GET /api/services/{id}", a.getService)
 	handle("PATCH /api/services/{id}", a.updateService)
+	handle("GET /api/services/{id}/access", a.serviceAccess)
 	handle("DELETE /api/services/{id}", a.deleteService)
 	handle("PUT /api/services/{id}/name", a.renameService)
 	handle("PUT /api/services/{id}/networks", a.setServiceNetworks)

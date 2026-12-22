@@ -32,6 +32,7 @@ func TestExportFile(t *testing.T) {
 			Middlewares: domain.Middlewares{BasicAuth: []domain.BasicAuthUser{
 				{Name: "admin", Hash: "$2a$10$x"}, {Name: "ops", Ref: "{{ pass://V/I/p }}"},
 			}},
+			Access: domain.Access{Cloudflare: &domain.CloudflareAccess{EmailDomains: []string{"example.com"}}},
 		},
 		{Name: "worker", Kind: domain.ServiceKindApp, Image: "ghcr.io/me/worker:1", Replicas: 1, Volumes: []domain.Volume{{Name: "data", Path: "/d"}}},
 		{Name: "db", Kind: domain.ServiceKindPostgres, Image: "postgres:17-alpine", Replicas: 1, MemoryMB: 512,
@@ -57,6 +58,9 @@ func TestExportFile(t *testing.T) {
 	}
 	if u := web.X.Middlewares.BasicAuth; u[0].Hash != "${WEB_BASIC_AUTH_ADMIN}" || env["WEB_BASIC_AUTH_ADMIN"] != "$2a$10$x" || u[1].Ref == "" || u[1].Hash != "" {
 		t.Errorf("basic auth = %+v", u)
+	}
+	if a := web.X.Access; a == nil || !slices.Equal(a.Cloudflare.EmailDomains, []string{"example.com"}) || f.Services["worker"].X.Access != nil {
+		t.Errorf("access = %+v", a)
 	}
 	db := f.Services["db"]
 	if db.X.Kind != "postgres" || !maps.Equal(db.Environment, map[string]string{data.PGUser: "app", data.PGDatabase: "app"}) || db.X.Password != "${DB_PASSWORD}" || env["DB_PASSWORD"] != "pw" {

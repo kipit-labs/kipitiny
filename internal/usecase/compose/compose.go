@@ -107,6 +107,9 @@ type Ext struct {
 	// one.
 	Password    string       `yaml:"password,omitempty"`
 	Middlewares *Middlewares `yaml:"middlewares,omitempty"`
+	// Access protects Domain at Cloudflare's edge. Tagged so the hash of a
+	// service without it stays the same.
+	Access *Access `yaml:"access,omitempty" json:",omitempty"`
 	// Routes send some paths of Domain to the service (gRPC on h2c, an API
 	// next to another service's frontend). Tagged so the hash of a service
 	// without any stays the same.
@@ -181,6 +184,17 @@ type Middlewares struct {
 	IPAllowList []string          `yaml:"ip_allowlist,omitempty"`
 	RateLimit   *RateLimit        `yaml:"rate_limit,omitempty"`
 	Headers     map[string]string `yaml:"headers,omitempty"`
+}
+
+type Access struct {
+	Cloudflare *CloudflareAccess `yaml:"cloudflare,omitempty"`
+}
+
+// CloudflareAccess is who Cloudflare Access lets in; Groups are Access group IDs.
+type CloudflareAccess struct {
+	Emails       []string `yaml:"emails,omitempty"`
+	EmailDomains []string `yaml:"email_domains,omitempty"`
+	Groups       []string `yaml:"groups,omitempty"`
 }
 
 // BasicAuthUser has a bcrypt Hash or a password manager Ref, never a

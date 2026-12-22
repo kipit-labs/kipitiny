@@ -132,7 +132,7 @@ func Escape(s string) string {
 
 func isZeroExt(x Ext) bool {
 	return x.Kind == "" && x.Domain == "" && x.Port == 0 && x.HealthPath == "" && x.PreDeploy == "" &&
-		x.PreBackup == "" && x.Icon == "" && !x.Analytics && !x.Errors && x.Preview == "" && len(x.Tags) == 0 && len(x.Secrets) == 0 && x.Password == "" && x.Middlewares == nil && len(x.Routes) == 0 &&
+		x.PreBackup == "" && x.Icon == "" && !x.Analytics && !x.Errors && x.Preview == "" && len(x.Tags) == 0 && len(x.Secrets) == 0 && x.Password == "" && x.Middlewares == nil && x.Access == nil && len(x.Routes) == 0 &&
 		x.Uptime == nil && len(x.Jobs) == 0 && x.Anonymize == nil
 }
 

@@ -108,6 +108,9 @@ func (a *applier) input(name string, cs compose.Service) (ServiceInput, error) {
 	} else {
 		in.Middlewares = &network.MiddlewaresInput{}
 	}
+	if a := cs.X.Access; a != nil && a.Cloudflare != nil {
+		in.Access.Cloudflare = &domain.CloudflareAccess{Emails: a.Cloudflare.Emails, EmailDomains: a.Cloudflare.EmailDomains, Groups: a.Cloudflare.Groups}
+	}
 	return in, nil
 }
 
@@ -245,6 +248,7 @@ func patchFromInput(old domain.Service, in ServiceInput) ServicePatch {
 		PreDeploy:        &in.PreDeploy,
 		Volumes:          in.Volumes,
 		Middlewares:      in.Middlewares,
+		Access:           &in.Access,
 		PreBackup:        &in.PreBackup,
 		PublishedPorts:   in.PublishedPorts,
 		Routes:           in.Routes,
@@ -328,6 +332,7 @@ func changedFields(old, svc domain.Service) []string {
 	add("dependsOn", !slices.Equal(old.DependsOn, svc.DependsOn))
 	add("projectNetworks", !slices.Equal(old.ProjectNetworks, svc.ProjectNetworks))
 	add("middlewares", !sameMiddlewares(old.Middlewares, svc.Middlewares))
+	add("access", !network.SameAccess(old.Access, svc.Access))
 	add("preview", old.Preview != svc.Preview)
 	return out
 }

@@ -367,6 +367,10 @@ func (p *parser) ext(n *yaml.Node) Ext {
 	if x.Preview != "" && x.Preview != "only" && x.Preview != "skip" {
 		p.fail("%s.preview must be only or skip", ExtKey)
 	}
+	if x.Access != nil && x.Access.Cloudflare == nil {
+		// Written to protect the app: never read as off.
+		p.fail("%s.access needs cloudflare, with who may come in", ExtKey)
+	}
 	if x.Middlewares != nil {
 		for _, u := range x.Middlewares.BasicAuth {
 			if u.Hash == "" && u.Ref == "" {
