@@ -18,6 +18,12 @@ export function EnvironmentCard({ svc, gitManaged, canEdit }: { svc: ServiceT; g
   const siblings = useQuery({ queryKey: ["services", svc.projectId], queryFn: () => api.services(svc.projectId), enabled: !isDb });
   const databases = siblings.data?.flatMap((s) => (isDatabase(s.kind) ? [{ name: s.name, kind: s.kind }] : []));
   const [rows, setRows] = useState<EnvRow[]>(() => envRows(svc.env, svc.secrets));
+  // Changed elsewhere (linked to a provider, another tab): shown too, unless edits here would be lost.
+  const [seen, setSeen] = useState(svc);
+  if (svc !== seen) {
+    setSeen(svc);
+    if (sameEnv(rows, seen.env, seen.secrets)) setRows(envRows(svc.env, svc.secrets));
+  }
   const dirty = !sameEnv(rows, svc.env, svc.secrets);
   const signIn = useQuery({ queryKey: ["sign-in", svc.id], queryFn: () => api.signIn(svc.id), enabled: !isDb && canEdit });
   const formId = useId();
