@@ -97,7 +97,7 @@ It is an entry of the app's environment (`KIPITCHAT_LOCAL_LOGIN=false`), given a
 
 **Unlink** in the app's **Sign-in** card, deleting its line on the map, `unlink_sign_in` (MCP) or `DELETE /api/services/{id}/sign-in` deletes the client at the provider, removes the three entries and redeploys the app. If the provider doesn't answer, nothing changes: try again once it's up, or use **Unlink anyway** (`force` in MCP, `?force=true` in the API) when it is gone for good.
 
-**A kipit app is only unlinked by force.** Once kipitchat, kipitshare or kipitfit has synced kipitid's people, it refuses to start without kipitid (`this database holds kipitid's people`), even if no one has signed in yet: its redeploy fails, and the version left running can't sign anyone in. So its **Sign-in** card asks you to type the app's name, the API and MCP need `force`, and the map refuses. Linking it again to the same kipitid brings it back. Forced while kipitid doesn't answer, the client stays there: delete it in kipitid's **Admin › Apps**.
+**A kipit app is only unlinked by force.** Once kipitchat, kipitshare, kipitfit or kipitrek (from 2.4.0) has synced kipitid's people, it refuses to start without kipitid (its log says `this database holds kipitid's people`, or for kipitrek `this database holds the people and friendships of kipitid`), even if no one has signed in yet: its redeploy fails, and the version left running can't sign anyone in. So its **Sign-in** card asks you to type the app's name, the API and MCP need `force`, and the map refuses. Linking it again to the same kipitid brings it back. Forced while kipitid doesn't answer, the client stays there: delete it in kipitid's **Admin › Apps**.
 
 To run a kipit app without kipitid for good and keep its people, [take it off kipitid](#leaving-kipitid) before unlinking it.
 
@@ -107,25 +107,26 @@ Deleting an app deletes its client too (if the provider is down, the client stay
 
 ## Leaving kipitid
 
-A kipit app can leave kipitid and keep everyone, with what they own, as accounts of its own. A command of the app does it, before you unlink it. **kipitfit** has it from 0.15.0 on. It asks kipitid nothing, so it works even when kipitid is gone.
+A kipit app can leave kipitid and keep everyone, with what they own, as accounts of its own. A command of the app does it, before you unlink it. **kipitfit** has it from 0.15.0 on, **kipitrek** from 2.4.0, **kipitchat** from 0.7.0 and **kipitshare** from 0.9.0. It asks kipitid nothing, so it works even when kipitid is gone.
 
-kipitiny has no button for this: the command must run while the app is stopped, and the app's image has no shell, so neither a [scheduled job](/docs/jobs) nor the app's terminal can run it. You run it once from the server's terminal.
+kipitiny has no button for this: the command must run while the app is stopped, and the apps' images have no shell, so neither a [scheduled job](/docs/jobs) nor the app's terminal can run it. You run it once from the server's terminal.
 
 1. Check that the app runs a version with the command. If not, change its image and deploy it.
-2. **Stop** the app, then **back up** its `data` volume from its **Backups** tab, and wait for the backup to succeed. Leave the app linked: the command reads the provider from its settings.
-3. Open the terminal of the server the app runs on (**Settings › Servers**, or SSH). Run this with your project's name in place of `kipitfit`, and the email of the person who will be admin. They must have signed in to the app before.
+2. **Stop** the app, then **back up** its data and wait for the backup to succeed: the `data` volume from the app's **Backups** tab, or for kipitrek its `db` database from that service's **Backups** tab. Leave `db` running, the command connects to it. Leave the app linked: the command reads the provider from its settings.
+3. Open the terminal of the server the app runs on (**Settings › Servers**, or SSH). Run this with your project's name in place of `kipitfit` (the name starts with `<project>-<service>-1-`), and the email of the person who will be admin. They must have signed in to the app before.
 
    ```sh
    APP=$(docker ps -aq -f name=^kipitfit-app-1- | head -n 1)
    docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$APP" |
      docker run --rm --env-file /dev/stdin --volumes-from "$APP" \
+       --network "kipitiny-$(docker inspect -f '{{index .Config.Labels "kipitiny.project"}}' "$APP")" \
        "$(docker inspect -f '{{.Config.Image}}' "$APP")" leave-kipitid ana@example.com
    ```
 
-   It starts a one-off container of the app's latest version with its volume and environment, and removes it afterwards. Keep the link it prints. If it is refused or interrupted, nothing changed.
+   It starts a one-off container of the app's latest version with its volume, environment and project network, and removes it afterwards. Keep the link it prints. If it is refused or interrupted, nothing changed.
 4. **Unlink** the app in its **Sign-in** card. The card warns that the app won't start without kipitid: that no longer holds once the command succeeded.
 5. **Deploy** the app. Don't use **Start**: it would start the old container, whose settings still name kipitid, and connect the app to it again. If that happens, stop the app and start over from step 3.
 6. The admin opens the link within 24 hours and chooses a password. Running the command again gives a new link.
-7. On the app's **Admin › People** page, everyone marked *Pending* has no way in yet: *Password link* makes theirs.
+7. On the app's **People** page, in its admin pages, everyone marked *Pending* has no way in yet: *Password link* makes theirs.
 
-Everyone who signed in with kipitid is signed out, and kipitid's other admins become members. What each app keeps, and how to come back, is in its README: [kipitfit](https://github.com/kipit-labs/kipitfit#readme).
+Everyone who signed in with kipitid is signed out, and kipitid's other admins become members. What each app keeps, and how to come back, is in its README: [kipitfit](https://github.com/kipit-labs/kipitfit#readme), [kipitrek](https://github.com/kipit-labs/kipitrek#readme), [kipitchat](https://github.com/kipit-labs/kipitchat#readme), [kipitshare](https://github.com/kipit-labs/kipitshare#readme). On kipitshare, everyone in kipitid is listed as *Pending*, those it kept out too: give a link only to who should reach every file.
