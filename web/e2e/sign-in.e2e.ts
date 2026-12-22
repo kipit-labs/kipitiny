@@ -12,6 +12,8 @@ type Kipitid = {
   clients: Set<string>;
   /** Who may sign in to the last client made or changed. */
   access: { restricted?: boolean; allowedGroups?: string[] };
+  /** The last client asked for. */
+  lastClient?: { profile: string; redirectURIs?: string[] };
 };
 
 // A kipitid's provision API, served from the test's own process: the outside service, as git.e2e.ts's forge.
@@ -31,9 +33,11 @@ const test = base.extend<{ kipitid: Kipitid }>({
       if (req.method === "GET") return answer(200, { restricted: false, allowedGroups: [], ...kipitid.access });
       let body = "";
       for await (const chunk of req) body += chunk;
-      const { clientId, restricted, allowedGroups } = JSON.parse(body);
+      const asked = JSON.parse(body);
+      const { clientId, restricted, allowedGroups } = asked;
       kipitid.access = { restricted, allowedGroups };
       if (req.method === "PUT") return answer(200, kipitid.access);
+      kipitid.lastClient = asked;
       clients.add(clientId);
       answer(201, { clientId, clientSecret: "e2e-secret" });
     });
@@ -43,6 +47,64 @@ const test = base.extend<{ kipitid: Kipitid }>({
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   },
+});
+
+test("link an app kipitiny doesn't know, with the settings its documentation gives", async ({ page, account, kipitid }) => {
+  const post = async (path: string, data: unknown) => {
+    const res = await page.request.post(path, { data });
+    expect(res.ok(), `${path}: ${await res.text()}`).toBeTruthy();
+    return res.json();
+  };
+  const [id, rss] = [account.project("id"), account.project("rss")];
+  const app = { name: "app", kind: "app", image: "traefik/whoami:v1.10", replicas: 1 };
+  const idProject = await post("/api/projects", { name: id });
+  await post(`/api/projects/${idProject.id}/services`, { ...app, env: { KIPITID_APP_URL: kipitid.url, KIPITID_PROVISION_SECRET: "e2e-provision" } });
+  const rssProject = await post("/api/projects", { name: rss });
+  const svc = await post(`/api/projects/${rssProject.id}/services`, { ...app, port: 80, domain: `${rss}.localhost`, env: { CLIENT_ID: "by-hand" } });
+
+  await page.goto(`/services/${svc.id}`);
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: "Link to a provider" }).click();
+  await main.getByRole("combobox", { name: "Provider" }).click();
+  await page.getByRole("option", { name: new RegExp(`^${id} `) }).click();
+
+  // What is missing or wrong is said by its field, and nothing is linked.
+  const callback = main.getByRole("textbox", { name: "Callback path" });
+  await callback.fill("oauth2/callback");
+  await main.getByRole("button", { name: "Link", exact: true }).click();
+  await expect(callback).toHaveAccessibleDescription("A path of the app, starting with /");
+  await expect(main.getByRole("textbox", { name: "Issuer variable" })).toHaveAccessibleDescription("Required");
+  expect([...kipitid.clients]).toEqual([]);
+
+  await callback.fill("/oauth2/callback");
+  await expect(main.getByText(`https://${rss}.localhost/oauth2/callback`)).toBeVisible();
+  await main.getByRole("textbox", { name: "Issuer variable" }).fill("ISSUER");
+  await main.getByRole("textbox", { name: "Client ID variable" }).fill("CLIENT_ID");
+  await main.getByRole("textbox", { name: "Client secret variable" }).fill("CLIENT_SECRET");
+  await expect(main.getByText("already set by hand")).toBeVisible();
+  await expect(main.getByRole("checkbox", { name: `Only sign in with ${id}` })).toBeHidden();
+  await main.getByRole("textbox", { name: "Own sign-in off" }).fill("LOCAL_AUTH=false");
+  await main.getByRole("checkbox", { name: `Only sign in with ${id}` }).click();
+  await main.getByRole("button", { name: "Link", exact: true }).click();
+  await expect(main.getByRole("switch", { name: `Only sign in with ${id}` })).toBeChecked();
+  expect(kipitid.lastClient).toMatchObject({ profile: "oidc", redirectURIs: [`https://${rss}.localhost/oauth2/callback`] });
+  await page.getByRole("tab", { name: "Environment" }).click();
+  await expect(main.getByText("Set by sign-in")).toHaveCount(3);
+
+  // Not a kipit app: it runs without its provider, so a plain confirmation unlinks it.
+  await page.getByRole("tab", { name: "Overview" }).click();
+  await main.getByRole("button", { name: "Unlink" }).click();
+  await page.getByRole("alertdialog", { name: `Unlink ${rss} from ${id}?` }).getByRole("button", { name: "Unlink" }).click();
+  await expect(main.getByRole("button", { name: "Link to a provider" })).toBeVisible();
+  expect([...kipitid.clients]).toEqual([]);
+
+  // The providers page asks for the same settings. Loaded anew: on a phone, the toasts of the link and the unlink cover its card.
+  await page.goto("/sign-in-providers");
+  await main.getByRole("group", { name: id, exact: true }).getByRole("button", { name: "Link an app" }).click();
+  const dialog = page.getByRole("dialog", { name: `Link an app to ${id}` });
+  await dialog.getByRole("combobox", { name: "App" }).click();
+  await page.getByRole("option", { name: new RegExp(`^${rss} `) }).click();
+  await expect(dialog.getByRole("textbox", { name: "Callback path" })).toBeVisible();
 });
 
 test("link an app to a sign-in provider, make it the only way in, then unlink it and link it from the providers page", async ({ page, account, kipitid }) => {

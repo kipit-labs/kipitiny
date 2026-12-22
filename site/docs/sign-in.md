@@ -17,7 +17,7 @@ kipitiny reaches it at its address on the proxy network when it runs on this ser
 ## Linking an app
 
 - **Installing a template** that signs in with a provider (kipitrek, kipitfit, kipitchat, kipitshare): pick the provider in the form's **Sign-in** (`sign_in` in MCP's `install_template`, `signIn` in the API). With one provider, it is picked already. The app is linked before its first deploy; if that fails, it is installed with its own accounts, the form says so and the manager's log says why.
-- **An app already running:** **Link an app** in **Sign-in providers**, the **Sign-in** card of the app's **Overview** tab, or a line drawn from the app's pink dot to the provider on the **Map**. All three know the apps of those templates, by their image or icon. For any other app, use `link_sign_in` (MCP) or `PUT /api/services/{id}/sign-in`, with the provider, the profile and the three env entries to fill.
+- **An app already running:** **Link an app** in **Sign-in providers**, the **Sign-in** card of the app's **Overview** tab, or a line drawn from the app's pink dot to the provider on the **Map**. All three know the apps of those templates, by their image or icon, and ask for the settings of [any other app](#any-other-app). `link_sign_in` (MCP) and `PUT /api/services/{id}/sign-in` take them too.
 
 Linking:
 
@@ -28,6 +28,34 @@ Linking:
 The app needs a domain. Linking needs the **env** permission on the app, and either the **Sign-in providers** [feature](/docs/users#server-features) or the **env** permission on the provider's project. Members don't have the feature by default: a linked kipit app receives the profile of everyone who may sign in to it.
 
 On the **Map**, providers stand next to Traefik, outside their project. Each linked app carries its provider's name; select the app or the provider to see the lines between them, which stay when you close its details. A provider's details list its apps.
+
+### Any other app
+
+An app that signs in with OpenID Connect and reads its settings from its environment can be linked too. Its documentation gives what the form asks for:
+
+- the **callback path**, where the provider sends people back. The form shows the whole redirect URI;
+- the **variables** that take the issuer, the client ID and the client secret;
+- if it has one, the variable that turns its **own sign-in off**, as `NAME=value`.
+
+For example, [Miniflux](https://miniflux.app/docs/howto.html#oauth2-oidc), running at `rss.example.com`:
+
+1. Linking fills three variables and nothing else, so first add the ones that never change in its **Environment** tab: `OAUTH2_PROVIDER=oidc`, `OAUTH2_REDIRECT_URL=https://rss.example.com/oauth2/oidc/callback` and `OAUTH2_USER_CREATION=1`, which lets new people in.
+2. In its **Sign-in** card, **Link to a provider**, then:
+
+   | Field | Value |
+   |---|---|
+   | Callback path | `/oauth2/oidc/callback` |
+   | Issuer variable | `OAUTH2_OIDC_DISCOVERY_ENDPOINT` |
+   | Client ID variable | `OAUTH2_CLIENT_ID` |
+   | Client secret variable | `OAUTH2_CLIENT_SECRET` |
+   | Own sign-in off | `DISABLE_LOCAL_AUTH=true` |
+
+3. **Link** makes the client and redeploys Miniflux.
+
+Some apps need more care:
+
+- **An app that wants the provider's URLs one by one** (Grafana): set them by hand from the provider's `<issuer>/.well-known/openid-configuration`, and give any unused name, such as `OIDC_ISSUER`, as the issuer variable.
+- **An app set up in its own admin pages** (Immich, Nextcloud) can't be linked: the client secret is never shown. Make its client in the provider's admin pages and copy it to the app's.
 
 ## Who can sign in
 
