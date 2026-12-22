@@ -182,7 +182,7 @@ ln -s mods/a.jar ok-link`)
 	}
 
 	// One helper serves every call, and comes back if removed by hand.
-	h := c.files.helpers[svc.ID]
+	h := c.files.helpers[helperKey(svc.ID, helperFiles)]
 	if h == nil || h.id == "" || h.busy != 0 || h.idle == nil {
 		t.Fatalf("helper: %+v", h)
 	}
@@ -193,7 +193,7 @@ ln -s mods/a.jar ok-link`)
 		t.Errorf("after the helper went away: %v", err)
 	}
 	c.CloseFilesHelper(svc.ID)
-	if c.files.helpers[svc.ID] != nil {
+	if c.files.helpers[helperKey(svc.ID, helperFiles)] != nil {
 		t.Error("helper kept after close")
 	}
 
@@ -208,7 +208,7 @@ func TestVolumeFilesDockerDatabase(t *testing.T) {
 	if err != nil || !l.ReadOnly || len(l.Entries) != 1 || l.Entries[0].Name != "PG_VERSION" {
 		t.Fatalf("listing: %+v %v", l, err)
 	}
-	h := c.files.helpers[svc.ID]
+	h := c.files.helpers[helperKey(svc.ID, helperFiles)]
 	err = c.mgr.DockerFor(svc.ServerID).Exec(ctx, h.id, domain.ExecOptions{Cmd: []string{"touch", "/v/data/x"}})
 	if err == nil || !strings.Contains(err.Error(), "Read-only") {
 		t.Errorf("the helper can write a database volume: %v", err)
