@@ -7,6 +7,8 @@ updates:
     directories: ["/internal/usecase/templates/files/*"]
     schedule:
       interval: weekly
+    # The default of 5 drops the bumps past the fifth, last templates first.
+    open-pull-requests-limit: 20
     commit-message:
       prefix: "chore(templates)"
     labels: []
