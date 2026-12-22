@@ -58,7 +58,11 @@ export type Box = { x: number; y: number; width: number; height: number };
 
 /** Where an element is, once it has finished sliding in. */
 export async function settled(el: Locator): Promise<Box> {
-  await el.evaluate((e) => Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished)));
+  await el.evaluate(async (e) => {
+    // A cancelled animation rejects, and another one may have taken its place: look again.
+    const run = () => Promise.allSettled(e.getAnimations({ subtree: true }).map((a) => a.finished));
+    while ((await run()).some((r) => r.status === "rejected"));
+  });
   return (await el.boundingBox())!;
 }
 
