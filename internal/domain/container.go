@@ -58,9 +58,11 @@ const (
 type ContainerInfo struct {
 	ID string
 	// Name starts with "/", as Docker gives it.
-	Name         string
-	Image        string
-	Labels       map[string]string
+	Name   string
+	Image  string
+	Labels map[string]string
+	// Env is what the container runs with, secrets included.
+	Env          []string
 	RestartCount int
 	// State is nil when Docker gave none.
 	State *ContainerState
@@ -221,6 +223,9 @@ type ExecOptions struct {
 	Stdin io.Reader
 	// Stdout receives the process's stdout; nil discards it.
 	Stdout io.Writer
+	// Dialog is for a process that answers as Stdin goes, and may end first:
+	// Exec then returns without waiting for Stdin, which the caller closes.
+	Dialog bool
 }
 
 // ExecError is returned when the process exits non-zero.

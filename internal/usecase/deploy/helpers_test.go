@@ -67,7 +67,7 @@ func newTestCore(t *testing.T, cfg config.Config) *testCore {
 	openStorage := func(t domain.BackupTarget) (data.Storage, error) {
 		return storage.Open(t, storage.Env{DataDir: c.cfg.DataDir})
 	}
-	c.Data = data.New(bg, c.cfg, st, age.Encryption{}, cron.Cron{}, openStorage, &c.steps, c, log)
+	c.Data = data.New(bg, c.cfg, st, age.Encryption{}, cron.Cron{}, openStorage, nil, &c.steps, c, log)
 	c.Deployer = New(bg, c.cfg, st, cron.Cron{}, &sync.Map{}, c, log)
 	return c
 }

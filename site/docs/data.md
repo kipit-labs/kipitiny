@@ -1,6 +1,6 @@
 ---
 title: Data browser
-description: Browse and edit tables, documents and keys, and run queries, from the service page
+description: Browse and edit tables, documents, keys and S3 objects, and run queries, from the service page
 order: 6
 ---
 
@@ -175,10 +175,39 @@ with no network. On another server, its first use pulls that image.
   are show as `2026-01-02 15:04:05+00:00` whatever text they hold. Browsing shows
   the stored text.
 
+## S3 objects
+
+An app that is an S3 server gets an **Objects** tab: its buckets, then the
+objects of one, prefix by prefix like folders, 200 at a time. From there:
+
+- **Details** of an object: size, type, date, ETag and its metadata.
+- **Download** an object. It always downloads, never opens in the browser.
+- **Upload** files or a folder, up to 4 GiB each, from the button or dropped on
+  the list, under the open prefix. The manager asks before replacing an object.
+- **Delete** the selected objects, after a confirmation.
+
+The app must be RustFS, MinIO or Garage, known by the root keys in its
+environment, on its default port:
+
+| Server | Variables | Port |
+| --- | --- | --- |
+| RustFS | `RUSTFS_ACCESS_KEY`, `RUSTFS_SECRET_KEY` | 9000 |
+| MinIO | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` | 9000 |
+| Garage | `GARAGE_DEFAULT_ACCESS_KEY`, `GARAGE_DEFAULT_SECRET_KEY` (region `garage`) | 3900 |
+
+The manager signs in with the keys the running container has, so what those keys
+can't reach isn't listed. They never reach your browser. It connects through a
+helper container of its own image in the app's network, so the app needs no
+domain or published port. On another server, the first use pulls that image.
+
+Buckets are created and deleted with the app's own tools, as are versions,
+policies and share links. S3 storage outside your servers isn't browsed.
+
 ## Access
 
-Browsing, CSV export and the read-only console need the *data* permission;
-editing and writing queries need *data write*. Every console run lands in the
+Browsing, CSV export, downloading S3 objects and the read-only console need the
+*data* permission; editing, writing queries, and uploading or deleting objects need
+*data write*. Every console run lands in the
 [audit log](/docs/api) as `data console` or `data console (write)`, every save
 as `data edit`, every create or drop as `data schema`, with the service but
 without the query or values, which may hold secrets.

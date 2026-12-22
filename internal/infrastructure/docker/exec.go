@@ -53,7 +53,9 @@ func (c *Client) Exec(ctx context.Context, containerID string, opts domain.ExecO
 	}
 	stderr := &tailBuffer{max: 16 << 10}
 	_, copyErr := stdcopy.StdCopy(stdout, stderr, att.Reader)
-	wg.Wait()
+	if !opts.Dialog {
+		wg.Wait()
+	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -78,7 +80,7 @@ func (c *Client) Exec(ctx context.Context, containerID string, opts domain.ExecO
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	if stdinErr != nil {
+	if !opts.Dialog && stdinErr != nil {
 		return fmt.Errorf("exec stdin: %w", stdinErr)
 	}
 	return nil

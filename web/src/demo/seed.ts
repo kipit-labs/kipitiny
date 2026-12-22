@@ -322,6 +322,16 @@ export function seed(): DemoDb {
       secrets: ["POSTGRES_PASSWORD"],
     }),
     service({ id: "cache", name: "cache", kind: "redis", image: "redis:8-alpine", memoryMb: 256, env: { REDIS_PASSWORD: "demo-password" }, secrets: ["REDIS_PASSWORD"] }),
+    service({
+      id: "storage",
+      name: "storage",
+      kind: "app",
+      image: "dxflrs/garage:v2.6.0",
+      port: 3900,
+      env: { GARAGE_DEFAULT_ACCESS_KEY: "GKdemo", GARAGE_DEFAULT_SECRET_KEY: "demo-password" },
+      secrets: ["GARAGE_DEFAULT_ACCESS_KEY", "GARAGE_DEFAULT_SECRET_KEY"],
+      volumes: [{ name: "garage", path: "/var/lib/garage" }],
+    }),
   ];
   return {
     version: 3,

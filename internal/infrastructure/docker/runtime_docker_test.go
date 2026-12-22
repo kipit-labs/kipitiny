@@ -82,6 +82,14 @@ func TestRuntimeDocker(t *testing.T) {
 		t.Fatalf("exec = %q, %v", out.String(), err)
 	}
 	var exit *domain.ExecError
+	// A dialog ends with its process, whatever stdin still waits for.
+	stdin, send := io.Pipe()
+	go func() { _, _ = send.Write([]byte("hello\n")) }()
+	out.Reset()
+	if err := rt.Exec(ctx, id, domain.ExecOptions{Cmd: []string{"sh", "-c", "read l; echo got $l"}, Stdin: stdin, Stdout: &out, Dialog: true}); err != nil || out.String() != "got hello\n" {
+		t.Errorf("dialog: %q %v", out.String(), err)
+	}
+	send.Close()
 	if err := rt.Exec(ctx, id, domain.ExecOptions{Cmd: []string{"false"}}); !errors.As(err, &exit) || exit.ExitCode != 1 {
 		t.Fatalf("failing exec: %v", err)
 	}

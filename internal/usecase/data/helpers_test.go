@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"net"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -110,5 +111,8 @@ func newTestData(t *testing.T, cfg config.Config, dk domain.ContainerRuntime) *D
 	open := func(t domain.BackupTarget) (Storage, error) {
 		return storage.Open(t, storage.Env{DataDir: m.cfg.DataDir})
 	}
-	return New(context.Background(), m.cfg, st, age.Encryption{}, cron.Cron{}, open, &progress.Steps{}, m, log)
+	openObjects := func(s domain.ObjectServer, dial func(context.Context) (net.Conn, error)) (Objects, error) {
+		return storage.OpenObjects(s, dial)
+	}
+	return New(context.Background(), m.cfg, st, age.Encryption{}, cron.Cron{}, open, openObjects, &progress.Steps{}, m, log)
 }

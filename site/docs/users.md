@@ -93,8 +93,8 @@ A member's access is set per project. Any permission includes **view**.
 | Backups | Back up now, verify, schedules, delete backups |
 | Restore | Replace a service's data with a backup (both the backup's project and the target's need it) |
 | Download | Download backups, export a project with its secrets |
-| Data | The [data browser](/docs/data) and the read-only console |
-| Data write | Edit rows and schemas, write queries in the console |
+| Data | The [data browser](/docs/data), the read-only console, and the objects of an S3 server |
+| Data write | Edit rows and schemas, write queries in the console, upload and delete S3 objects |
 | Files | Browse the [files](/docs/files) of volumes and containers |
 | Files write | Upload, edit, move and delete those files |
 | Terminal | A shell in the service's containers |

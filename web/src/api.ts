@@ -10,6 +10,7 @@ import type { Connection, Deployment, Job, JobInput, JobRun, Maintenance, Servic
 import type { Branding, BrandingInput, ChannelInput, Cleanup, CleanupSettings, Cloudflare, Domain, Email, EmailProvider, EmailSettings, GitProvider, GitProviderInput, GitRepo, Network, NotificationChannel, Notifications, Registry, RegistryInput, ResourceAlerts, SecretConnection, SecretItem, SecretProvider, SecretStep, SecurityReport, Server, ServerInput, ServerNetwork, ServerStats, UpdateInfo, UpdatePreflight } from "@/features/settings/types";
 import type { SignInAccess, SignInLink, SignInProvider, SignInView } from "@/features/sign-in/types";
 import { ApiError, json, progress, request, test } from "@/lib/api";
+import { upload, type UploadOptions } from "@/lib/upload";
 
 export * from "@/features/services/types";
 export * from "@/features/projects/types";
@@ -22,46 +23,6 @@ export * from "@/features/analytics/types";
 export * from "@/features/data/types";
 export * from "@/features/files/types";
 export { ApiError } from "@/lib/api";
-
-/**
- * Uploads a file into a service's volumes with progress (fetch can't report
- * it). Missing folders are created; an existing file is a 409 unless overwrite.
- */
-function uploadVolumeFile(
-  serviceId: string,
-  path: string,
-  body: Blob,
-  opts: { overwrite?: boolean; onProgress?: (sent: number) => void; signal?: AbortSignal } = {},
-): Promise<VolumeEntry> {
-  // The demo answers fetch only.
-  if (import.meta.env.MODE === "demo")
-    return request<VolumeEntry>(`/services/${serviceId}/files/content?${new URLSearchParams({ path, ...(opts.overwrite ? { overwrite: "true" } : {}) })}`, {
-      method: "PUT",
-      body,
-      signal: opts.signal,
-    });
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    const q = new URLSearchParams({ path, ...(opts.overwrite ? { overwrite: "true" } : {}) });
-    xhr.open("PUT", `/api/services/${serviceId}/files/content?${q}`);
-    xhr.setRequestHeader("Content-Type", "application/octet-stream");
-    xhr.upload.onprogress = (e) => opts.onProgress?.(e.loaded);
-    xhr.onload = () => {
-      let body: { error?: string } & Partial<VolumeEntry> = {};
-      try {
-        body = JSON.parse(xhr.responseText);
-      } catch {
-        // not JSON: keep the status text
-      }
-      if (xhr.status >= 200 && xhr.status < 300) resolve(body as VolumeEntry);
-      else reject(new ApiError(xhr.status, body.error ?? xhr.statusText));
-    };
-    xhr.onerror = () => reject(new TypeError("network error"));
-    xhr.onabort = () => reject(new DOMException("upload cancelled", "AbortError"));
-    opts.signal?.addEventListener("abort", () => xhr.abort());
-    xhr.send(body);
-  });
-}
 
 const rowParams = (q: RowQuery, database: string) => {
   const p = new URLSearchParams();
@@ -299,7 +260,9 @@ export const api = {
   /** A file as is; a folder, or names in folder path, as a .tar.gz. */
   volumeDownloadUrl: (serviceId: string, path: string, names: string[] = []) =>
     `/api/services/${serviceId}/files/download?${new URLSearchParams([["path", path], ...names.map((n) => ["name", n])])}`,
-  uploadVolumeFile,
+  /** Missing folders are created; an existing file is a 409 unless overwrite. */
+  uploadVolumeFile: (id: string, path: string, body: Blob, { overwrite, ...opts }: UploadOptions & { overwrite?: boolean } = {}) =>
+    upload<VolumeEntry>(`/services/${id}/files/content?${new URLSearchParams({ path, ...(overwrite ? { overwrite: "true" } : {}) })}`, body, opts),
   /** Saves an edited text file; modified is the time it was read, so a file changed since is a 409. */
   saveVolumeFile: (serviceId: string, path: string, content: string, modified?: string) =>
     request<VolumeEntry>(`/services/${serviceId}/files/content?${new URLSearchParams({ path, overwrite: "true", ...(modified ? { modified } : {}) })}`, {

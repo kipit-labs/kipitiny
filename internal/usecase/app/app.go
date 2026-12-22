@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -88,6 +89,8 @@ type Adapters struct {
 	Registry     servers.Registry
 	NewDNS       func(token string) network.DNS
 	OpenStorage  func(domain.BackupTarget) (data.Storage, error)
+	// OpenObjects is a client of an S3 server, connected through dial.
+	OpenObjects  func(s domain.ObjectServer, dial func(context.Context) (net.Conn, error)) (data.Objects, error)
 	SMTP         monitoring.SMTP
 	Channels     monitoring.Channels
 	NewAnalytics func(baseURL, token string) monitoring.Analytics
@@ -103,7 +106,7 @@ func New(cfg config.Config, s domain.Store, a Adapters, log *slog.Logger) *App {
 	c.Monitoring = monitoring.New(bg, &c.cfg, s, a.SMTP, a.Channels, a.NewAnalytics, monitoringPorts{c}, log)
 	c.Identity = identity.New(cfg, s, a.SecretKinds(c.dockerFor(domain.LocalServerID)), c.Monitoring, log)
 	c.Network = network.New(bg, &c.cfg, s, a.NewDNS, networkPorts{c}, log)
-	c.Data = data.New(bg, &c.cfg, s, a.Crypt, a.Cron, a.OpenStorage, &c.steps, dataPorts{c}, log)
+	c.Data = data.New(bg, &c.cfg, s, a.Crypt, a.Cron, a.OpenStorage, a.OpenObjects, &c.steps, dataPorts{c}, log)
 	c.Deployer = deploy.New(bg, &c.cfg, s, a.Cron, &c.probes, deployPorts{c}, log)
 	c.SetIdentityProviders(a.NewIdentityProvider)
 	c.Projects = projects.New(bg, &c.cfg, s, a.Cron, a.Git, a.GitProviders, projectsPorts{c}, log)
