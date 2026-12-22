@@ -203,6 +203,7 @@ export function Backup() {
             )}
             {!!b.extensions?.length && <Detail label="Extensions">{b.extensions.join(", ")}</Detail>}
             <Detail label="Encryption">{b.encrypted ? "age (X25519), with the target's key" : "none"}</Detail>
+            {b.asOf && <Detail label="As of">{new Date(b.asOf).toLocaleString([], { dateStyle: "medium", timeStyle: "medium" })}</Detail>}
             <Detail label="Started">{formatDateTime(b.createdAt)}</Detail>
             <Detail label="Finished">{b.finishedAt ? formatDateTime(b.finishedAt) : "—"}</Detail>
             <Detail label="Object" className="sm:col-span-2">

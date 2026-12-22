@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net"
 	"sync"
+	"sync/atomic"
 
 	"github.com/kipit-labs/kipitiny/internal/config"
 	"github.com/kipit-labs/kipitiny/internal/domain"
@@ -34,6 +35,8 @@ type Manager interface {
 	// GoBackground runs an operation the manager waits for on shutdown;
 	// ShuttingDown reports that it refuses new ones.
 	GoBackground(f func()) error
+	// GoLoop runs a loop that ends with the background context.
+	GoLoop(f func()) error
 	ShuttingDown() bool
 	// LockService holds a service for one operation, ErrBusy when another
 	// one runs.
@@ -81,9 +84,19 @@ type Data struct {
 	anonymizeMu sync.Mutex
 	readUsers   sync.Map // container ID -> struct{}: the data browser's read-only user exists in that database
 	files       filesState
+
+	// recoveryMu: one round of point-in-time recovery at a time; recoveryUse
+	// is read-held while a recovery reads its files; baseOf is the service
+	// whose base backup is running.
+	recoveryMu   sync.Mutex
+	recoveryUse  sync.RWMutex
+	recoveryKick chan struct{}
+	baseOf       atomic.Value
 }
 
 // New builds the data use cases; bg is the manager's background context.
 func New(bg context.Context, cfg *config.Config, store domain.Store, crypt domain.Encryption, cron domain.Cron, openStorage func(domain.BackupTarget) (Storage, error), openObjects func(domain.ObjectServer, func(context.Context) (net.Conn, error)) (Objects, error), steps *progress.Steps, mgr Manager, log *slog.Logger) *Data {
-	return &Data{cfg: cfg, store: store, crypt: crypt, cron: cron, openStorage: openStorage, openObjects: openObjects, mgr: mgr, log: log, bg: bg, steps: steps, verifySem: make(chan struct{}, 1)}
+	c := &Data{cfg: cfg, store: store, crypt: crypt, cron: cron, openStorage: openStorage, openObjects: openObjects, mgr: mgr, log: log, bg: bg, steps: steps, verifySem: make(chan struct{}, 1), recoveryKick: make(chan struct{}, 1)}
+	c.baseOf.Store("")
+	return c
 }

@@ -16,6 +16,7 @@ type Store interface {
 	SSORepository
 	SecretRepository
 	BackupRepository
+	RecoveryRepository
 	JobRepository
 	NetworkRepository
 	NotificationRepository

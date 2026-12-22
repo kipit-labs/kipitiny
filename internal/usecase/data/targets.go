@@ -103,7 +103,7 @@ func (c *Data) DeleteBackupTarget(ctx context.Context, id string) error {
 	}
 	err := c.store.DeleteBackupTarget(ctx, id)
 	if errors.Is(err, domain.ErrConflict) {
-		return fmt.Errorf("%w: %w; delete them first", ErrInvalid, err)
+		return fmt.Errorf("%w: %w", ErrInvalid, err)
 	}
 	return err
 }

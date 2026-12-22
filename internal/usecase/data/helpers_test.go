@@ -51,6 +51,8 @@ func (m fakeManager) GoBackground(f func()) error {
 	return nil
 }
 
+func (m fakeManager) GoLoop(f func()) error { return m.GoBackground(f) }
+
 func (m fakeManager) LockService(id string) (func(), error) {
 	if _, held := m.locks.LoadOrStore(id, struct{}{}); held {
 		return nil, ErrBusy

@@ -22,6 +22,8 @@ func (p dataPorts) OwnImageRef() string { return p.c.OwnImageRef() }
 
 func (p dataPorts) GoBackground(f func()) error { return p.c.goBackground(f) }
 
+func (p dataPorts) GoLoop(f func()) error { return p.c.goLoop(f) }
+
 func (p dataPorts) ShuttingDown() bool {
 	p.c.bgMu.Lock()
 	defer p.c.bgMu.Unlock()

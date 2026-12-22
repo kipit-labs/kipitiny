@@ -110,7 +110,7 @@ export function runStep(id: string): { step: string; progress: number } | null {
 export function startBackup(b: Backup): Backup {
   const upload = b.kind === "postgres" ? 3200 : 2200;
   const steps: [string, number][] =
-    b.kind === "manager" ? [["snapshot", 900], ["upload", upload]] : b.kind === "volume" ? [["helper", 1100], ["upload", upload]] : [["prepare", 900], ["upload", upload]];
+    b.kind === "manager" ? [["snapshot", 900], ["upload", upload]] : b.kind === "volume" ? [["helper", 1100], ["upload", upload]] : [...(b.asOf ? [["recover", 2600] as [string, number]] : []), ["prepare", 900], ["upload", upload]];
   runs.set(b.id, { start: Date.now(), steps });
   return Object.assign(b, { status: "running" as const, finishedAt: undefined });
 }

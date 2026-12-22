@@ -5,7 +5,7 @@ import { ServiceIcon } from "@/components/service-icon";
 import { StateBadge, Tag } from "@/components/common";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { Meta, MetaItem } from "@kipit-labs/kipitidy/meta";
-import { byDay, formatBytes, formatDuration, timeAgo } from "@/lib/format";
+import { byDay, formatBytes, formatDateTime, formatDuration, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Backup, BackupTarget } from "../../api";
 import { Tip } from "@kipit-labs/kipitidy/tooltip";
@@ -46,6 +46,7 @@ export function BackupList({
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
                       <span className="truncate">{backupTitle(b, showService)}</span>
+                      {b.asOf && <Tag>as of {formatDateTime(b.asOf)}</Tag>}
                       {b.status !== "succeeded" && <StateBadge state={b.status} />}
                     </p>
                     <Meta className="mt-0.5">

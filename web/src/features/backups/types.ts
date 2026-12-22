@@ -75,8 +75,10 @@ export type Backup = {
   verifyError?: string;
   /** The backup an anonymized copy was made from. */
   sourceId?: string;
+  /** The past moment a backup made by point-in-time recovery shows. */
+  asOf?: string;
   /** Where a running backup (or anonymized copy) is at, and how much it uploaded so far. */
-  step?: "prebackup" | "prepare" | "snapshot" | "helper" | "upload" | "image" | "server" | "restore" | "anonymize";
+  step?: "prebackup" | "recover" | "prepare" | "snapshot" | "helper" | "upload" | "image" | "server" | "restore" | "anonymize";
   stepBytes?: number;
   /** Where a running restore test is at. */
   verifyStep?: "queued" | "image" | "server" | "restore" | "read" | "check";
