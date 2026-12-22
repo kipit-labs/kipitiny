@@ -48,6 +48,19 @@ func (c *Deployer) SignInProviders(ctx context.Context) ([]SignInProvider, error
 		return nil, err
 	}
 	out := []SignInProvider{}
+	if mayUseByHand(ctx) == nil {
+		ps, err := c.store.ListSignInProviders(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range ps {
+			view := byHandView(p)
+			if view.Apps, err = c.signInApps(ctx, p.ID, links, svcs); err != nil {
+				return nil, err
+			}
+			out = append(out, view)
+		}
+	}
 	for _, s := range svcs {
 		if providerKind(s) == "" || mayUseProvider(ctx, s.ProjectID) != nil {
 			continue
@@ -85,7 +98,7 @@ func (c *Deployer) signInApps(ctx context.Context, providerID string, links []do
 	return out, nil
 }
 
-// FindSignInProvider is the provider named ref (project/service, or its ID) among those the caller may link apps to.
+// FindSignInProvider is the provider named ref (project/service, the name of one entered by hand, or its ID) among those the caller may link apps to.
 func (c *Deployer) FindSignInProvider(ctx context.Context, ref string) (SignInProvider, error) {
 	ps, err := c.SignInProviders(ctx)
 	if err != nil {
@@ -93,7 +106,10 @@ func (c *Deployer) FindSignInProvider(ctx context.Context, ref string) (SignInPr
 	}
 	names := make([]string, len(ps))
 	for i, p := range ps {
-		names[i] = p.ProjectName + "/" + p.Name
+		names[i] = p.Name
+		if !p.byHand() {
+			names[i] = p.ProjectName + "/" + p.Name
+		}
 		if ref == p.ID || ref == names[i] {
 			return p, nil
 		}
@@ -104,7 +120,15 @@ func (c *Deployer) FindSignInProvider(ctx context.Context, ref string) (SignInPr
 	return SignInProvider{}, fmt.Errorf("%w: no sign-in provider %s; there is %s", domain.ErrNotFound, ref, strings.Join(names, ", "))
 }
 
-func (c *Deployer) signInProvider(ctx context.Context, s domain.Service) (SignInProvider, error) {
+// signInProvider is provider id, a service or one entered by hand.
+func (c *Deployer) signInProvider(ctx context.Context, id string) (SignInProvider, error) {
+	if p, err := c.store.GetSignInProvider(ctx, id); !errors.Is(err, domain.ErrNotFound) {
+		return byHandView(p), err
+	}
+	s, err := c.store.GetService(ctx, id)
+	if err != nil {
+		return SignInProvider{}, err
+	}
 	view, _, err := c.providerView(ctx, s)
 	return view, err
 }
@@ -132,9 +156,16 @@ func (c *Deployer) resolvedEnv(ctx context.Context, project domain.Project, svc 
 	return resolveEnv(svc.Env, src), nil
 }
 
-// identityProvider is how the manager calls provider p: on this server, at its address on the proxy network; on
+// identityProvider is how the manager calls provider id: one entered by hand is never called; a service, on this server, at its address on the proxy network; on
 // another, at its public URL.
-func (c *Deployer) identityProvider(ctx context.Context, p domain.Service) (domain.IdentityProvider, SignInProvider, error) {
+func (c *Deployer) identityProvider(ctx context.Context, id string) (domain.IdentityProvider, SignInProvider, error) {
+	if p, err := c.store.GetSignInProvider(ctx, id); !errors.Is(err, domain.ErrNotFound) {
+		return byHand{}, byHandView(p), err
+	}
+	p, err := c.store.GetService(ctx, id)
+	if err != nil {
+		return nil, SignInProvider{}, err
+	}
 	view, env, err := c.providerView(ctx, p)
 	if err != nil {
 		return nil, view, err
@@ -162,18 +193,21 @@ func (c *Deployer) identityProvider(ctx context.Context, p domain.Service) (doma
 }
 
 // usableProvider is provider providerID, which the caller may link apps to.
-func (c *Deployer) usableProvider(ctx context.Context, providerID string) (domain.Service, error) {
+func (c *Deployer) usableProvider(ctx context.Context, providerID string) (SignInProvider, error) {
+	if p, err := c.store.GetSignInProvider(ctx, providerID); !errors.Is(err, domain.ErrNotFound) {
+		return byHandView(p), errors.Join(err, mayUseByHand(ctx))
+	}
 	p, err := c.store.GetService(ctx, providerID)
 	if errors.Is(err, domain.ErrNotFound) {
-		return p, fmt.Errorf("%w: no sign-in provider %s", ErrInvalid, providerID)
+		return SignInProvider{}, fmt.Errorf("%w: no sign-in provider %s", ErrInvalid, providerID)
 	} else if err != nil {
-		return p, err
+		return SignInProvider{}, err
 	}
 	if err := mayUseProvider(ctx, p.ProjectID); err != nil {
-		return p, err
+		return SignInProvider{}, err
 	}
 	if providerKind(p) == "" {
-		return p, fmt.Errorf("%w: %s isn't a sign-in provider: it has no %s", ErrInvalid, p.Name, provisionSecret)
+		return SignInProvider{}, fmt.Errorf("%w: %s isn't a sign-in provider: it has no %s", ErrInvalid, p.Name, provisionSecret)
 	}
-	return p, nil
+	return SignInProvider{ID: p.ID, Name: p.Name, Kind: providerKind(p)}, nil
 }

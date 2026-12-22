@@ -131,7 +131,8 @@ type TopoService struct {
 	Containers []TopoNode         `json:"containers"`
 }
 
-// TopoSignIn is the sign-in provider of an app: a service of any project, on any server.
+// TopoSignIn is the sign-in provider of an app: a service of any project, on any server, or, without a project, one
+// entered by hand.
 type TopoSignIn struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
@@ -207,8 +208,22 @@ func (c *Deployer) topoSignIns(ctx context.Context, svcs []domain.Service) (map[
 	if err != nil {
 		return nil, err
 	}
+	byHand := map[string]string{}
+	if mayUseByHand(ctx) == nil {
+		ps, err := c.store.ListSignInProviders(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range ps {
+			byHand[p.ID] = p.Name
+		}
+	}
 	out := make(map[string]*TopoSignIn, len(links))
 	for _, l := range links {
+		if name := byHand[l.ProviderID]; name != "" {
+			out[l.ServiceID] = &TopoSignIn{ID: l.ProviderID, Name: name}
+			continue
+		}
 		i := slices.IndexFunc(svcs, func(s domain.Service) bool { return s.ID == l.ProviderID })
 		if i < 0 || !identity.Visible(ctx, svcs[i].ProjectID) && identity.CheckFeature(ctx, identity.FeatureSignIn) != nil {
 			continue

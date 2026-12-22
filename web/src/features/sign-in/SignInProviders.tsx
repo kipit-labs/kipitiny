@@ -13,18 +13,20 @@ import { Card } from "@kipit-labs/kipitidy/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@kipit-labs/kipitidy/dialog";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
+import { IconTile } from "@kipit-labs/kipitidy/icon-tile";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { linkRefusal, oidcOf, serviceLabel } from "./link";
 import { LinkForm, useSignInOptions } from "./link-form";
+import { AddProvider, DeleteProvider } from "./by-hand";
 import { SignInApps } from "./sign-in-card";
 
 /** The providers apps of every project can sign in with, each with its apps. */
 export function SignInProviders() {
   const { providers, templates, loading, error } = useSignInOptions();
-  const { has } = useAccess();
+  const { has, admin } = useAccess();
   const kipitid = templates.find((t) => t.id === "kipitid");
   return (
-    <SettingsPage>
+    <SettingsPage actions={admin && <AddProvider />}>
       <ErrorText error={error} />
       {loading ? (
         <Loading />
@@ -32,7 +34,7 @@ export function SignInProviders() {
         <EmptyState
           icon={Fingerprint}
           title="No sign-in provider"
-          description="Install kipitid once, and the apps of every project can share its accounts: one account per person, managed in one place."
+          description="Install kipitid once, and the apps of every project can share its accounts: one account per person, managed in one place. Or add the OpenID Connect provider you already have."
           action={kipitid && has("create-projects") && <TemplateDialog template={kipitid} />}
         />
       ) : (
@@ -48,11 +50,17 @@ export function SignInProviders() {
 
 function ProviderCard({ provider: p, templates }: { provider: SignInProvider; templates: AppTemplate[] }) {
   const name = serviceLabel(p);
-  const runsHere = useAccess().can(p.projectId, "view");
+  const { can, admin } = useAccess();
+  const byHand = p.kind === "oidc";
+  const runsHere = !byHand && can(p.projectId, "view");
   return (
     <Card role="group" aria-label={name} className="gap-4 px-4">
       <div className="flex items-start gap-3">
-        <ServiceIconTile service={{ icon: p.kind }} />
+        {byHand ? (
+          <IconTile icon={Fingerprint} />
+        ) : (
+          <ServiceIconTile service={{ icon: p.kind }} />
+        )}
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{runsHere ? <Link to={`/services/${p.id}`} className="underline-offset-4 hover:underline">{name}</Link> : name}</p>
           <p className="truncate text-xs text-muted-foreground">{p.issuer.replace(/^https?:\/\//, "")}</p>
@@ -60,6 +68,7 @@ function ProviderCard({ provider: p, templates }: { provider: SignInProvider; te
       </div>
       <SignInApps apps={p.apps} />
       <div className="flex flex-wrap items-center justify-end gap-2">
+        {byHand && admin && <DeleteProvider provider={p} />}
         <Button variant="outline" size="sm" asChild>
           <a href={p.issuer} target="_blank" rel="noreferrer">
             <ExternalLink data-icon="inline-start" />
@@ -86,7 +95,7 @@ function LinkDialog({ provider, templates }: { provider: SignInProvider; templat
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Link an app to {serviceLabel(provider)}</DialogTitle>
-          <DialogDescription>Makes the app&apos;s client at the provider, fills its settings and redeploys it.</DialogDescription>
+          <DialogDescription>{provider.kind === "kipitid" && "Makes the app's client at the provider. "}Fills the app&apos;s settings and redeploys it.</DialogDescription>
         </DialogHeader>
         {open && <PickApp provider={provider} templates={templates} onDone={() => setOpen(false)} />}
       </DialogContent>

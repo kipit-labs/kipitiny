@@ -123,6 +123,8 @@ func New(c *app.App, log *slog.Logger) *API {
 	handle("GET /api/services/{id}/terminal", a.serviceTerminal)
 	handle("GET /api/services/{id}/connection", a.connection)
 	handle("GET /api/sign-in-providers", a.signInProviders)
+	handle("POST /api/sign-in-providers", a.addSignInProvider)
+	handle("DELETE /api/sign-in-providers/{id}", a.deleteSignInProvider)
 	handle("GET /api/services/{id}/sign-in", a.signIn)
 	handle("PUT /api/services/{id}/sign-in", a.linkSignIn)
 	handle("DELETE /api/services/{id}/sign-in", a.unlinkSignIn)

@@ -13,12 +13,15 @@ import { Mono } from "@kipit-labs/kipitidy/mono";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Switch } from "@kipit-labs/kipitidy/switch";
 import { AccessField } from "./access-field";
-import { adminsNote, isOnly, linkNotRunning, oidcOf, sameAccess, serviceLabel, withOnly } from "./link";
+import { adminsNote, isOnly, linkNotRunning, oidcOf, providerPath, sameAccess, serviceLabel, withOnly } from "./link";
 import { LinkForm, useSignInOptions, useSignInRefresh } from "./link-form";
 
 /** What unlinking does to an app, said before it happens. */
 export const unlinkWarning = (app: string, provider: string) =>
   `${app}'s client at ${provider} and its settings are deleted, and people can't sign in with ${provider} any more.`;
+
+const byHandWarning = (app: string, provider: string, client: string) =>
+  `${app}'s settings are deleted, and people can't sign in with ${provider} any more. Then delete the client ${client} at ${provider} yourself.`;
 
 type Props = { svc: Service; projectName: string; gitManaged: boolean; canDeploy: boolean; busy: boolean };
 
@@ -55,7 +58,7 @@ export function SignInSection({ svc, projectName, gitManaged, canDeploy, busy }:
   if (link.data === undefined || !providers.length || gitManaged || isDatabase(svc.kind)) return null;
   const app = { id: svc.id, name: serviceLabel({ name: svc.name, projectName }), domain: svc.domain, env: svc.env };
   return (
-    <Section title="Sign-in" description="Let people sign in with an account they have at a provider you run. The client and its settings are made for you.">
+    <Section title="Sign-in" description="Let people sign in with an account they have at a sign-in provider. The app's settings are filled for you.">
       {!svc.domain ? (
         <p className="text-sm text-muted-foreground">Give the app a domain first: the provider sends people back to it.</p>
       ) : oidc || opened ? (
@@ -79,6 +82,7 @@ function Linked({ svc, projectName, link, gitManaged, canDeploy, busy, canRestri
   const deployments = useQuery({ queryKey: ["deployments", svc.id], queryFn: () => api.deployments(svc.id) });
   // Refused by the server unless forced: typing the app's name is what forces it.
   const kipit = link.profile === "kipit";
+  const byHand = link.provider.kind === "oidc";
   const unlink = useMutation({
     mutationFn: (force: boolean) => api.unlinkSignIn(svc.id, force),
     onSuccess: () => toast.success(`${name} no longer signs in with ${provider}`),
@@ -104,7 +108,7 @@ function Linked({ svc, projectName, link, gitManaged, canDeploy, busy, canRestri
       description={
         <>
           People sign in with{" "}
-          <Link to={`/services/${link.providerId}`} className="font-medium text-foreground underline underline-offset-2">
+          <Link to={providerPath(link.provider)} className="font-medium text-foreground underline underline-offset-2">
             {provider}
           </Link>
           .{kipit && ` ${adminsNote(provider)}`}
@@ -127,7 +131,7 @@ function Linked({ svc, projectName, link, gitManaged, canDeploy, busy, canRestri
                 </Button>
               }
               title={`Unlink ${name} from ${provider}?`}
-              description={kipit ? `${name} holds ${provider}'s people and won't start without it: it will be down until you link it again. ${unlinkWarning(name, provider)}` : unlinkWarning(name, provider)}
+              description={kipit ? `${name} holds ${provider}'s people and won't start without it: it will be down until you link it again. ${unlinkWarning(name, provider)}` : byHand ? byHandWarning(name, provider, link.clientId) : unlinkWarning(name, provider)}
               confirmLabel={kipit ? "Unlink anyway" : "Unlink"}
               typeToConfirm={kipit ? name : undefined}
               onConfirm={() => unlink.mutate(kipit)}
@@ -154,7 +158,7 @@ function Linked({ svc, projectName, link, gitManaged, canDeploy, busy, canRestri
             {link.createdBy && ` by ${link.createdBy}`}
           </MetaItem>
         </Meta>
-        <Access serviceId={svc.id} name={name} link={link} canChange={canRestrict} ownAccounts={!link.onlyEnv || !isOnly(svc.env, link.onlyEnv)} />
+        {!byHand && <Access serviceId={svc.id} name={name} link={link} canChange={canRestrict} ownAccounts={!link.onlyEnv || !isOnly(svc.env, link.onlyEnv)} />}
         {link.onlyEnv && !gitManaged && (
           <div className="flex items-start justify-between gap-4">
             <div>

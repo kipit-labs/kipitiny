@@ -7,8 +7,11 @@ import { HttpError, db, invalid, newId, notFound, now, projectOf, save, serviceO
 /** The provider keeps who may sign in; the demo keeps it on the link. */
 type DemoLink = SignIn & Partial<SignInAccess>;
 
+const byHand = () => (db.signInProviders ??= []);
+
 /** Links whose app and provider are still there. */
-const links = () => (db.signIns = (db.signIns ?? []).filter((l) => [l.serviceId, l.providerId].every((id) => db.services.some((s) => s.id === id))));
+const links = () =>
+  (db.signIns = (db.signIns ?? []).filter((l) => db.services.some((s) => s.id === l.serviceId) && [...db.services, ...byHand()].some((p) => p.id === l.providerId)));
 
 export const signInOf = (id: string): DemoLink | undefined => links().find((l) => l.serviceId === id);
 
@@ -20,15 +23,16 @@ const named = (id: string) => {
 /** What the topology says an app signs in with. */
 export const topoSignIn = (id: string) => {
   const l = signInOf(id);
-  return l && named(l.providerId);
+  return l && providerView(l.providerId);
 };
 
-const providerView = (id: string): SignInProvider => ({ ...named(id), kind: "kipitid", issuer: `https://${serviceOf(id).domain}` });
+const providerView = (id: string): SignInProvider =>
+  byHand().find((p) => p.id === id) ?? { ...named(id), kind: "kipitid", issuer: `https://${serviceOf(id).domain}` };
 export const isProvider = (s: { icon?: string; domain?: string }) => s.icon === "kipitid" && !!s.domain;
 const providers = (): SignInProvider[] =>
-  db.services.filter(isProvider).map((s) => ({
-    ...providerView(s.id),
-    apps: links().filter((l) => l.providerId === s.id).map((l) => ({ ...l, ...named(l.serviceId) })),
+  [...byHand(), ...db.services.filter(isProvider)].map(({ id }) => ({
+    ...providerView(id),
+    apps: links().filter((l) => l.providerId === id).map((l) => ({ ...l, ...named(l.serviceId) })),
   }));
 
 export function linkSignIn(id: string, req: SignInLink) {
@@ -37,12 +41,12 @@ export function linkSignIn(id: string, req: SignInLink) {
   if (!provider) throw invalid(`no sign-in provider ${req.providerId}`);
   if (signInOf(id)) throw new HttpError(409, `${s.name} already signs in with a provider: unlink it first`);
   if (!s.domain) throw invalid(`${s.name} needs a domain and a port to sign in`);
-  const { only, callback: _, ...rest } = req;
-  const clientId = s.name === "app" ? projectOf(s.projectId).name : s.name;
+  const { only, callback: _, clientSecret = newId("secret"), ...rest } = req;
+  const clientId = req.clientId || (s.name === "app" ? projectOf(s.projectId).name : s.name);
   const link: DemoLink = { ...rest, serviceId: id, clientId, createdBy: "demo", createdAt: now() };
   links().push(link);
   const [name, value] = req.onlyEnv.split("=");
-  s.env = { ...s.env, [req.issuerEnv]: provider.issuer, [req.clientIdEnv]: clientId, [req.secretEnv]: newId("secret"), ...(only && { [name]: value }) };
+  s.env = { ...s.env, [req.issuerEnv]: provider.issuer, [req.clientIdEnv]: clientId, [req.secretEnv]: clientSecret, ...(only && { [name]: value }) };
   s.secrets = [...new Set([...s.secrets, req.secretEnv])];
   save();
   return { ...link, provider: providerView(provider.id) };
@@ -50,6 +54,25 @@ export function linkSignIn(id: string, req: SignInLink) {
 
 export const signInRoutes: Route[] = [
   ["GET", /^\/sign-in-providers$/, providers],
+  [
+    "POST",
+    /^\/sign-in-providers$/,
+    ({ body }) => {
+      if (byHand().some((p) => p.name === body.name)) throw invalid(`a provider named ${body.name} exists`);
+      const p: SignInProvider = { id: newId("idp"), name: body.name, projectId: "", projectName: "", kind: "oidc", issuer: body.issuer };
+      byHand().push(p);
+      save();
+      return p;
+    },
+  ],
+  [
+    "DELETE",
+    /^\/sign-in-providers\/([^/]+)$/,
+    ({ m }) => {
+      db.signInProviders = byHand().filter((p) => p.id !== m[1]);
+      save();
+    },
+  ],
   [
     "GET",
     /^\/services\/([^/]+)\/sign-in$/,

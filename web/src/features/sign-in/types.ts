@@ -1,11 +1,11 @@
-/** A service apps can sign in with (an OpenID Connect provider the manager runs). */
+/** What apps can sign in with: a kipitid the manager runs, or an OpenID Connect provider entered by hand, which has no project. */
 export interface SignInProvider {
   id: string;
   name: string;
   projectId: string;
   projectName: string;
-  /** What it is: kipitid, the only one for now. */
-  kind: string;
+  /** oidc: entered by hand. People make each app's client there and choose there who can sign in. */
+  kind: "kipitid" | "oidc";
   issuer: string;
   /** The apps signing in with it that you may see. */
   apps?: SignInApp[];
@@ -36,6 +36,9 @@ export interface SignInLink extends SignInAccess {
   secretEnv: string;
   onlyEnv: string;
   only: boolean;
+  /** The client made at a provider entered by hand; a kipitid makes its own. */
+  clientId?: string;
+  clientSecret?: string;
 }
 
 /** An app's link to a provider; only unlinking changes its three env entries. */

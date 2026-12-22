@@ -160,6 +160,50 @@ func TestAPISignInLink(t *testing.T) {
 	env("the app unlinked again redeployed", map[string]string{"OIDC_URL": "", "OIDC_ID": "", "OIDC_SECRET": ""})
 }
 
+// An app signs in with a provider kipitiny doesn't run, by the client made there.
+func TestAPISignInByHand(t *testing.T) {
+	a := newTestApp(t)
+	admin := a.admin(t)
+	var issuer string
+	idp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]string{"issuer": issuer, "authorization_endpoint": issuer + "/auth", "token_endpoint": issuer + "/token", "jwks_uri": issuer + "/keys"})
+	}))
+	t.Cleanup(idp.Close)
+	issuer = idp.URL
+	var provider struct{ ID string }
+	admin.do(http.MethodPost, "/api/sign-in-providers", map[string]any{"name": "Authentik", "issuer": issuer}, &provider, http.StatusCreated)
+	app := admin.deployed(admin.project("rss").ID, `{"name": "app", "kind": "app", "image": "traefik/whoami:v1.10", "port": 80, "replicas": 1,
+		"domain": "rss.localhost", "healthcheck": {"test": ["NONE"]}}`)
+	deployed := func() {
+		t.Helper()
+		eventually(t, "the app's deploy is over", 2*time.Minute, func() bool {
+			var ds []struct{ Status string }
+			admin.do(http.MethodGet, "/api/services/"+app.ID+"/deployments", nil, &ds, http.StatusOK)
+			return ds[0].Status == string(domain.DeploymentSucceeded)
+		})
+	}
+	link := map[string]any{"providerId": provider.ID, "profile": "oidc", "callback": "/cb", "issuerEnv": "ISSUER", "clientIdEnv": "CLIENT", "secretEnv": "SECRET"}
+	admin.do(http.MethodPut, "/api/services/"+app.ID+"/sign-in", link, nil, http.StatusBadRequest)
+	link["clientId"], link["clientSecret"] = "made-there", "its-secret"
+	admin.do(http.MethodPut, "/api/services/"+app.ID+"/sign-in", link, nil, http.StatusOK)
+	eventually(t, "the app runs with the client made at the provider", 2*time.Minute, func() bool {
+		cts, err := a.dk.ListContainers(t.Context(), map[string]string{domain.LabelService: app.ID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.ContainsFunc(cts, func(c domain.Container) bool {
+			env := containerEnv(t, a, c.ID)
+			return c.State == domain.StateRunning && env["ISSUER"] == issuer && env["CLIENT"] == "made-there" && env["SECRET"] == "its-secret"
+		})
+	})
+	admin.do(http.MethodDelete, "/api/sign-in-providers/"+provider.ID, nil, nil, http.StatusBadRequest)
+	// The deploy holds the app until its replica has stayed up.
+	deployed()
+	admin.do(http.MethodDelete, "/api/services/"+app.ID+"/sign-in", nil, nil, http.StatusNoContent)
+	admin.do(http.MethodDelete, "/api/sign-in-providers/"+provider.ID, nil, nil, http.StatusNoContent)
+	deployed() // before the project goes
+}
+
 func containerEnv(t *testing.T, a *testApp, id string) map[string]string {
 	t.Helper()
 	res, err := a.dk.ContainerInspect(t.Context(), id, moby.ContainerInspectOptions{})

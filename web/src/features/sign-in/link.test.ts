@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppTemplate } from "@/api";
-import { EVERYONE, isOnly, linkNotRunning, linkRefusal, linkRequest, oidcOf, sameAccess, serviceLabel, settingsErrors, withOnly } from "./link";
+import { EVERYONE, isOnly, linkNotRunning, linkRefusal, linkRequest, oidcOf, sameAccess, providerPath, serviceLabel, settingsAt, settingsErrors, withOnly } from "./link";
 
 const oidc = { service: "app", profile: "kipit" as const, env: { issuer: "ISS", clientId: "ID", clientSecret: "SEC", only: "LOCAL=false" } };
 const templates = [
@@ -95,7 +95,22 @@ describe("the only way in", () => {
   it("keeps = signs in the value", () => expect(withOnly({}, "FLAGS=a=b", true)).toEqual({ FLAGS: "a=b" }));
 });
 
+describe("settingsAt", () => {
+  const any = { ...oidc, profile: "oidc" as const, callback: "/cb" };
+  it.each([
+    ["a kipit app at a kipitid", "kipitid" as const, oidc, oidc],
+    ["a kipit app elsewhere, as any app with its callback", "oidc" as const, oidc, { ...oidc, profile: "oidc", callback: "/api/auth/oidc/callback" }],
+    ["any other app elsewhere", "oidc" as const, any, any],
+  ])("links %s", (_, kind, settings, want) => expect(settingsAt({ kind }, settings)).toEqual(want));
+});
+
 it("names a service by its project when the service is just app", () => {
   expect(serviceLabel({ name: "app", projectName: "kipitid" })).toBe("kipitid");
   expect(serviceLabel({ name: "id", projectName: "world" })).toBe("world/id");
+  expect(serviceLabel({ name: "Authentik", projectName: "" })).toBe("Authentik");
+});
+
+it("leads to a provider's service, or to the providers page for one entered by hand", () => {
+  expect(providerPath({ id: "s", projectName: "world" })).toBe("/services/s");
+  expect(providerPath({ id: "p", projectName: "" })).toBe("/sign-in-providers");
 });

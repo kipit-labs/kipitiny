@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { StateBadge, stateColors } from "@/components/common";
 import { ServiceIcon } from "@/components/service-icon";
-import { serviceLabel } from "@/features/sign-in/link";
+import { providerPath, serviceLabel } from "@/features/sign-in/link";
 import { issueText, projectProblems, Replicas, serviceIssue, serviceState } from "@/features/map/topology";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { cn } from "@/lib/utils";
@@ -69,7 +69,7 @@ export function NodePanel({ node, servers, onClose }: { node: MapNode; servers: 
           {uses.length > 0 && <Field label="Uses">{uses.map((u) => u.name).join(", ")}</Field>}
           {svc.signIn && (
             <Field label="Signs in with">
-              <Link to={`/services/${svc.signIn.id}`} className="underline underline-offset-2">
+              <Link to={providerPath(svc.signIn)} className="underline underline-offset-2">
                 {serviceLabel(svc.signIn)}
               </Link>
             </Field>

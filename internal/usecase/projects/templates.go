@@ -141,7 +141,7 @@ func (c *Projects) signInHook(ctx context.Context, t templates.Template, in Temp
 	if in.SignInOnly && t.OIDC.Env.Only == "" {
 		return nil, fmt.Errorf("%w: %s can't turn its own sign-in off", ErrInvalid, t.ID)
 	}
-	if err := c.mgr.CheckSignInProvider(ctx, in.SignIn, in.SignInAccess); err != nil {
+	if err := c.mgr.CheckSignInInstall(ctx, in.SignIn, in.SignInAccess); err != nil {
 		return nil, err
 	}
 	actor, hasActor := identity.ActorFrom(ctx)

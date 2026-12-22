@@ -1,5 +1,5 @@
 import { imageBase, type IconSource } from "@/components/service-icon";
-import { isDatabase, type AppTemplate, type Deployment, type SignIn, type SignInAccess, type SignInLink, type TemplateOIDC, type TopoProject, type TopoService } from "@/api";
+import { isDatabase, type AppTemplate, type Deployment, type SignIn, type SignInAccess, type SignInLink, type SignInProvider, type TemplateOIDC, type TopoProject, type TopoService } from "@/api";
 
 /** How app svc signs in with a provider: its template's settings, found by image or icon; undefined for an app no template describes: the person gives them. */
 export function oidcOf(svc: IconSource, templates: AppTemplate[]): TemplateOIDC | undefined {
@@ -17,6 +17,11 @@ export function linkRefusal(
   if (project.gitPath) return `${project.name} follows ${project.gitPath} in git: set ${svc.name}'s sign-in there`;
   if (!svc.domain) return `${svc.name} needs a domain: the provider sends people back to it`;
   return "";
+}
+
+/** How an app signs in with provider p: at one that isn't a kipitid, a kipit app is an app like any other. */
+export function settingsAt(p: Pick<SignInProvider, "kind">, oidc: TemplateOIDC): TemplateOIDC {
+  return p.kind === "oidc" && oidc.profile === "kipit" ? { ...oidc, profile: "oidc", callback: "/api/auth/oidc/callback" } : oidc;
 }
 
 export const EVERYONE: SignInAccess = { restricted: false, allowedGroups: [] };
@@ -59,8 +64,11 @@ export function withOnly(env: Record<string, string>, onlyEnv: string, on: boole
   return on ? { ...rest, [name]: value } : rest;
 }
 
-/** A provider or an app by name: its project's when the service is just "app", as templates call it. */
-export const serviceLabel = (s: { name: string; projectName: string }) => (s.name === "app" ? s.projectName : `${s.projectName}/${s.name}`);
+/** A provider or an app by name: its project's when the service is just "app", as templates call it; a provider entered by hand has no project. */
+export const serviceLabel = (s: { name: string; projectName: string }) => (!s.projectName ? s.name : s.name === "app" ? s.projectName : `${s.projectName}/${s.name}`);
+
+/** Where a provider is shown: its service, or, entered by hand, the providers page. */
+export const providerPath = (p: { id: string; projectName: string }) => (p.projectName ? `/services/${p.id}` : "/sign-in-providers");
 
 /** Whether the app runs without its link's settings, the deploy that should have brought them having failed. */
 export function linkNotRunning(link: Pick<SignIn, "createdAt">, deployments: Pick<Deployment, "status" | "createdAt">[]) {

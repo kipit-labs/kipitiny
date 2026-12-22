@@ -211,7 +211,8 @@ export const api = {
     request<Service>(`/services/${id}/${action}`, { method: "POST" }),
 
   signInProviders: () => request<SignInProvider[]>("/sign-in-providers"),
-  /** The app's link to a provider, null without one. */
+  addSignInProvider: (p: { name: string; issuer: string }) => request<SignInProvider>("/sign-in-providers", json("POST", p)),
+  deleteSignInProvider: (id: string) => request<void>(`/sign-in-providers/${id}`, { method: "DELETE" }),
   /** The provider's groups an app can be restricted to. */
   signInGroups: (providerId: string) => request<string[]>(`/sign-in-providers/${providerId}/groups`),
   signInAccess: (id: string) => request<SignInAccess>(`/services/${id}/sign-in/access`),

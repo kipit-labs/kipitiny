@@ -19,13 +19,16 @@ func (c *Deployer) CheckSignInProvider(ctx context.Context, providerID string, a
 	if err != nil {
 		return err
 	}
+	if p.byHand() && (access.Restricted || len(access.AllowedGroups) > 0) {
+		return fmt.Errorf("%w: who may sign in is chosen at %s, not here", ErrInvalid, p.Name)
+	}
 	if len(access.AllowedGroups) == 0 {
 		return nil
 	}
 	if !access.Restricted {
 		return fmt.Errorf("%w: groups only go with restricted: without it, everyone may sign in", ErrInvalid)
 	}
-	groups, err := c.providerGroups(ctx, p)
+	groups, err := c.providerGroups(ctx, p.ID)
 	if err != nil {
 		return err
 	}
@@ -41,17 +44,26 @@ func (c *Deployer) CheckSignInProvider(ctx context.Context, providerID string, a
 	return nil
 }
 
+// CheckSignInInstall is CheckSignInProvider for an app being installed: its client at a provider entered by hand can't
+// be made before its domain is known, so it is linked afterwards.
+func (c *Deployer) CheckSignInInstall(ctx context.Context, providerID string, access domain.SignInAccess) error {
+	if p, err := c.usableProvider(ctx, providerID); err == nil && p.byHand() {
+		return fmt.Errorf("%w: install the app first, then link it to %s with the client you make there", ErrInvalid, p.Name)
+	}
+	return c.CheckSignInProvider(ctx, providerID, access)
+}
+
 // SignInGroups are the groups of provider providerID an app can be restricted to.
 func (c *Deployer) SignInGroups(ctx context.Context, providerID string) ([]string, error) {
 	p, err := c.usableProvider(ctx, providerID)
 	if err != nil {
 		return nil, err
 	}
-	return c.providerGroups(ctx, p)
+	return c.providerGroups(ctx, p.ID)
 }
 
-func (c *Deployer) providerGroups(ctx context.Context, p domain.Service) ([]string, error) {
-	idp, _, err := c.identityProvider(ctx, p)
+func (c *Deployer) providerGroups(ctx context.Context, id string) ([]string, error) {
+	idp, _, err := c.identityProvider(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -64,11 +76,7 @@ func (c *Deployer) SignInAccess(ctx context.Context, serviceID string) (domain.S
 	if err != nil {
 		return domain.SignInAccess{}, err
 	}
-	p, err := c.store.GetService(ctx, link.ProviderID)
-	if err != nil {
-		return domain.SignInAccess{}, err
-	}
-	idp, _, err := c.identityProvider(ctx, p)
+	idp, _, err := c.identityProvider(ctx, link.ProviderID)
 	if err != nil {
 		return domain.SignInAccess{}, err
 	}
@@ -85,11 +93,7 @@ func (c *Deployer) SetSignInAccess(ctx context.Context, serviceID string, access
 	if err := c.CheckSignInProvider(ctx, link.ProviderID, access); err != nil {
 		return err
 	}
-	p, err := c.store.GetService(ctx, link.ProviderID)
-	if err != nil {
-		return err
-	}
-	idp, _, err := c.identityProvider(ctx, p)
+	idp, _, err := c.identityProvider(ctx, link.ProviderID)
 	if err != nil {
 		return err
 	}

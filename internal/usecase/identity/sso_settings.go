@@ -115,10 +115,15 @@ func (c *Identity) checkSSOProvider(ctx context.Context, p domain.SSOProvider, i
 	if p.ClientSecret == "" {
 		return p, fmt.Errorf("%w: enter the client secret", domain.ErrInvalid)
 	}
-	if _, err := oidc.NewProvider(c.ssoContext(ctx), p.Issuer); err != nil {
-		return p, fmt.Errorf("%w: couldn't read the issuer's OpenID configuration: %s", domain.ErrInvalid, err.Error())
+	return p, c.CheckIssuer(ctx, p.Issuer)
+}
+
+// CheckIssuer fetches the discovery document of an OpenID Connect issuer, for an admin: its errors quote the answer.
+func (c *Identity) CheckIssuer(ctx context.Context, issuer string) error {
+	if _, err := oidc.NewProvider(c.ssoContext(ctx), issuer); err != nil {
+		return fmt.Errorf("%w: couldn't read the issuer's OpenID configuration: %s", domain.ErrInvalid, err.Error())
 	}
-	return p, nil
+	return nil
 }
 
 func ssoConflict(err error) error {
