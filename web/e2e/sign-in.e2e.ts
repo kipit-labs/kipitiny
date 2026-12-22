@@ -87,7 +87,7 @@ test("link an app kipitiny doesn't know, with the settings its documentation giv
   await main.getByRole("checkbox", { name: `Only sign in with ${id}` }).click();
   await main.getByRole("button", { name: "Link", exact: true }).click();
   await expect(main.getByRole("switch", { name: `Only sign in with ${id}` })).toBeChecked();
-  expect(kipitid.lastClient).toMatchObject({ profile: "oidc", redirectURIs: [`https://${rss}.localhost/oauth2/callback`] });
+  expect(kipitid.lastClient).toMatchObject({ profile: "oidc", redirectURIs: [`https://${rss}.localhost:8443/oauth2/callback`] });
   await page.getByRole("tab", { name: "Environment" }).click();
   await expect(main.getByText("Set by sign-in")).toHaveCount(3);
 
