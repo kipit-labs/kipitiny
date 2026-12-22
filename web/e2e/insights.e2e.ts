@@ -5,7 +5,7 @@ import { newApp, newProject, sidebar } from "./steps";
 
 // The analytics server global-setup turned on, reached through Traefik's HTTPS port: on this machine with a dind,
 // on the runner's host in CI (make e2e). Its certificate is Traefik's own.
-const traefik = `https://${process.env.TRAEFIK_HOST ?? "127.0.0.1"}`;
+const traefik = `https://${process.env.TRAEFIK_HOST ?? "127.0.0.1"}:8443`;
 test.use({ ignoreHTTPSErrors: true });
 
 /** Opens the app's networking settings. */

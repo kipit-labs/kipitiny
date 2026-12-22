@@ -31,6 +31,8 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120_000,
     env: {
+      // GitHub's runners sometimes hold 443 (their outbound-proxy).
+      KIPITINY_HTTPS_PORT: "8443",
       // Every address: Traefik fetches its configuration and the status page from the manager.
       KIPITINY_ADDR: `:${port}`,
       KIPITINY_DATA_DIR: "e2e-data",
