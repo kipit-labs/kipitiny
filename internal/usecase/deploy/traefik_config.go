@@ -59,7 +59,7 @@ const statusRouter = "kipitiny-status-page"
 // TraefikConfig is the dynamic configuration a server's Traefik polls (HTTP
 // provider): for each app it routes, a fallback router serving the page when
 // no replica carries the app's router (stopped, crashed, never ready), and
-// while its project is in maintenance mode a router above the app's sending
+// while it is in maintenance mode a router above the app's sending
 // visitors to the page, and the allowed IPs to the app; the public status
 // page on the manager's server.
 func (c *Deployer) TraefikConfig(ctx context.Context, serverID, token string) ([]byte, error) {
@@ -78,9 +78,9 @@ func (c *Deployer) TraefikConfig(ctx context.Context, serverID, token string) ([
 	if err != nil {
 		return nil, err
 	}
-	maintenance := map[string]domain.Maintenance{}
+	byID := map[string]domain.Project{}
 	for _, p := range projects {
-		maintenance[p.ID] = p.Maintenance
+		byID[p.ID] = p
 	}
 	// Domains Cloudflare Access protects stay closed on public ports, which go
 	// around it: the tunnel was taken out of the manager's configuration.
@@ -112,9 +112,9 @@ func (c *Deployer) TraefikConfig(ctx context.Context, serverID, token string) ([
 		// paths are the rules svc's routers match, with their service
 		// and scheme; a service without routes has the whole domain.
 		type pathRoute struct {
-			rule, service string
-			priority      int
-			h2c           bool
+			rule, path, service string
+			priority            int
+			h2c                 bool
 		}
 		host := "Host(`" + svc.Domain + "`)"
 		paths := []pathRoute{{rule: host, service: name}}
@@ -122,7 +122,7 @@ func (c *Deployer) TraefikConfig(ctx context.Context, serverID, token string) ([
 			paths = paths[:0]
 			for _, r := range svc.Routes {
 				for _, p := range r.Paths {
-					paths = append(paths, pathRoute{network.PathRule(svc.Domain, p), network.RouteService(name, svc, r), len(p), r.Scheme == "h2c"})
+					paths = append(paths, pathRoute{network.PathRule(svc.Domain, p), p, network.RouteService(name, svc, r), len(p), r.Scheme == "h2c"})
 				}
 			}
 		}
@@ -139,9 +139,17 @@ func (c *Deployer) TraefikConfig(ctx context.Context, serverID, token string) ([
 				routers[page+suffix(i)] = router(p.rule, network.RoutePriority+2*p.priority, network.PagesService+"@file", page)
 			}
 		}
-		m := maintenance[svc.ProjectID]
-		if !m.Enabled && !closed[svc.Domain] {
+		m := byID[svc.ProjectID].Maintenance
+		if !svc.InMaintenance(byID[svc.ProjectID]) && !closed[svc.Domain] {
 			continue
+		}
+		if !closed[svc.Domain] {
+			// Above every router of the domain: leave their paths to the
+			// services sharing it that stay open.
+			open := openPaths(svc, byID[svc.ProjectID], svcs)
+			for i, p := range paths {
+				paths[i].rule += exceptPaths(p.path, open)
+			}
 		}
 		var appChain []string
 		if len(m.AllowIPs) > 0 && !closed[svc.Domain] {
@@ -192,6 +200,34 @@ func (c *Deployer) TraefikConfig(ctx context.Context, serverID, token string) ([
 		}
 	}
 	return json.Marshal(map[string]any{"http": map[string]any{"routers": routers, "middlewares": middlewares}})
+}
+
+// openPaths are the paths of svc's domain that other services of its project
+// p serve without being in maintenance mode.
+func openPaths(svc domain.Service, p domain.Project, svcs []domain.Service) []string {
+	var out []string
+	for _, o := range svcs {
+		if o.ID == svc.ID || o.ProjectID != p.ID || o.Domain != svc.Domain || !network.HTTPRouted(o) || o.InMaintenance(p) {
+			continue
+		}
+		for _, r := range o.Routes {
+			out = append(out, r.Paths...)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// exceptPaths ends the rule of path ("" for a whole domain) so that it
+// leaves out those of open under it.
+func exceptPaths(path string, open []string) string {
+	var b strings.Builder
+	for _, o := range open {
+		if strings.HasPrefix(o, path) {
+			b.WriteString(" && !PathPrefix(`" + o + "`)")
+		}
+	}
+	return b.String()
 }
 
 // routerChain is the middleware chain of the router a running replica of

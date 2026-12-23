@@ -44,8 +44,9 @@ type MaintenanceInput struct {
 }
 
 // SetMaintenance replaces a project's maintenance page and mode, for all its
-// apps. Traefik picks it up within seconds; nothing restarts. Not described
-// by compose files, so it works on git projects too.
+// apps but those with a mode of their own (SetServiceMaintenance). Traefik
+// picks it up within seconds; nothing restarts. Not described by compose
+// files, so it works on git projects too.
 func (c *Deployer) SetMaintenance(ctx context.Context, projectID string, in MaintenanceInput) (domain.Project, error) {
 	p, err := c.store.GetProject(ctx, projectID)
 	if err != nil {
@@ -84,6 +85,29 @@ func (c *Deployer) SetMaintenance(ctx context.Context, projectID string, in Main
 	}
 	p.Maintenance = m
 	return MaskedProject(p), nil
+}
+
+// SetServiceMaintenance sets an app's own maintenance mode: inherit follows
+// the project's, on and off don't. The page stays the project's. Traefik
+// picks it up within seconds; nothing restarts.
+func (c *Deployer) SetServiceMaintenance(ctx context.Context, serviceID, mode string) (ServiceView, error) {
+	switch mode {
+	case domain.MaintenanceInherit, domain.MaintenanceOn, domain.MaintenanceOff:
+	default:
+		return ServiceView{}, fmt.Errorf("%w: maintenance must be inherit, on or off", ErrInvalid)
+	}
+	svc, err := c.store.GetService(ctx, serviceID)
+	if err != nil {
+		return ServiceView{}, err
+	}
+	if mode != domain.MaintenanceInherit && (svc.Kind != domain.ServiceKindApp || !network.HTTPRouted(svc)) {
+		return ServiceView{}, fmt.Errorf("%w: maintenance mode needs an app with a domain and a container port", ErrInvalid)
+	}
+	if err := c.store.SetServiceMaintenance(ctx, svc.ID, mode); err != nil {
+		return ServiceView{}, err
+	}
+	svc.MaintenanceMode = mode
+	return c.view(ctx, svc)
 }
 
 func validateMaintenance(m domain.Maintenance) error {
@@ -128,13 +152,14 @@ func (c *Deployer) MaintenancePage(ctx context.Context, id, rawURL string) Page 
 		return renderPage(pageData{})
 	}
 	m := p.Maintenance
-	if svc.ID != "" && c.Starting(svc, m.Enabled) {
+	enabled := svc.InMaintenance(p) // the project's own page: its mode
+	if svc.ID != "" && c.Starting(svc, p) {
 		return renderStarting(p.Name, m.Starting)
 	}
 	if m.HTML != "" {
 		return Page{Custom: true, Body: []byte(m.HTML)}
 	}
-	return renderPage(pageData{Name: p.Name, Title: m.Title, Message: m.Message, Maintenance: m.Enabled})
+	return renderPage(pageData{Name: p.Name, Title: m.Title, Message: m.Message, Maintenance: enabled})
 }
 
 // pageTarget finds whose page to serve: the app with the given ID, the
@@ -160,16 +185,39 @@ func (c *Deployer) pageTarget(ctx context.Context, id, rawURL string) (svc domai
 			c.log.Warn("maintenance page", "err", err)
 			return domain.Service{}, domain.Project{}, false
 		}
-		i := slices.IndexFunc(svcs, func(s domain.Service) bool {
-			return s.Kind == domain.ServiceKindApp && strings.EqualFold(s.Domain, u.Hostname())
-		})
-		if i < 0 {
+		// Services sharing the domain split it by path: the longest wins.
+		best := -2 // -1 still wins: no service has the path, any of the domain's will do
+		for _, s := range svcs {
+			if s.Kind != domain.ServiceKindApp || !strings.EqualFold(s.Domain, u.Hostname()) {
+				continue
+			}
+			if n := servedPath(s, u.Path); n > best {
+				best, svc = n, s
+			}
+		}
+		if svc.ID == "" {
 			return domain.Service{}, domain.Project{}, false
 		}
-		svc = svcs[i]
 	}
 	p, err := c.store.GetProject(ctx, svc.ProjectID)
 	return svc, p, err == nil
+}
+
+// servedPath is the length of the longest of svc's paths that serves path: 0
+// for a service with the whole domain, -1 for none.
+func servedPath(svc domain.Service, path string) int {
+	if len(svc.Routes) == 0 {
+		return 0
+	}
+	best := -1
+	for _, r := range svc.Routes {
+		for _, p := range r.Paths {
+			if strings.HasPrefix(path, p) {
+				best = max(best, len(p))
+			}
+		}
+	}
+	return best
 }
 
 type pageData struct {

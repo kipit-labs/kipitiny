@@ -216,7 +216,7 @@ func newServer(c *app.App, version string, dryRun bool) *mcp.Server {
 	addTool(s, &mcp.Tool{Name: "delete_uptime_check",
 		Description: "Remove a service's uptime check and its history. Not for a git project: remove x-kipitiny.uptime from its file."}, t.deleteUptimeCheck)
 	addTool(s, &mcp.Tool{Name: "set_maintenance",
-		Description: "Set a project's maintenance page, shown (503 with Retry-After) while one of its apps has no replica to answer, and maintenance mode, which shows it to every visitor of its apps except allowed IPs while the replicas keep running (migrations, manual work); also the starting page visitors get while the project wakes from sleep. Applied within seconds, nothing restarts; works on git-linked projects too."}, t.setMaintenance)
+		Description: "Set a project's maintenance page, shown (503 with Retry-After) while one of its apps has no replica to answer, and maintenance mode, which shows it to every visitor of its apps except allowed IPs while the replicas keep running (migrations, manual work); also the starting page visitors get while the project wakes from sleep. apps gives single apps a mode of their own. Applied within seconds, nothing restarts; works on git-linked projects too."}, t.setMaintenance)
 	addTool(s, &mcp.Tool{Name: "list_previews", Annotations: readOnly,
 		Description: "A project's preview environments: name, branch, commit, last deploy, time to live and the URLs of their apps."}, t.listPreviews)
 	addTool(s, &mcp.Tool{Name: "deploy_preview",
@@ -234,7 +234,7 @@ func newServer(c *app.App, version string, dryRun bool) *mcp.Server {
 	addTool(s, &mcp.Tool{Name: "anonymize_now", Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
 		Description: "Make the anonymized copy of a database's latest backup again, after it failed (get_preview_seed shows why). Needs env."}, t.anonymizeNow)
 	addTool(s, &mcp.Tool{Name: "set_sleep",
-		Description: "Set a project's sleep mode: after this long without a request to any of its apps, every service stops, databases too, and the next request starts them again behind a \"starting\" page (503 with Retry-After for API calls). Background workers don't run while it sleeps; a deploy, a start, a backup or a data query wakes it. Needs an app with a domain, and no service with published ports or the host network; get_app_status reports sleeping services."}, t.setSleep)
+		Description: "Set a project's sleep mode: after this long without a request to any of its apps, every service stops, databases too, and the next request starts them again behind a \"starting\" page (503 with Retry-After for API calls). Background workers don't run while it sleeps; a deploy, a start, a backup or a data query wakes it. With scope apps, each app on a domain sleeps and wakes on its own (with the apps it depends_on) while databases, workers and apps a running service depends_on keep running. Needs an app with a domain, and no service with published ports or the host network (scope apps: such services just stay awake); get_app_status reports sleeping services."}, t.setSleep)
 	addTool(s, &mcp.Tool{Name: "list_domains", Annotations: readOnly,
 		Description: "The base domains added to kipitiny, under which apps get their domain (app.example.com under example.com): whether a connected Cloudflare token manages their DNS, its SSL/TLS mode, and whether records are proxied."}, t.listDomains)
 	addTool(s, &mcp.Tool{Name: "sync_dns", Annotations: &mcp.ToolAnnotations{IdempotentHint: true},

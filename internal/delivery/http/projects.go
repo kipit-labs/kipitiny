@@ -132,11 +132,13 @@ func (a *API) setTagColor(w http.ResponseWriter, r *http.Request) {
 func (a *API) setProjectSleep(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		SleepAfterSeconds int `json:"sleepAfterSeconds"`
+		// Scope is all or apps; omitted keeps the current one.
+		Scope string `json:"scope"`
 	}
 	if !decode(w, r, &body) {
 		return
 	}
-	p, err := a.core.SetProjectSleep(r.Context(), r.PathValue("id"), body.SleepAfterSeconds)
+	p, err := a.core.SetProjectSleep(r.Context(), r.PathValue("id"), body.SleepAfterSeconds, body.Scope)
 	if err != nil {
 		a.fail(w, err)
 		return
@@ -150,6 +152,21 @@ func (a *API) setMaintenance(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, err := a.core.SetMaintenance(r.Context(), r.PathValue("id"), in)
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, v)
+}
+
+func (a *API) setServiceMaintenance(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Mode string `json:"mode"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	v, err := a.core.SetServiceMaintenance(r.Context(), r.PathValue("id"), body.Mode)
 	if err != nil {
 		a.fail(w, err)
 		return

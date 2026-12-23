@@ -37,7 +37,7 @@ export type DemoTable = { schema: string; name: string; columns: { name: string;
 export type DemoRedisKey = { key: string; type: "string" | "hash" | "list" | "set" | "zset"; ttl: number; items: string[][] };
 
 export type DemoDb = {
-  version: 3;
+  version: 4;
   projects: Project[];
   services: Omit<Service, "containers">[];
   networks: Omit<Network, "services" | "dockerName">[];
@@ -131,6 +131,7 @@ export function service(p: Partial<Service> & Pick<Service, "id" | "name" | "kin
     currentDeploymentId: `dep-${p.id}`,
     stopped: false,
     sleeping: false,
+    maintenanceMode: "inherit",
     createdAt: at(30),
     updatedAt: at(2),
     ...p,
@@ -335,7 +336,7 @@ export function seed(): DemoDb {
     }),
   ];
   return {
-    version: 3,
+    version: 4,
     projects: [
       {
         id: "acme",
@@ -344,6 +345,7 @@ export function seed(): DemoDb {
         env: { APP_URL: "https://acme.example" },
         secrets: [],
         sleepAfterSeconds: 0,
+        sleepScope: "all",
         maintenance: { enabled: false },
         tags: ["production"],
         createdAt: at(30),

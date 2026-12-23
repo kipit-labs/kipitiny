@@ -151,6 +151,25 @@ type Maintenance struct {
 	Starting StartingPage `json:"starting,omitzero"`
 }
 
+const (
+	// MaintenanceInherit follows the project's maintenance mode.
+	MaintenanceInherit = "inherit"
+	MaintenanceOn      = "on"
+	MaintenanceOff     = "off"
+)
+
+// InMaintenance reports whether s, a service of p, is in maintenance mode:
+// its own when set, else the project's.
+func (s Service) InMaintenance(p Project) bool {
+	switch s.MaintenanceMode {
+	case MaintenanceOn:
+		return true
+	case MaintenanceOff:
+		return false
+	}
+	return p.Maintenance.Enabled
+}
+
 // StartingPage replaces the default "Starting…" page's text, or the whole
 // page with HTML; zero keeps the default.
 type StartingPage struct {

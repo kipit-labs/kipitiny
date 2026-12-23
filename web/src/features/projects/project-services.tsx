@@ -1,31 +1,31 @@
 import { TriangleAlert } from "lucide-react";
 import { Link } from "react-router";
 import { ServiceIconTile } from "@/components/service-icon";
-import { StateBadge, Tag } from "@/components/common";
+import { MaintenanceTag, StateBadge, Tag } from "@/components/common";
 import { TagChips } from "@/components/tags";
 import { useUsage } from "@/features/services/usage";
 import { Card } from "@kipit-labs/kipitidy/card";
 import { formatBytes, liveState } from "@/lib/format";
-import { isDatabase, type Service as ServiceT } from "../../api";
+import { inMaintenance, isDatabase, type Project, type Service as ServiceT } from "../../api";
 import { ReachIcon, reachOf } from "@/features/services/reach";
 import { issueRing, issueText, serviceIssue } from "@/features/map/topology";
 import { cn } from "@/lib/utils";
 
-export function ServiceGroup({ title, services }: { title: string; services: ServiceT[] }) {
+export function ServiceGroup({ title, project, services }: { title: string; project?: Project; services: ServiceT[] }) {
   if (services.length === 0) return null;
   return (
     <section className="space-y-2">
       <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h2>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {services.map((s) => (
-          <ServiceCard key={s.id} svc={s} />
+          <ServiceCard key={s.id} svc={s} maintenance={!!project && inMaintenance(s, project)} />
         ))}
       </div>
     </section>
   );
 }
 
-function ServiceCard({ svc: s }: { svc: ServiceT }) {
+function ServiceCard({ svc: s, maintenance }: { svc: ServiceT; maintenance: boolean }) {
   const isDb = isDatabase(s.kind);
   const live = s.containers.filter((c) => !c.retired);
   const used = useUsage().data?.[s.id]?.memoryBytes;
@@ -75,6 +75,7 @@ function ServiceCard({ svc: s }: { svc: ServiceT }) {
                 {live.filter((c) => c.state === "running").length}/{s.replicas} replica{s.replicas > 1 ? "s" : ""}
               </Tag>
               {used !== undefined && <Tag>{formatBytes(used)} memory</Tag>}
+              {maintenance && <MaintenanceTag />}
             </>
           )}
         </div>

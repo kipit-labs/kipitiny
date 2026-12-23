@@ -15,10 +15,7 @@ type ProjectRepository interface {
 	RenameProject(ctx context.Context, id, name string) error
 	SetProjectTags(ctx context.Context, id string, tags []string) error
 	SetProjectPreview(ctx context.Context, id string, p Preview) error
-	SetProjectSleep(ctx context.Context, id string, sleepAfterSeconds int) error
-	// SetProjectSleeping flags the project's deployed, running services as
-	// asleep, or clears the flag on all of them.
-	SetProjectSleeping(ctx context.Context, id string, sleeping bool) error
+	SetProjectSleep(ctx context.Context, id string, sleepAfterSeconds int, scope string) error
 	// GetPreviewSettings returns ErrNotFound for a project without any.
 	GetPreviewSettings(ctx context.Context, projectID string) (PreviewSettings, error)
 	SavePreviewSettings(ctx context.Context, s PreviewSettings) (PreviewSettings, error)
@@ -29,6 +26,14 @@ type ProjectRepository interface {
 	// SaveCanvasPositions upserts ps and deletes the nodes in remove.
 	SaveCanvasPositions(ctx context.Context, ps []CanvasPosition, remove []string) error
 }
+
+const (
+	// SleepAll: the whole project sleeps and wakes together.
+	SleepAll = "all"
+	// SleepApps: each app on a domain sleeps and wakes on its own; the
+	// other services keep running.
+	SleepApps = "apps"
+)
 
 type Project struct {
 	ID   string `bun:"id,pk" json:"id"`
@@ -48,6 +53,8 @@ type Project struct {
 	// request to its apps, and starts them again on the next one; 0 never
 	// does.
 	SleepAfterSeconds int `bun:"sleep_after_seconds" json:"sleepAfterSeconds"`
+	// SleepScope is what sleeps: SleepAll or SleepApps.
+	SleepScope string `bun:"sleep_scope" json:"sleepScope"`
 	// Maintenance is the page visitors of its apps get while one is down or
 	// the project is in maintenance mode. Set on its own, never by a
 	// compose file.

@@ -13,6 +13,10 @@ export const canBackup = (s: Pick<Service, "kind" | "volumes">) => isDatabase(s.
 /** Whether Traefik routes the service's domain: an app with published ports may have a domain only for DNS. */
 export const httpRouted = (s: Pick<Service, "domain" | "port">) => !!s.domain && s.port > 0;
 
+/** Whether visitors of the app's domain get the maintenance page: its own mode when set, else its project's. */
+export const inMaintenance = (s: Pick<Service, "domain" | "port" | "maintenanceMode">, p: { maintenance: Maintenance }) =>
+  httpRouted(s) && (s.maintenanceMode === "on" || (s.maintenanceMode !== "off" && p.maintenance.enabled));
+
 export const databasePorts: Record<DatabaseKind, number> = { postgres: 5432, redis: 6379, mysql: 3306, mariadb: 3306, mongodb: 27017 };
 
 /** The variable apps usually read a database's connection string from. */
@@ -81,8 +85,10 @@ export type Service = {
   routes: Route[];
   /** Seconds an app gets to exit after SIGTERM; 0 means 10. */
   stopGraceSeconds: number;
-  /** Stopped by the manager for its project being idle; the next request starts it. */
+  /** Stopped by the manager for its project, or the app itself, being idle; the next request starts it. */
   sleeping: boolean;
+  /** The app's own maintenance mode; "inherit" follows the project's. */
+  maintenanceMode: MaintenanceMode;
   /** Runs in the host's network: one replica, no domain (apps only). */
   hostNetwork: boolean;
   /** The host's Docker socket mounted read-only or read-write; "" when not. */
@@ -138,6 +144,8 @@ export type PublishedPort = {
   containerPort: number;
   protocol: "tcp" | "udp";
 };
+
+export type MaintenanceMode = "inherit" | "on" | "off";
 
 export type Maintenance = {
   /** Maintenance mode: every visitor but allowIps gets the page while the replicas keep running. */

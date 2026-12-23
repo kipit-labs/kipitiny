@@ -19,6 +19,16 @@ export const routesB: Route[] = [
   ],
   [
     "PUT",
+    /^\/services\/([^/]+)\/maintenance$/,
+    ({ m, body }) => {
+      const s = serviceOf(m[1]);
+      s.maintenanceMode = body.mode;
+      save();
+      return view(s);
+    },
+  ],
+  [
+    "PUT",
     /^\/services\/([^/]+)\/networks$/,
     ({ m, body }) => {
       const s = serviceOf(m[1]);

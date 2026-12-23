@@ -3,6 +3,8 @@ package sqlite
 import (
 	"context"
 
+	"github.com/uptrace/bun"
+
 	"github.com/kipit-labs/kipitiny/internal/domain"
 	"github.com/kipit-labs/kipitiny/internal/domain/anonymize"
 	"github.com/kipit-labs/kipitiny/internal/ids"
@@ -16,6 +18,9 @@ func (s *Store) CreateService(ctx context.Context, svc domain.Service) (domain.S
 	}
 	if svc.Volumes == nil {
 		svc.Volumes = []domain.Volume{}
+	}
+	if svc.MaintenanceMode == "" {
+		svc.MaintenanceMode = domain.MaintenanceInherit
 	}
 	if svc.PublishedPorts == nil {
 		svc.PublishedPorts = []domain.PublishedPort{}
@@ -182,6 +187,30 @@ func (s *Store) SetDeploymentImage(ctx context.Context, id, image string, config
 func (s *Store) SetServiceStopped(ctx context.Context, serviceID string, stopped bool) error {
 	res, err := s.db.NewUpdate().Model((*domain.Service)(nil)).
 		Set("stopped = ?", stopped).Set("sleeping = ?", false).Where("id = ?", serviceID).Exec(ctx)
+	if err != nil {
+		return mapErr(err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+func (s *Store) SetServicesSleeping(ctx context.Context, ids []string, sleeping bool) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	q := s.db.NewUpdate().Model((*domain.Service)(nil)).Set("sleeping = ?", sleeping).Where("id IN (?)", bun.List(ids))
+	if sleeping {
+		q = q.Where("stopped = ?", false).Where("current_deployment_id != ''")
+	}
+	_, err := q.Exec(ctx)
+	return mapErr(err)
+}
+
+func (s *Store) SetServiceMaintenance(ctx context.Context, id, mode string) error {
+	res, err := s.db.NewUpdate().Model((*domain.Service)(nil)).
+		Set("maintenance_mode = ?", mode).Set("updated_at = ?", now()).Where("id = ?", id).Exec(ctx)
 	if err != nil {
 		return mapErr(err)
 	}

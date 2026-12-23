@@ -1,13 +1,11 @@
 package deploy
 
 import (
-	"bufio"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -17,22 +15,18 @@ import (
 	"github.com/kipit-labs/kipitiny/internal/usecase/network"
 )
 
-const (
-	// sleepEvery is how often request counters are read: idle times are
-	// known to about that.
-	sleepEvery = time.Minute
-	// routerRequests is the counter of requests per router.
-	routerRequests = "traefik_router_requests_total{"
-)
+// sleepEvery is how often request counters are read: idle times are known to
+// about that.
+const sleepEvery = time.Minute
 
-// sleepState knows when each sleep-enabled project last got a request.
-// Memory only: after a restart every project counts as just active, so
-// nothing falls asleep at once.
+// sleepState knows when each sleep-enabled project, or each app of one whose
+// apps sleep on their own, last got a request. Memory only: after a restart
+// everything counts as just active, so nothing falls asleep at once.
 type sleepState struct {
 	mu         sync.Mutex
-	lastActive map[string]time.Time   // project ID ->
-	requests   map[string]float64     // project ID -> last counter sum
-	waking     map[string]time.Time   // project ID -> when a request woke it
+	lastActive map[string]time.Time   // project or service ID ->
+	requests   map[string]float64     // project or service ID -> last counter sum
+	waking     map[string]time.Time   // project or service ID -> when it was woken
 	projects   map[string]*sync.Mutex // project ID -> held to fall asleep or wake
 }
 
@@ -52,28 +46,31 @@ func (s *sleepState) lock(projectID string) (unlock func()) {
 	return m.Unlock
 }
 
-// markActive records activity now (a request, a deploy, a start).
-func (c *Deployer) markActive(projectID string) {
+// markActive records activity now (a request, a deploy, a start) of
+// projects and services.
+func (c *Deployer) markActive(ids ...string) {
 	c.sleep.mu.Lock()
 	defer c.sleep.mu.Unlock()
 	if c.sleep.lastActive == nil {
 		c.sleep.lastActive = map[string]time.Time{}
 	}
-	c.sleep.lastActive[projectID] = time.Now()
+	for _, id := range ids {
+		c.sleep.lastActive[id] = time.Now()
+	}
 }
 
 // setRunning records that a deployed service runs: neither stopped nor
-// asleep, and its project active as of now.
+// asleep, and active as of now, its project too.
 func (c *Deployer) setRunning(ctx context.Context, svc domain.Service) error {
 	if err := c.store.SetServiceStopped(ctx, svc.ID, false); err != nil {
 		return err
 	}
-	c.markActive(svc.ProjectID)
+	c.markActive(svc.ProjectID, svc.ID)
 	return nil
 }
 
-// observe takes a project's request counter: any change (Traefik restarted
-// counts too) is activity. It returns when the project was last active.
+// observe takes a project's or an app's request counter: any change (Traefik
+// restarted counts too) is activity. It returns when it was last active.
 func (s *sleepState) observe(id string, requests float64, now time.Time) time.Time {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -94,7 +91,7 @@ func (s *sleepState) observe(id string, requests float64, now time.Time) time.Ti
 	return last
 }
 
-// forget drops projects that no longer sleep.
+// forget drops what no longer sleeps.
 func (s *sleepState) forget(keep map[string]bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -145,7 +142,11 @@ func (c *Deployer) checkProjectSleep(ctx context.Context, project domain.Project
 	if s := project.SleepAfterSeconds; s < minSleepAfterSeconds || s > maxSleepAfterSeconds {
 		return fmt.Errorf("%w: sleep after must be between %d minutes and %d days", ErrInvalid, minSleepAfterSeconds/60, maxSleepAfterSeconds/86400)
 	}
-	if err := sleepBlocker(svcs); err != nil {
+	blocker := sleepBlocker
+	if project.SleepScope == domain.SleepApps {
+		blocker = appsSleepBlocker
+	}
+	if err := blocker(svcs); err != nil {
 		return err
 	}
 	return c.checkSleepServer(ctx, project)
@@ -153,27 +154,33 @@ func (c *Deployer) checkProjectSleep(ctx context.Context, project domain.Project
 
 // SetProjectSleep sets a project's sleep mode: after sleepAfterSeconds
 // without a request to its apps, every service stops, databases too, until
-// the next request. 0 turns it off, waking the project.
-func (c *Deployer) SetProjectSleep(ctx context.Context, projectID string, sleepAfterSeconds int) (domain.Project, error) {
+// the next request; or, with the scope SleepApps, each app on a domain on its
+// own. An empty scope keeps the current one. 0 turns it off; that and a
+// change of scope wake what sleeps.
+func (c *Deployer) SetProjectSleep(ctx context.Context, projectID string, sleepAfterSeconds int, scope string) (domain.Project, error) {
+	if scope != "" && scope != domain.SleepAll && scope != domain.SleepApps {
+		return domain.Project{}, fmt.Errorf("%w: sleep scope must be all or apps", ErrInvalid)
+	}
 	p, err := c.store.GetProject(ctx, projectID)
 	if err != nil {
 		return domain.Project{}, err
 	}
-	p.SleepAfterSeconds = sleepAfterSeconds
+	was := p.SleepScope
+	p.SleepAfterSeconds, p.SleepScope = sleepAfterSeconds, cmp.Or(scope, was)
+	svcs, err := c.store.ListServices(ctx, projectID)
+	if err != nil {
+		return domain.Project{}, err
+	}
 	if sleepAfterSeconds != 0 {
-		svcs, err := c.store.ListServices(ctx, projectID)
-		if err != nil {
-			return domain.Project{}, err
-		}
 		if err := c.checkProjectSleep(ctx, p, svcs); err != nil {
 			return domain.Project{}, err
 		}
 	}
-	if err := c.store.SetProjectSleep(ctx, projectID, sleepAfterSeconds); err != nil {
+	if err := c.store.SetProjectSleep(ctx, projectID, sleepAfterSeconds, p.SleepScope); err != nil {
 		return domain.Project{}, err
 	}
-	c.markActive(projectID) // the idle time counts from now
-	if sleepAfterSeconds == 0 {
+	c.markActive(append(serviceIDs(svcs), projectID)...) // the idle time counts from now
+	if sleepAfterSeconds == 0 || p.SleepScope != was {
 		if err := c.wakeProject(ctx, projectID); err != nil {
 			return domain.Project{}, err
 		}
@@ -220,6 +227,14 @@ func (c *Deployer) sleepIdle(ctx context.Context) error {
 	byServer := map[string][]domain.Project{}
 	keep := map[string]bool{}
 	for _, p := range projects {
+		if p.SleepAfterSeconds != 0 && p.SleepScope == domain.SleepApps {
+			keep[p.ID] = true
+			for _, s := range svcs[p.ID] {
+				keep[s.ID] = true
+			}
+			byServer[p.ServerID] = append(byServer[p.ServerID], p)
+			continue
+		}
 		if p.SleepAfterSeconds == 0 || sleepBlocker(svcs[p.ID]) != nil {
 			continue
 		}
@@ -248,6 +263,12 @@ func (c *Deployer) sleepIdle(ctx context.Context) error {
 				requests += counts[strings.ToLower(s.ID)]
 			}
 			last := c.sleep.observe(p.ID, requests, now)
+			if p.SleepScope == domain.SleepApps {
+				if err := c.sleepIdleApps(ctx, p, svcs[p.ID], counts, now); err != nil {
+					errs = append(errs, fmt.Errorf("%s: %w", p.Name, err))
+				}
+				continue
+			}
 			if now.Sub(last) < time.Duration(p.SleepAfterSeconds)*time.Second {
 				continue
 			}
@@ -283,7 +304,7 @@ func (c *Deployer) putToSleep(ctx context.Context, projectID string) error {
 		defer unlock()
 	}
 	p, err := c.store.GetProject(ctx, projectID)
-	if err != nil || p.SleepAfterSeconds == 0 {
+	if err != nil || p.SleepAfterSeconds == 0 || p.SleepScope != domain.SleepAll {
 		return err
 	}
 	// Read again under the locks: a deploy may have just finished.
@@ -291,7 +312,7 @@ func (c *Deployer) putToSleep(ctx context.Context, projectID string) error {
 		return err
 	}
 	// Record the desired state first: the reconciler must not undo it.
-	if err := c.store.SetProjectSleeping(ctx, projectID, true); err != nil {
+	if err := c.store.SetServicesSleeping(ctx, serviceIDs(svcs), true); err != nil {
 		return err
 	}
 	slices.SortStableFunc(svcs, func(a, b domain.Service) int { return cmpBool(a.Kind.IsDatabase(), b.Kind.IsDatabase()) })
@@ -299,23 +320,39 @@ func (c *Deployer) putToSleep(ctx context.Context, projectID string) error {
 		if svc.Stopped || svc.CurrentDeploymentID == "" {
 			continue
 		}
-		cts, err := c.ActiveContainers(ctx, svc)
-		if err != nil {
+		if err := c.stopReplicas(ctx, svc); err != nil {
 			return err
-		}
-		secs := int(data.StopTimeoutFor(svc).Seconds())
-		dk := c.mgr.DockerFor(svc.ServerID)
-		for _, ct := range cts {
-			if ct.State != domain.StateRunning {
-				continue
-			}
-			if err := dk.StopContainer(ctx, ct.ID, &secs); err != nil {
-				return fmt.Errorf("stop %s: %w", ct.Names[0], err)
-			}
 		}
 	}
 	c.log.Info("project asleep", "project", p.Name, "idle", time.Duration(p.SleepAfterSeconds)*time.Second)
 	return nil
+}
+
+// stopReplicas stops svc's running containers, keeping them.
+func (c *Deployer) stopReplicas(ctx context.Context, svc domain.Service) error {
+	cts, err := c.ActiveContainers(ctx, svc)
+	if err != nil {
+		return err
+	}
+	secs := int(data.StopTimeoutFor(svc).Seconds())
+	dk := c.mgr.DockerFor(svc.ServerID)
+	for _, ct := range cts {
+		if ct.State != domain.StateRunning {
+			continue
+		}
+		if err := dk.StopContainer(ctx, ct.ID, &secs); err != nil {
+			return fmt.Errorf("stop %s: %w", ct.Names[0], err)
+		}
+	}
+	return nil
+}
+
+func serviceIDs(svcs []domain.Service) []string {
+	ids := make([]string, len(svcs))
+	for i, s := range svcs {
+		ids[i] = s.ID
+	}
+	return ids
 }
 
 // cmpBool orders false before true.
@@ -333,24 +370,29 @@ func cmpBool(a, b bool) int {
 // gives up and shows the usual "unavailable" page.
 const coldStart = 2 * time.Minute
 
-// Starting reports whether svc's project is asleep or was woken less than
-// coldStart ago, waking it in the background when it sleeps: a visitor gets
-// the starting page. Maintenance mode wins: nothing wakes.
-func (c *Deployer) Starting(svc domain.Service, maintenance bool) bool {
-	if svc.Stopped || maintenance {
+// Starting reports whether svc, of project p, is asleep or was woken less than
+// coldStart ago, waking its project (or it alone, when apps sleep on their
+// own) in the background when it sleeps: a visitor gets the starting page.
+// Maintenance mode wins: nothing wakes.
+func (c *Deployer) Starting(svc domain.Service, p domain.Project) bool {
+	if svc.Stopped || svc.InMaintenance(p) {
 		return false
+	}
+	key := p.ID
+	if p.SleepScope == domain.SleepApps {
+		key = svc.ID
 	}
 	now := time.Now()
 	c.sleep.mu.Lock()
-	woken, ok := c.sleep.waking[svc.ProjectID]
+	woken, ok := c.sleep.waking[key]
 	if svc.Sleeping && (!ok || now.Sub(woken) >= coldStart) {
 		if c.sleep.waking == nil {
 			c.sleep.waking = map[string]time.Time{}
 		}
 		woken, ok = now, true
-		c.sleep.waking[svc.ProjectID] = now
+		c.sleep.waking[key] = now
 		_ = c.mgr.GoBackground(func() {
-			if err := c.wakeProject(c.bg, svc.ProjectID); err != nil {
+			if err := c.WakeFor(c.bg, svc); err != nil {
 				c.log.Warn("wake failed", "service", svc.Name, "err", err)
 			}
 		})
@@ -364,17 +406,24 @@ func (c *Deployer) Starting(svc domain.Service, maintenance bool) bool {
 // it from there. Waking an awake project does nothing. It takes no service
 // lock: a deploy or a backup holding one wakes the project it needs.
 func (c *Deployer) wakeProject(ctx context.Context, projectID string) error {
+	return c.wake(ctx, projectID, func(svcs []domain.Service) []domain.Service { return svcs })
+}
+
+// wake is wakeProject for the services pick returns.
+func (c *Deployer) wake(ctx context.Context, projectID string, pick func([]domain.Service) []domain.Service) error {
 	defer c.sleep.lock(projectID)()
 	svcs, err := c.store.ListServices(ctx, projectID)
 	if err != nil {
 		return err
 	}
-	svcs = slices.DeleteFunc(svcs, func(s domain.Service) bool { return !s.Sleeping })
+	svcs = slices.DeleteFunc(pick(svcs), func(s domain.Service) bool { return !s.Sleeping })
 	if len(svcs) == 0 {
 		return nil
 	}
-	c.markActive(projectID)
-	if err := c.store.SetProjectSleeping(ctx, projectID, false); err != nil {
+	ids := serviceIDs(svcs)
+	c.markActive(append(ids, projectID)...)
+	c.sleep.markWaking(ids)
+	if err := c.store.SetServicesSleeping(ctx, ids, false); err != nil {
 		return err
 	}
 	// In dependency order, each service awaited as the others need it.
@@ -405,91 +454,26 @@ func (c *Deployer) wakeProject(ctx context.Context, projectID string) error {
 		}
 	}
 	c.mgr.Kick()
-	c.log.Info("project woken", "project", projectID)
+	c.log.Info("woken", "project", projectID, "services", len(svcs))
 	return nil
 }
 
-// WakeFor wakes svc's project when svc sleeps, so its containers run.
+// WakeFor wakes svc's project when svc sleeps, so its containers run; when
+// apps sleep on their own, svc and those it depends on.
 func (c *Deployer) WakeFor(ctx context.Context, svc domain.Service) error {
 	cur, err := c.store.GetService(ctx, svc.ID)
-	if err != nil || !cur.Sleeping {
+	if err != nil {
 		return err
 	}
+	p, err := c.store.GetProject(ctx, cur.ProjectID)
+	if err != nil {
+		return err
+	}
+	if p.SleepScope == domain.SleepApps {
+		return c.wakeApp(ctx, cur)
+	}
+	if !cur.Sleeping {
+		return nil
+	}
 	return c.wakeProject(ctx, svc.ProjectID)
-}
-
-// routerRequests sums Traefik's request counters per service (lower-case
-// ID), over the routers of its replicas (one per configuration hash).
-func (c *Deployer) routerRequests(ctx context.Context, serverID string) (map[string]float64, error) {
-	dk := c.mgr.DockerFor(serverID)
-	cts, err := dk.ListContainers(ctx, map[string]string{domain.LabelComponent: network.TraefikComponent})
-	if err != nil {
-		return nil, err
-	}
-	if len(cts) != 1 || cts[0].State != domain.StateRunning {
-		return nil, errors.New("traefik is not running")
-	}
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	defer cancel()
-	pr, pw := io.Pipe()
-	var counts map[string]float64
-	done := make(chan error, 1)
-	go func() {
-		var err error
-		counts, err = parseRouterRequests(pr)
-		pr.CloseWithError(err)
-		done <- err
-	}()
-	err = dk.Exec(ctx, cts[0].ID, domain.ExecOptions{
-		Cmd:    []string{"wget", "-qO-", "http://" + network.MetricsAddr + "/metrics"},
-		Stdout: pw,
-	})
-	pw.CloseWithError(err)
-	if perr := <-done; err == nil {
-		err = perr
-	}
-	if err != nil {
-		return nil, fmt.Errorf("read traefik metrics: %w", err)
-	}
-	return counts, nil
-}
-
-// parseRouterRequests reads Prometheus text, keeping only the request
-// counters of the routers kipitiny names (kipitiny-<id>-<hash>@docker).
-func parseRouterRequests(r io.Reader) (map[string]float64, error) {
-	out := map[string]float64{}
-	sc := bufio.NewScanner(r)
-	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
-	for sc.Scan() {
-		line := sc.Text()
-		if !strings.HasPrefix(line, routerRequests) {
-			continue
-		}
-		_, rest, ok := strings.Cut(line, `router="kipitiny-`)
-		if !ok {
-			continue
-		}
-		router, rest, ok := strings.Cut(rest, `"`)
-		if !ok || !strings.HasSuffix(router, "@docker") {
-			continue // the pages' routers (@http) are not the app's traffic
-		}
-		id, _, ok := strings.Cut(router, "-")
-		if !ok {
-			continue
-		}
-		_, value, ok := strings.Cut(rest, "} ")
-		if !ok {
-			continue
-		}
-		fields := strings.Fields(value)
-		if len(fields) == 0 {
-			continue
-		}
-		v, err := strconv.ParseFloat(fields[0], 64)
-		if err != nil {
-			continue
-		}
-		out[id] += v
-	}
-	return out, sc.Err()
 }

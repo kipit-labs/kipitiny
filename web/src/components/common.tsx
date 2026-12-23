@@ -1,4 +1,4 @@
-import { CircleCheck, CircleSlash, CircleX } from "lucide-react";
+import { CircleCheck, CircleSlash, CircleX, Construction } from "lucide-react";
 import type { ReactNode } from "react";
 import { Spinner } from "@kipit-labs/kipitidy/spinner";
 import { friendlyError } from "@/lib/errors";
@@ -45,6 +45,16 @@ export function Tag({ children, className }: { children: ReactNode; className?: 
     <span className={cn("rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground", className)}>
       {children}
     </span>
+  );
+}
+
+/** On an app whose visitors get the maintenance page. */
+export function MaintenanceTag() {
+  return (
+    <Tag className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
+      <Construction className="size-3" />
+      Maintenance
+    </Tag>
   );
 }
 

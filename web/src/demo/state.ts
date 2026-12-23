@@ -9,7 +9,7 @@ export function load(): DemoDb {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const db = JSON.parse(raw) as DemoDb;
-      if (db.version === 3) return db;
+      if (db.version === 4) return db;
     }
   } catch {
     // Private mode or a broken value: start over.

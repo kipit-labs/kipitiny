@@ -20,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kipit-labs/kipitidy/t
 import { useAccess } from "@/lib/access";
 import { useTab } from "@/hooks/use-tab";
 import { formatBytes, liveState } from "@/lib/format";
-import { api, canBackup, httpRouted, isDatabase, type Perm } from "../../api";
+import { api, canBackup, httpRouted, inMaintenance, isDatabase, type Perm } from "../../api";
 import { BackupNowDialog } from "@/features/backups/backup-now-dialog";
 import { ComposeDialog } from "@/features/projects/compose-dialog";
 import { TemplateDialog } from "@/features/projects/template-dialog";
@@ -116,6 +116,7 @@ export function Project() {
   const shownApps = apps.filter((s) => filter.matches(s.tags));
   const shownDbs = dbs.filter((s) => filter.matches(s.tags));
   const states = list.map(liveState);
+  const closed = project.data ? list.filter((s) => inMaintenance(s, project.data)) : [];
   const attention = list.filter(needsAttention).length;
 
   return (
@@ -145,10 +146,15 @@ export function Project() {
         }
       />
       <PageBody>
-        {project.data?.maintenance?.enabled && (
+        {closed.length > 0 && (
           <p role="status" className="flex flex-wrap items-center gap-x-2 text-sm text-amber-600 dark:text-amber-400">
-            <Construction className="size-4" />
-            Maintenance mode: visitors of the project&apos;s apps get the maintenance page.
+            <span className="flex min-w-0 items-start gap-2">
+              <Construction className="mt-0.5 size-4 shrink-0" />
+              <span>
+                Maintenance mode: visitors of {closed.length === list.filter(httpRouted).length ? "the project's apps" : closed.map((s) => s.name).join(", ")} get
+                the maintenance page.
+              </span>
+            </span>
             <Link to="?tab=settings#maintenance" replace className="underline underline-offset-4">
               Settings
             </Link>
@@ -203,8 +209,8 @@ export function Project() {
             ) : (
               <>
                 <TagFilter items={list.map((s) => s.tags)} filter={filter} />
-                <ServiceGroup title="Apps" services={shownApps} />
-                <ServiceGroup title="Databases" services={shownDbs} />
+                <ServiceGroup title="Apps" project={project.data} services={shownApps} />
+                <ServiceGroup title="Databases" project={project.data} services={shownDbs} />
                 {shownApps.length + shownDbs.length === 0 && (
                   <p className="py-6 text-center text-sm text-muted-foreground">No service has every selected tag.</p>
                 )}
@@ -248,13 +254,13 @@ export function Project() {
               // One card: the starting page is what a sleeping project shows.
               <div className="divide-y overflow-hidden rounded-xl ring-1 ring-foreground/10 *:data-[slot=card]:rounded-none *:data-[slot=card]:ring-0">
                 {services.data && may("settings") && (
-                  <SleepCard key={project.data.sleepAfterSeconds} project={project.data} services={services.data} />
+                  <SleepCard key={`${project.data.sleepAfterSeconds}-${project.data.sleepScope}`} project={project.data} services={services.data} />
                 )}
                 {may("deploy") && list.some(httpRouted) && <StartingCard key={`starting-${project.data.id}`} project={project.data} />}
               </div>
             )}
             {project.data && may("deploy") && list.some(httpRouted) && (
-              <MaintenanceCard key={`maintenance-${project.data.id}`} project={project.data} />
+              <MaintenanceCard key={`maintenance-${project.data.id}`} project={project.data} services={list} />
             )}
             {hasBackups && may("backups") && (
               <Section

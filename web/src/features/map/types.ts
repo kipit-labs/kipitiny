@@ -17,6 +17,8 @@ export type TopoService = {
   replicas: number;
   stopped?: boolean;
   sleeping?: boolean;
+  /** Visitors of its domain get the maintenance page. */
+  maintenance?: boolean;
   preview?: "only" | "skip";
   /** Volume holding a database's data. */
   volume?: string;

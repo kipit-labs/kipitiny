@@ -121,7 +121,19 @@ get the apps as usual (through each app's access settings), to check them
 before reopening. It applies within seconds and restarts nothing; agents turn
 it on with the `set_maintenance` MCP tool, or call
 `PUT /api/projects/{id}/maintenance`. It is not part of compose files, so git
-projects set it there too.
+projects set it there too, and a sync keeps it.
+
+**One app alone**: in a project with several apps on a domain, the card lists
+them. Each follows the project unless you set it to **On** (that app alone is
+in maintenance) or **Off** (it stays open while the project is in maintenance).
+The page and the allowed IPs stay the project's. Apps that
+[share a domain](#one-domain-several-services) by path are independent too.
+Agents pass `apps` to `set_maintenance` (`{"web": "on"}`), the API is
+`PUT /api/services/{id}/maintenance` with `mode`: `inherit`, `on` or `off`. The
+canvas marks the apps in maintenance. [Previews](/docs/previews) don't take
+these modes from their project.
+
+Visits don't wake an [asleep](/docs/sleep) app that is in maintenance.
 
 The manager serves these pages through each server's Traefik: there is no
 extra container. Remote servers fetch them from the manager's domain, so they

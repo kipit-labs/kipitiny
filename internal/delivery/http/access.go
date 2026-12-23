@@ -111,6 +111,7 @@ var routeAccess = map[string]access{
 	"PUT /api/services/{id}/name":                              onService(identity.PermSettings),
 	"PUT /api/services/{id}/networks":                          onService(identity.PermSettings),
 	"PUT /api/services/{id}/tags":                              onService(identity.PermSettings),
+	"PUT /api/services/{id}/maintenance":                       onService(identity.PermDeploy),
 	"POST /api/services/{id}/deploy":                           onService(identity.PermDeploy),
 	"POST /api/services/{id}/rollback":                         onService(identity.PermDeploy),
 	"POST /api/services/{id}/{action}":                         onService(identity.PermDeploy),

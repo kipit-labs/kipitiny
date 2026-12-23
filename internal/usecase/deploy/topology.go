@@ -106,6 +106,8 @@ type TopoService struct {
 	Replicas int                `json:"replicas"`
 	Stopped  bool               `json:"stopped,omitempty"`
 	Sleeping bool               `json:"sleeping,omitempty"`
+	// Maintenance: visitors of its domain get the maintenance page.
+	Maintenance bool `json:"maintenance,omitempty"`
 	// Preview is "only" or "skip" (domain.Service.Preview).
 	Preview string `json:"preview,omitempty"`
 	// Volume holds a database's data.
@@ -302,7 +304,7 @@ func (c *Deployer) serverTopology(ctx context.Context, sv domain.Server, project
 		for _, s := range own {
 			ts := TopoService{
 				ID: s.ID, Name: s.Name, Kind: s.Kind, Image: s.Image, Icon: s.Icon, Domain: s.Domain, Port: s.Port,
-				Replicas: s.Replicas, Stopped: s.Stopped, Sleeping: s.Sleeping, Preview: s.Preview, Uses: usedDatabases(s, p, dbs), SignIn: signIns[s.ID], Provider: p.ParentID == "" && providerKind(s) != "", Networks: s.Networks, HostNetwork: s.HostNetwork,
+				Replicas: s.Replicas, Stopped: s.Stopped, Sleeping: s.Sleeping, Maintenance: network.HTTPRouted(s) && s.InMaintenance(p), Preview: s.Preview, Uses: usedDatabases(s, p, dbs), SignIn: signIns[s.ID], Provider: p.ParentID == "" && providerKind(s) != "", Networks: s.Networks, HostNetwork: s.HostNetwork,
 				PublishedPorts: s.PublishedPorts, RoutePending: c.routePending(ctx, s), Containers: []TopoNode{},
 				NetworkIssues: networkIssues(p, s, byService[s.ID]),
 			}

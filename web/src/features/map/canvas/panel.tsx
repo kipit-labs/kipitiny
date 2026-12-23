@@ -3,7 +3,7 @@ import { ExternalLink, Globe, Network, Play, RotateCw, Rocket, Square, X } from 
 import { toast } from "sonner";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { StateBadge, stateColors } from "@/components/common";
+import { MaintenanceTag, StateBadge, stateColors } from "@/components/common";
 import { ServiceIcon } from "@/components/service-icon";
 import { providerPath, serviceLabel } from "@/features/sign-in/link";
 import { issueText, projectProblems, Replicas, serviceIssue, serviceState } from "@/features/map/topology";
@@ -41,6 +41,7 @@ export function NodePanel({ node, servers, onClose }: { node: MapNode; servers: 
         <>
           <div className="flex flex-wrap items-center gap-2">
             <StateBadge state={serviceState(svc)} />
+            {svc.maintenance && <MaintenanceTag />}
             {svc.replicas > 1 && <span className="text-xs text-muted-foreground">{svc.replicas} replicas</span>}
           </div>
           {problem && <p className={cn("text-sm", issueText[problem.tone])}>{problem.text}</p>}

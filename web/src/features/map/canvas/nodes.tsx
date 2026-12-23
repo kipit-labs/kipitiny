@@ -1,5 +1,5 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { EthernetPort, Fingerprint, GitFork, GitPullRequest, Globe, HardDrive, Network, Plus, Server, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Construction, EthernetPort, Fingerprint, GitFork, GitPullRequest, Globe, HardDrive, Network, Plus, Server, ShieldCheck, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { CloudflareIcon } from "@/components/brand-icons";
 import { stateColors } from "@/components/common";
@@ -130,8 +130,15 @@ function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<S
             <span className="truncate">{problem.short}</span>
           </p>
         ) : (
-          !replicasLikeService && (
+          (!replicasLikeService || svc.maintenance) && (
             <div className="flex items-center gap-1">
+              {svc.maintenance && (
+                <span title="Maintenance mode: visitors get the maintenance page" className="flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400">
+                  <Construction className="size-3" />
+                  Maintenance
+                </span>
+              )}
+              {svc.maintenance && (svc.stopped || svc.sleeping) && <span className="text-[11px] text-muted-foreground">·</span>}
               {svc.preview === "only" ? (
                 <span className="text-[11px] text-muted-foreground">Previews only</span>
               ) : svc.stopped || svc.sleeping ? (
@@ -139,6 +146,7 @@ function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<S
               ) : live.length === 0 ? (
                 <span className="text-[11px] text-muted-foreground">Not deployed</span>
               ) : (
+                !replicasLikeService &&
                 live.map((c) => (
                   <span key={c.id} title={`${c.name}: ${c.health || c.state}`} className={cn("size-2 rounded-full", dotColor(c.health || c.state))} />
                 ))
