@@ -68,7 +68,7 @@ func (c *Deployer) validateIn(ctx context.Context, s domain.Service, project dom
 	if s.Analytics && project.ServerID != domain.LocalServerID {
 		return fmt.Errorf("%w: analytics only run on the manager's server for now", ErrInvalid)
 	}
-	if project.SleepAfterSeconds != 0 && (len(s.PublishedPorts) > 0 || s.HostNetwork) {
+	if project.SleepAfterSeconds != 0 && project.SleepScope != domain.SleepApps && (len(s.PublishedPorts) > 0 || s.HostNetwork) {
 		return fmt.Errorf("%w: %s sleeps, and traffic that goes around Traefik can't wake it: turn sleep mode off first", ErrInvalid, project.Name)
 	}
 	if project.ParentID != "" && s.Preview != "" {

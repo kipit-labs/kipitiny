@@ -197,6 +197,8 @@ func TestProjectSleepAndMaintenanceMigration(t *testing.T) {
 	}
 	if web, _ := s.GetService(ctx, "web"); web.Sleeping {
 		t.Error("an app asleep during the upgrade stays asleep")
+	} else if web.MaintenanceMode != domain.MaintenanceInherit || shop.SleepScope != domain.SleepAll {
+		t.Errorf("after the upgrade apps are %q, the project sleeps %q: want what it did before", web.MaintenanceMode, shop.SleepScope)
 	}
 }
 

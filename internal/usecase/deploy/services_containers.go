@@ -131,7 +131,7 @@ func (c *Deployer) ServiceAction(ctx context.Context, id string, action Action) 
 	}
 	svc.Stopped, svc.Sleeping = action == ActionStop, false
 	if !svc.Stopped {
-		c.markActive(svc.ProjectID)
+		c.markActive(svc.ProjectID, svc.ID)
 	}
 	secs := int(data.StopTimeoutFor(svc).Seconds())
 	dk := c.mgr.DockerFor(svc.ServerID)

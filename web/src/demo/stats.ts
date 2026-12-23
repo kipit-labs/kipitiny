@@ -1,4 +1,5 @@
 import type { Container, Project, HostUsage, SecurityReport, ServerStats, ServiceStats, Topology, TopoNode, TopoService, Usage } from "@/api";
+import { inMaintenance } from "@/api";
 import { type DemoDb } from "./seed";
 import { containers, db, hash, isDb, projectNet, projectOf } from "./state";
 import { isProvider, topoSignIn } from "./sign-in";
@@ -51,6 +52,7 @@ export function topology(projectId?: string): Topology {
                 replicas: s.replicas,
                 stopped: s.stopped || undefined,
                 sleeping: s.sleeping || undefined,
+                maintenance: inMaintenance(s, p) || undefined,
                 volume: isDb(s) ? `kipitiny-${s.id}-data` : undefined,
                 uses: used(s, p),
                 signIn: topoSignIn(s.id),

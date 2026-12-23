@@ -30,7 +30,7 @@ import { useTab } from "@/hooks/use-tab";
 import { serviceState, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { issueText, serviceIssue } from "@/features/map/topology";
-import { api, canBackup, httpRouted, isDatabase, type Perm } from "../../api";
+import { api, canBackup, httpRouted, inMaintenance, isDatabase, type Perm } from "../../api";
 import { ServiceSettings } from "@/features/services/settings";
 import { dnsOnlyHint } from "@/features/services/settings/networking";
 import { GitManagedNote } from "@/features/services/settings/parts";
@@ -152,10 +152,14 @@ export function Service() {
         }
       />
       <PageBody>
-        {project.data?.maintenance?.enabled && svc.domain && (
+        {project.data && inMaintenance(svc, project.data) && (
           <p role="status" className="flex flex-wrap items-center gap-x-2 text-sm text-amber-600 dark:text-amber-400">
-            <Construction className="size-4" />
-            Maintenance mode: visitors of the project&apos;s apps get the maintenance page.
+            <span className="flex min-w-0 items-start gap-2">
+              <Construction className="mt-0.5 size-4 shrink-0" />
+              <span>
+                Maintenance mode: visitors of this app get the maintenance page{svc.sleeping && ", and don't wake it"}.
+              </span>
+            </span>
             <Link to={`/projects/${svc.projectId}?tab=settings#maintenance`} className="underline underline-offset-4">
               Project settings
             </Link>

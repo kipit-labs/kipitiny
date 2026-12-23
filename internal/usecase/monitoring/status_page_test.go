@@ -161,6 +161,11 @@ func TestStatusPageHTML(t *testing.T) {
 		t.Fatal(err)
 	}
 	want(render(), "Maintenance in progress", ">Maintenance</span>")
+	// The app's own mode wins.
+	if err := c.store.SetServiceMaintenance(ctx, svc.ID, domain.MaintenanceOff); err != nil {
+		t.Fatal(err)
+	}
+	want(render(), "All systems operational", ">Operational</span>")
 }
 
 func TestStatusPageTexts(t *testing.T) {

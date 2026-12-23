@@ -300,7 +300,7 @@ func (c *Deployer) DeployPreview(ctx context.Context, parentID, name string, opt
 	}
 	p.Maintenance = m
 	if sleep, warning := c.previewSleep(ctx, p, file, settings); sleep != p.SleepAfterSeconds {
-		if err := c.store.SetProjectSleep(ctx, p.ID, sleep); err != nil {
+		if err := c.store.SetProjectSleep(ctx, p.ID, sleep, p.SleepScope); err != nil {
 			return PreviewView{}, err
 		}
 		p.SleepAfterSeconds = sleep

@@ -1,0 +1,76 @@
+import { expect, test } from "./fixtures";
+import { newProject, sidebar, toast } from "./steps";
+
+// Traefik on the test's own daemon: the browser stays offline, requests go straight to its port.
+const traefik = `https://${process.env.TRAEFIK_HOST ?? "127.0.0.1"}:8443`;
+
+test("put one app of a project in maintenance while another answers, then let each app sleep alone", async ({ page, account }) => {
+  test.setTimeout(240_000); // two deploys, and Traefik picking up its configuration
+  const project = account.project("shop");
+  await newProject(page, project);
+  const id = new URL(page.url()).pathname.split("/").pop()!;
+  const post = async (path: string, data?: object) => {
+    const res = await page.request.post(path, { data });
+    expect(res.ok(), `${path}: ${await res.text()}`).toBeTruthy();
+    return res.json();
+  };
+  const app = { kind: "app", image: "traefik/whoami:v1.10", replicas: 1 };
+  const domain = (name: string) => `${account.username}-${name}.localhost`;
+  for (const name of ["web", "api"]) {
+    const svc = await post(`/api/projects/${id}/services`, { ...app, name, port: 80, domain: domain(name) });
+    await post(`/api/services/${svc.id}/deploy`);
+  }
+  await post(`/api/projects/${id}/services`, { ...app, name: "worker" });
+  const answers = (name: string, status: number, timeout = 30_000) =>
+    expect
+      .poll(async () => (await page.request.get(traefik, { headers: { host: domain(name) }, ignoreHTTPSErrors: true })).status(), {
+        message: `${name} answers ${status}`,
+        timeout,
+      })
+      .toBe(status);
+  await answers("web", 200, 90_000);
+  await answers("api", 200, 90_000);
+
+  await page.goto(`/projects/${id}?tab=settings`);
+  const main = page.getByRole("main");
+  await main.getByRole("combobox", { name: "Maintenance of web" }).click();
+  await page.getByRole("option", { name: "On", exact: true }).click();
+  await page.getByRole("button", { name: "Save maintenance" }).click();
+  await toast(page, "Maintenance saved");
+  await expect(main.getByText("Maintenance mode: visitors of web get the maintenance page.")).toBeVisible();
+  await answers("web", 503);
+  await answers("api", 200);
+
+  // The map tells which app it is.
+  await main.getByRole("tab", { name: "Map", exact: true }).click();
+  await expect(page.getByRole("tabpanel", { name: "Map" }).getByTitle("Maintenance mode: visitors get the maintenance page")).toHaveCount(1);
+
+  // The whole project, but api.
+  await main.getByRole("tab", { name: "Settings", exact: true }).click();
+  await main.getByRole("combobox", { name: "Maintenance of web" }).click();
+  await page.getByRole("option", { name: "Like the project" }).click();
+  await main.getByRole("combobox", { name: "Maintenance of api" }).click();
+  await page.getByRole("option", { name: "Off", exact: true }).click();
+  await main.getByRole("checkbox", { name: "Maintenance mode" }).click();
+  await page.getByRole("button", { name: "Save maintenance" }).click();
+  await toast(page, "Maintenance mode on");
+  await answers("web", 503);
+  await answers("api", 200);
+
+  // Each app asleep alone: the worker keeps running.
+  const what = main.getByRole("radiogroup", { name: "What sleeps" });
+  await what.getByRole("radio", { name: "Each app alone" }).click();
+  await expect(main.getByRole("definition").filter({ hasText: "worker" })).toBeVisible();
+  await main.getByRole("spinbutton", { name: "Sleep after idle (min)" }).fill("30");
+  await main.locator("#sleep").getByRole("button", { name: "Save" }).click();
+  await toast(page, "Sleep mode on");
+  await page.reload();
+  await expect(what.getByRole("radio", { name: "Each app alone" })).toBeChecked();
+  await expect(main.getByRole("spinbutton", { name: "Sleep after idle (min)" })).toHaveValue("30");
+
+  // The app's own page says so too.
+  await sidebar(page, "Projects");
+  await main.getByRole("link", { name: project, exact: true }).click();
+  await main.getByRole("link", { name: /^web/ }).click();
+  await expect(main.getByText("Maintenance mode: visitors of this app get the maintenance page.")).toBeVisible();
+});

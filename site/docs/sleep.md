@@ -7,7 +7,8 @@ order: 17
 A small server can host many projects that are rarely used: staging, demos,
 previews, side projects. Sleep mode stops every service of a project after a
 while without traffic, databases and workers too, and starts them again on
-the next request, so an idle project costs no memory.
+the next request, so an idle project costs no memory. Or it stops only the
+[apps on a domain](#each-app-alone), each on its own.
 
 ## Turning it on
 
@@ -15,7 +16,8 @@ In the project's *Settings*, set **Sleep mode** (in minutes, 5 minutes to 30
 days). Empty never sleeps. It applies right away, without a deploy, and isn't
 part of compose files, so a git-linked project keeps it across syncs. Agents
 use the `set_sleep` MCP tool, the API `PUT /api/projects/{id}/sleep` with
-`sleepAfterSeconds`.
+`sleepAfterSeconds` (and `scope`, `all` or `apps`, for
+[what sleeps](#each-app-alone)).
 
 A request through Traefik is what wakes a project, so it needs at least one
 app with a domain and a container port, and no service whose traffic goes
@@ -52,9 +54,45 @@ outside the project.
   time. A stop wins: a stopped service stays stopped, requests don't wake
   it.
 - A sleeping service raises no "down" alert, and its [uptime
-  check](/docs/monitoring#uptime-checks) pauses (a check would keep it awake).
+  check](/docs/monitoring#uptime-checks) pauses. While the app is awake the
+  check's requests count like any other: with an idle time longer than the
+  check's interval, it never falls asleep.
 - After a manager restart, every project counts as just used: none falls
   asleep before its full idle time.
+
+## Each app alone
+
+Pick **Each app alone** instead of **Whole project** when the project does work
+nobody requests (a worker, a queue, a bot) or has an app that is always in use
+next to one that rarely is. Then:
+
+- each app with a domain and a container port sleeps after the project's idle
+  time without a request *to it*, and its next request starts it again. The
+  idle time is the same for all of them;
+- everything else keeps running: databases, workers, apps without a domain,
+  with published ports or on the host network. They don't prevent the others
+  from sleeping;
+- waking an app starts nothing else, except the sleeping apps it
+  [`depends_on`](/docs/compose), directly or not: they start before it. A
+  deploy, a start, a terminal or a [scheduled job](/docs/jobs) of the app wakes
+  the same ones. A backup or a query of a database wakes nothing: it never
+  slept.
+
+Calls between services don't go through Traefik, so they can't wake an app.
+Declare them with `depends_on` in the compose file: an app stays up while a
+running service depends on it, and sleeps once that one does. An app that is
+called without it being declared may be asleep when the call comes.
+
+An app in [maintenance mode](/docs/domains#maintenance-page) doesn't fall
+asleep, since maintenance keeps the replicas running. One that was already
+asleep stays so, and visits don't wake it, until maintenance ends or you start
+or deploy it.
+
+The settings list which services sleep and which keep running. Changing what
+sleeps starts everything that is asleep. [Previews](/docs/previews) sleep
+whole.
+
+## Seeing it
 
 The project's settings, its services and the canvas show it as **asleep**;
 `get_app_status` reports `sleeping`.

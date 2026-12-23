@@ -136,6 +136,24 @@ func TestProjectTools(t *testing.T) {
 		t.Errorf("service_action bad action: %s", out)
 	}
 
+	// Maintenance and sleep of single apps, on a git project too.
+	site, _ := st.CreateService(ctx, domain.Service{ProjectID: shop.ID, Name: "site", Kind: domain.ServiceKindApp, Image: "nginx", Replicas: 1, Domain: "shop.example.com", Port: 80})
+	if out, isErr = call(admin, "set_maintenance", map[string]any{"project": "shop", "title": "Back soon", "apps": map[string]string{"site": "on"}}); isErr || out != `{"apps":{"site":"on"},"enabled":false,"title":"Back soon"}` {
+		t.Errorf("set_maintenance of an app: %s", out)
+	}
+	if s, _ := st.GetService(ctx, site.ID); s.MaintenanceMode != domain.MaintenanceOn {
+		t.Errorf("site is %q", s.MaintenanceMode)
+	}
+	if out, isErr = call(admin, "set_maintenance", map[string]any{"project": "shop", "enabled": true, "apps": map[string]string{"nope": "on"}}); !isErr || !strings.Contains(out, "nope") {
+		t.Errorf("set_maintenance of an unknown app: %s", out)
+	}
+	if out, isErr = call(admin, "set_sleep", map[string]any{"project": "shop", "after": "30m", "scope": "apps"}); isErr || out != `{"scope":"apps","sleepAfterSeconds":1800}` {
+		t.Errorf("set_sleep of the apps: %s", out)
+	}
+	if out, isErr = call(admin, "set_sleep", map[string]any{"project": "shop", "after": "1h"}); isErr || out != `{"scope":"apps","sleepAfterSeconds":3600}` {
+		t.Errorf("set_sleep keeping the scope: %s", out)
+	}
+
 	if out, isErr = call(read, "get_deployment_log", map[string]any{"service": "shop/web"}); !isErr || !strings.Contains(out, "no deployments") {
 		t.Errorf("get_deployment_log without deployments: %s", out)
 	}

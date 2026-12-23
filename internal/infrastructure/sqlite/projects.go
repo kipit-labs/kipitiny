@@ -15,6 +15,9 @@ func (s *Store) CreateProject(ctx context.Context, p domain.Project) (domain.Pro
 	if p.ServerID == "" {
 		p.ServerID = domain.LocalServerID
 	}
+	if p.SleepScope == "" {
+		p.SleepScope = domain.SleepAll
+	}
 	if p.Env == nil {
 		p.Env = map[string]string{}
 	}
@@ -81,9 +84,9 @@ func (s *Store) SetProjectPreview(ctx context.Context, id string, p domain.Previ
 	return nil
 }
 
-func (s *Store) SetProjectSleep(ctx context.Context, id string, sleepAfterSeconds int) error {
-	pr := domain.Project{ID: id, SleepAfterSeconds: sleepAfterSeconds, UpdatedAt: now()}
-	res, err := s.db.NewUpdate().Model(&pr).Column("sleep_after_seconds", "updated_at").WherePK().Exec(ctx)
+func (s *Store) SetProjectSleep(ctx context.Context, id string, sleepAfterSeconds int, scope string) error {
+	pr := domain.Project{ID: id, SleepAfterSeconds: sleepAfterSeconds, SleepScope: scope, UpdatedAt: now()}
+	res, err := s.db.NewUpdate().Model(&pr).Column("sleep_after_seconds", "sleep_scope", "updated_at").WherePK().Exec(ctx)
 	if err != nil {
 		return mapErr(err)
 	}
@@ -91,15 +94,6 @@ func (s *Store) SetProjectSleep(ctx context.Context, id string, sleepAfterSecond
 		return domain.ErrNotFound
 	}
 	return nil
-}
-
-func (s *Store) SetProjectSleeping(ctx context.Context, id string, sleeping bool) error {
-	q := s.db.NewUpdate().Model((*domain.Service)(nil)).Set("sleeping = ?", sleeping).Where("project_id = ?", id)
-	if sleeping {
-		q = q.Where("stopped = ?", false).Where("current_deployment_id != ''")
-	}
-	_, err := q.Exec(ctx)
-	return mapErr(err)
 }
 
 func (s *Store) GetPreviewSettings(ctx context.Context, projectID string) (domain.PreviewSettings, error) {

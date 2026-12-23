@@ -57,7 +57,7 @@ export function Projects() {
   });
   const previewsOf = (id: string) => {
     const mine = (previews.data ?? []).flatMap((p, i) => (p.parentId === id ? [previewServices[i]?.data] : []));
-    // A project sleeps whole: any service asleep means all of them are.
+    // Asleep: whole, or some of its apps.
     const asleep = mine.filter((svcs) => svcs?.some((s) => s.sleeping)).length;
     const failing = mine.filter((svcs) => svcs?.some(needsAttention)).length;
     return { count: mine.length, asleep, failing };

@@ -2,6 +2,8 @@ import type { Backup } from "@/features/backups/types";
 import type { Maintenance, ServiceKind } from "@/features/services/types";
 import type { SignInAccess, TemplateOIDC } from "@/features/sign-in/types";
 
+export type SleepScope = "all" | "apps";
+
 export type Project = {
   id: string;
   name: string;
@@ -16,6 +18,8 @@ export type Project = {
   preview?: PreviewInfo;
   /** Seconds without a request to its apps before every service stops; 0 never. */
   sleepAfterSeconds: number;
+  /** "all": the project sleeps and wakes together; "apps": each app on a domain alone, the rest keeps running. */
+  sleepScope: SleepScope;
   /** The page visitors of its apps get while one can't answer, and maintenance mode. */
   maintenance: Maintenance;
   /** Lowercase names grouping projects in the UI. */

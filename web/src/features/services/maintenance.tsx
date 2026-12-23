@@ -8,14 +8,16 @@ import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingTextarea } from "@kipit-labs/kipitidy/floating-textarea";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { Applies } from "@/features/services/settings/parts";
-import { api, type Maintenance, type Project } from "../../api";
+import { ServiceIcon } from "@/components/service-icon";
+import { api, httpRouted, type Maintenance, type MaintenanceMode, type Project, type Service } from "../../api";
 import { Mono } from "@kipit-labs/kipitidy/mono";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kipit-labs/kipitidy/select";
 import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 // CodeMirror and its HTML, CSS and JS modes load only for custom pages.
 const HtmlEditor = lazy(() => import("@kipit-labs/kipitidy/html-editor").then((m) => ({ default: m.HtmlEditor })));
 
-type Form = { enabled: boolean; allow: string; custom: boolean; title: string; message: string; html: string };
+type Form = { enabled: boolean; apps: Record<string, MaintenanceMode>; allow: string; custom: boolean; title: string; message: string; html: string };
 
 /** The default page's text, as the manager renders it (internal/core/maintenance.go). */
 const defaults = (name: string) => ({
@@ -27,8 +29,9 @@ type Defaults = ReturnType<typeof defaults>;
 
 // The fields show the default text; left as is, it is saved empty so the
 // message keeps following maintenance mode.
-const toForm = (m: Maintenance | undefined, d: Defaults): Form => ({
+const toForm = (m: Maintenance | undefined, d: Defaults, apps: Service[]): Form => ({
   enabled: !!m?.enabled,
+  apps: Object.fromEntries(apps.map((s) => [s.id, s.maintenanceMode])),
   allow: (m?.allowIps ?? []).join("\n"),
   custom: !!m?.html,
   title: m?.title || d.title,
@@ -72,21 +75,29 @@ const htmlStarter = `<!doctype html>
 </html>`;
 
 /** Shows the page visitors get while an app of the project can't answer, and turns maintenance mode on. */
-export function MaintenanceCard({ project }: { project: Project }) {
+export function MaintenanceCard({ project, services }: { project: Project; services: Service[] }) {
   const qc = useQueryClient();
   const d = defaults(project.name);
-  const [form, setForm] = useState(() => toForm(project.maintenance, d));
-  const dirty = JSON.stringify(toInput(form, d)) !== JSON.stringify(toInput(toForm(project.maintenance, d), d));
+  const apps = services.filter(httpRouted);
+  const [form, setForm] = useState(() => toForm(project.maintenance, d, apps));
+  // An app added since the form was filled is as saved.
+  const modeOf = (s: Service) => form.apps[s.id] ?? s.maintenanceMode;
+  const changed = apps.filter((s) => modeOf(s) !== s.maintenanceMode);
+  const dirty = changed.length > 0 || JSON.stringify(toInput(form, d)) !== JSON.stringify(toInput(toForm(project.maintenance, d, apps), d));
   const formId = useId();
   const save = useMutation({
     meta: { error: "Couldn't save the maintenance page" },
     // The starting page is saved by its own card.
-    mutationFn: () => api.setMaintenance(project.id, { ...toInput(form, d), starting: project.maintenance?.starting ?? {} }),
+    mutationFn: async () => {
+      for (const s of changed) await api.setServiceMaintenance(s.id, modeOf(s));
+      return api.setMaintenance(project.id, { ...toInput(form, d), starting: project.maintenance?.starting ?? {} });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["services", project.id] }),
     onSuccess: (updated) => {
       qc.setQueryData(["project", project.id], updated);
-      setForm(toForm(updated.maintenance, d));
+      setForm({ ...toForm(updated.maintenance, d, []), apps: form.apps });
       const was = !!project.maintenance?.enabled;
-      toast.success(updated.maintenance.enabled === was ? "Maintenance page saved" : updated.maintenance.enabled ? "Maintenance mode on" : "Maintenance mode off", {
+      toast.success(updated.maintenance.enabled === was ? "Maintenance saved" : updated.maintenance.enabled ? "Maintenance mode on" : "Maintenance mode off", {
         description: "Traefik applies it within seconds; nothing restarted.",
       });
     },
@@ -119,14 +130,37 @@ export function MaintenanceCard({ project }: { project: Project }) {
         <div className="space-y-3">
           <CheckboxField
             label="Maintenance mode"
-            description="Every visitor of every app of the project gets the page while the replicas keep running, e.g. during a migration. Nothing restarts."
+            description="Every visitor of the project's apps gets the page while the replicas keep running, e.g. during a migration. Nothing restarts."
             checked={form.enabled}
             // The default message follows the mode; a custom one stays.
             onCheckedChange={(enabled) =>
               setForm({ ...form, enabled, message: form.message === (enabled ? d.off : d.on) ? (enabled ? d.on : d.off) : form.message })
             }
           />
-          {form.enabled && (
+          {(apps.length > 1 || apps.some((s) => modeOf(s) !== "inherit")) && (
+            <ul aria-label="Maintenance of each app" className="divide-y rounded-lg border">
+              {apps.map((s) => (
+                <li key={s.id} className="flex items-center gap-3 px-3 py-2">
+                  <ServiceIcon service={s} className="size-4 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{s.name}</p>
+                    <p className="truncate font-mono text-xs text-muted-foreground">{s.domain}</p>
+                  </div>
+                  <Select value={modeOf(s)} onValueChange={(m) => setForm({ ...form, apps: { ...form.apps, [s.id]: m as MaintenanceMode } })}>
+                    <SelectTrigger aria-label={`Maintenance of ${s.name}`} className="w-36 shrink-0">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="inherit">Like the project</SelectItem>
+                      <SelectItem value="on">On</SelectItem>
+                      <SelectItem value="off">Off</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </li>
+              ))}
+            </ul>
+          )}
+          {(form.enabled || apps.some((s) => modeOf(s) === "on")) && (
             <FloatingTextarea
               label="Still reach the apps"
               value={form.allow}
@@ -191,7 +225,7 @@ export function MaintenanceCard({ project }: { project: Project }) {
           </a>
         </div>
       </form>
-      <SaveBar form={formId} dirty={dirty} saving={save.isPending} onReset={() => setForm(toForm(project.maintenance, d))} label="Save maintenance" />
+      <SaveBar form={formId} dirty={dirty} saving={save.isPending} onReset={() => setForm(toForm(project.maintenance, d, apps))} label="Save maintenance" />
     </Section>
   );
 }

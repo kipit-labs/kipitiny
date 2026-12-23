@@ -27,6 +27,10 @@ type ServiceRepository interface {
 	SetDeploymentImage(ctx context.Context, id, image string, config Service) error
 	// SetServiceStopped also clears Sleeping: the user's choice wins.
 	SetServiceStopped(ctx context.Context, serviceID string, stopped bool) error
+	// SetServicesSleeping flags those of the services that are deployed and
+	// not stopped as asleep, or clears the flag on all of them.
+	SetServicesSleeping(ctx context.Context, ids []string, sleeping bool) error
+	SetServiceMaintenance(ctx context.Context, id, mode string) error
 	// SetServiceImage records the image a service now deploys.
 	SetServiceImage(ctx context.Context, serviceID, image string) error
 	// ListAllServices returns every service of every project.
@@ -188,8 +192,13 @@ type Service struct {
 	// Stopped is the desired run state after the user stopped the service.
 	Stopped bool `bun:"stopped" json:"stopped"`
 	// Sleeping is set while the manager keeps the service stopped for its
-	// project being idle. Waking the project, a stop or a deploy clears it.
+	// project, or the app itself, being idle. Waking it, a stop or a deploy
+	// clears it.
 	Sleeping bool `bun:"sleeping" json:"sleeping"`
+	// MaintenanceMode is MaintenanceInherit, MaintenanceOn or MaintenanceOff.
+	// Set on its own, never by a compose file. Not "maintenance" in JSON: old
+	// deployments' snapshots hold an object there.
+	MaintenanceMode string `bun:"maintenance_mode" json:"maintenanceMode"`
 	// GitSpecHash is the hash of the compose block a git sync last applied.
 	GitSpecHash string `bun:"git_spec_hash" json:"-"`
 	// Orphaned marks a database of a git project that the compose file no

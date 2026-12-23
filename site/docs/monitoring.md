@@ -92,7 +92,7 @@ sign-in, no script, nothing to deploy.
 Pick any app with an [uptime check](#uptime-checks), from any project, and give
 it the name visitors read. For each, the page shows:
 
-- its state: **Operational**, **Down**, **Maintenance** (its project is in
+- its state: **Operational**, **Down**, **Maintenance** (the app or its project is in
   [maintenance mode](/docs/domains#maintenance-page)) or **Not monitored** (its
   check is paused, or the app is stopped);
 - its availability per day over the last 90 days, in UTC. History starts with

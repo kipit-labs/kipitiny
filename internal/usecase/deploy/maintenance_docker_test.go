@@ -130,7 +130,7 @@ func TestMaintenanceTraefikDocker(t *testing.T) {
 		gateway = ep.Gateway.String() // where requests from the host come from
 	}
 
-	runApp := func(cmd string) string {
+	runApp := func(svc domain.Service, cmd string) string {
 		t.Helper()
 		labels := network.TraefikLabels(svc, network.Routing{})
 		labels["traefik.docker.network"] = netName
@@ -154,11 +154,11 @@ func TestMaintenanceTraefikDocker(t *testing.T) {
 	}}
 	// expect polls until the app's domain answers status with want in the
 	// body: Traefik takes a moment to see containers and configuration.
-	expect := func(step string, status int, want string) {
+	expectAt := func(path, step string, status int, want string) {
 		t.Helper()
 		var got string
 		for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(300 * time.Millisecond) {
-			res, err := hc.Get("https://" + svc.Domain + "/")
+			res, err := hc.Get("https://" + svc.Domain + path)
 			if err != nil {
 				got = err.Error()
 				continue
@@ -176,9 +176,14 @@ func TestMaintenanceTraefikDocker(t *testing.T) {
 		t.Fatalf("%s: want %d %q, got %s", step, status, want, got)
 	}
 
+	expect := func(step string, status int, want string) {
+		t.Helper()
+		expectAt("/", step, status, want)
+	}
+
 	expect("no replica", http.StatusServiceUnavailable, "shop is unavailable right now")
 
-	app := runApp("mkdir /www && echo APP > /www/index.html && httpd -f -p 8080 -h /www")
+	app := runApp(svc, "mkdir /www && echo APP > /www/index.html && httpd -f -p 8080 -h /www")
 	expect("running", http.StatusOK, "APP")
 
 	set := func(m domain.Maintenance) {
@@ -196,10 +201,32 @@ func TestMaintenanceTraefikDocker(t *testing.T) {
 	set(domain.Maintenance{})
 	expect("maintenance over", http.StatusOK, "APP")
 
+	// One of two apps sharing the domain in maintenance: the other answers.
+	api, err := c.store.CreateService(ctx, domain.Service{ProjectID: p.ID, Name: "api", Kind: domain.ServiceKindApp, Image: "busybox", Replicas: 1,
+		Domain: svc.Domain, Port: 8080, Routes: []domain.Route{{Paths: []string{"/api"}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	runApp(api, "mkdir -p /www/api && echo API > /www/api/index.html && httpd -f -p 8080 -h /www")
+	expectAt("/api/", "both running", http.StatusOK, "API")
+	mode := func(s domain.Service, m string) {
+		t.Helper()
+		if err := c.store.SetServiceMaintenance(ctx, s.ID, m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mode(svc, domain.MaintenanceOn)
+	expect("web in maintenance", http.StatusServiceUnavailable, "down for maintenance")
+	expectAt("/api/", "web in maintenance, api not", http.StatusOK, "API")
+	mode(svc, domain.MaintenanceInherit)
+	mode(api, domain.MaintenanceOn)
+	expectAt("/api/", "api in maintenance", http.StatusServiceUnavailable, "down for maintenance")
+	expect("api in maintenance, web not", http.StatusOK, "APP")
+
 	if err := dk.RemoveContainer(ctx, app, 0); err != nil {
 		t.Fatal(err)
 	}
-	runApp("sleep 300") // routed, but nothing listens: Traefik's 502
+	runApp(svc, "sleep 300") // routed, but nothing listens: Traefik's 502
 	expect("not listening", http.StatusServiceUnavailable, "shop is unavailable right now")
 }
 

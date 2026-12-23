@@ -5,8 +5,8 @@ import type { Backup, BackupTarget, Restore, ScanResult, Schedule, ScheduleInput
 import type { ChangeResult, ConsoleResult, DocChanges, DocQuery, KeyChanges, MongoDocs, NewColumn, PgDatabase, PgRows, PgTable, RedisKeys, RedisValue, RowChanges, RowQuery } from "@/features/data/types";
 import type { VolumeEntry, VolumeFile, VolumeListing } from "@/features/files/types";
 import type { Topology } from "@/features/map/types";
-import type { AnonymizeRules, AppTemplate, CanvasPoint, ComposePlan, GitInput, GitStatus, PreviewSettings, PreviewView, Project, SeedDatabase, TagInfo, TagList, TemplateInstall, TemplateLogo, TemplateResult } from "@/features/projects/types";
-import type { Connection, Deployment, Job, JobInput, JobRun, Maintenance, Service, ServiceInput, ServicePatch, ServiceStats, ServiceUsage, Status, Uptime, UptimeInput } from "@/features/services/types";
+import type { AnonymizeRules, AppTemplate, CanvasPoint, ComposePlan, GitInput, GitStatus, PreviewSettings, PreviewView, Project, SeedDatabase, SleepScope, TagInfo, TagList, TemplateInstall, TemplateLogo, TemplateResult } from "@/features/projects/types";
+import type { Connection, Deployment, Job, JobInput, JobRun, Maintenance, MaintenanceMode, Service, ServiceInput, ServicePatch, ServiceStats, ServiceUsage, Status, Uptime, UptimeInput } from "@/features/services/types";
 import type { Branding, BrandingInput, ChannelInput, Cleanup, CleanupSettings, Cloudflare, Domain, Email, EmailProvider, EmailSettings, GitProvider, GitProviderInput, GitRepo, Network, NotificationChannel, Notifications, Registry, RegistryInput, ResourceAlerts, SecretConnection, SecretItem, SecretProvider, SecretStep, SecurityReport, Server, ServerInput, ServerNetwork, ServerStats, UpdateInfo, UpdatePreflight } from "@/features/settings/types";
 import type { SignInAccess, SignInLink, SignInProvider, SignInView } from "@/features/sign-in/types";
 import { ApiError, json, progress, request, test } from "@/lib/api";
@@ -145,8 +145,8 @@ export const api = {
   tags: () => request<TagList>("/tags"),
   /** An empty color goes back to the one derived from the name. */
   setTagColor: (name: string, color: string) => request<TagInfo>(`/tags/${encodeURIComponent(name)}`, json("PUT", { color })),
-  setProjectSleep: (id: string, sleepAfterSeconds: number) =>
-    request<Project>(`/projects/${id}/sleep`, json("PUT", { sleepAfterSeconds })),
+  setProjectSleep: (id: string, sleepAfterSeconds: number, scope: SleepScope) =>
+    request<Project>(`/projects/${id}/sleep`, json("PUT", { sleepAfterSeconds, scope })),
   deleteProject: (id: string, confirm: string) =>
     request<void>(`/projects/${id}?confirm=${encodeURIComponent(confirm)}`, { method: "DELETE" }),
 
@@ -159,6 +159,7 @@ export const api = {
   setServiceNetworks: (id: string, networks: string[]) => request<Service>(`/services/${id}/networks`, json("PUT", { networks })),
   setServiceTags: (id: string, tags: string[]) => request<Service>(`/services/${id}/tags`, json("PUT", { tags })),
   setMaintenance: (id: string, m: Required<Maintenance>) => request<Project>(`/projects/${id}/maintenance`, json("PUT", m)),
+  setServiceMaintenance: (id: string, mode: MaintenanceMode) => request<Service>(`/services/${id}/maintenance`, json("PUT", { mode })),
   deleteService: (id: string, confirm = "") =>
     request<void>(`/services/${id}?confirm=${encodeURIComponent(confirm)}`, { method: "DELETE" }),
   connection: (id: string) => request<Connection>(`/services/${id}/connection`),

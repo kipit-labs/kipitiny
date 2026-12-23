@@ -93,7 +93,7 @@ func TestSetProjectSleep(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.SetProjectSleep(ctx, p.ID, 1800); !errors.Is(err, ErrInvalid) {
+	if _, err := c.SetProjectSleep(ctx, p.ID, 1800, ""); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("a project without an app on a domain slept: %v", err)
 	}
 	if _, err := c.store.CreateService(ctx, domain.Service{ProjectID: p.ID, Name: "web", Kind: domain.ServiceKindApp, Image: "nginx", Replicas: 1,
@@ -101,11 +101,11 @@ func TestSetProjectSleep(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, secs := range []int{60, 31 * 86400} {
-		if _, err := c.SetProjectSleep(ctx, p.ID, secs); !errors.Is(err, ErrInvalid) {
+		if _, err := c.SetProjectSleep(ctx, p.ID, secs, ""); !errors.Is(err, ErrInvalid) {
 			t.Errorf("sleep after %ds: %v", secs, err)
 		}
 	}
-	got, err := c.SetProjectSleep(ctx, p.ID, 1800)
+	got, err := c.SetProjectSleep(ctx, p.ID, 1800, "")
 	if err != nil || got.SleepAfterSeconds != 1800 {
 		t.Fatalf("got %+v, %v", got, err)
 	}
@@ -139,7 +139,7 @@ func TestStartingPage(t *testing.T) {
 	if page := c.MaintenancePage(ctx, svc.ID, ""); page.Starting {
 		t.Fatal("an awake app gets the usual page")
 	}
-	if err := c.store.SetProjectSleeping(ctx, p.ID, true); err != nil {
+	if err := c.store.SetServicesSleeping(ctx, []string{svc.ID}, true); err != nil {
 		t.Fatal(err)
 	}
 	// Woken just now (the test has no Docker to start containers with).
@@ -171,23 +171,24 @@ func TestStartingPage(t *testing.T) {
 	c.sleep.waking[p.ID] = time.Now().Add(-coldStart / 2)
 	c.sleep.mu.Unlock()
 	svc.Sleeping = false
-	if !c.Starting(svc, false) {
+	if !c.Starting(svc, p) {
 		t.Fatal("an app woken a minute ago is still starting")
 	}
 	c.sleep.mu.Lock()
 	c.sleep.waking[p.ID] = time.Now().Add(-coldStart)
 	c.sleep.mu.Unlock()
-	if c.Starting(svc, false) {
+	if c.Starting(svc, p) {
 		t.Fatal("past the cold start, the app is down, not starting")
 	}
 
 	// A stop or maintenance mode wins over sleep.
 	svc.Sleeping, svc.Stopped = true, true
-	if c.Starting(svc, false) {
+	if c.Starting(svc, p) {
 		t.Fatal("a stopped app isn't woken")
 	}
 	svc.Stopped = false
-	if c.Starting(svc, true) {
+	p.Maintenance.Enabled = true
+	if c.Starting(svc, p) {
 		t.Fatal("an app in maintenance mode isn't woken")
 	}
 }

@@ -11,8 +11,9 @@ export function ServiceStates({ services }: { services: Service[] }) {
   if (services.length === 0) return null;
   const states = services.map(liveState);
   const bad = services.filter(needsAttention).length;
-  // A project sleeps whole: one service asleep means all of them are.
-  const asleep = services.some((s) => s.sleeping);
+  const asleep = services.filter((s) => s.sleeping).length;
+  // A project sleeping whole keeps only what was stopped out of it; apps sleeping alone leave others running.
+  const awake = states.includes("running");
   return (
     <div className="flex flex-wrap items-center gap-1.5" aria-label="Service states">
       {services.map((s, i) => (
@@ -35,7 +36,7 @@ export function ServiceStates({ services }: { services: Service[] }) {
         ) : asleep ? (
           <>
             <Moon className="size-3 text-blue-500" />
-            asleep
+            {awake ? `${asleep} asleep` : "asleep"}
           </>
         ) : states.every((s) => s === "running") ? (
           "all running"

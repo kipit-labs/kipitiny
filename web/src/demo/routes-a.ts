@@ -217,7 +217,7 @@ export const routesA: Route[] = [
       const name = String(body.name ?? "").trim();
       if (!nameRe.test(name)) throw invalid("name must be lowercase letters, digits and dashes (max 40)");
       if (db.projects.some((p) => p.name === name)) throw new HttpError(409, "already exists (name or domain taken)");
-      const p: Project = { id: newId("p"), name, serverId: "local", env: {}, secrets: [], sleepAfterSeconds: 0, maintenance: { enabled: false }, tags: [], createdAt: now(), updatedAt: now() };
+      const p: Project = { id: newId("p"), name, serverId: "local", env: {}, secrets: [], sleepAfterSeconds: 0, sleepScope: "all", maintenance: { enabled: false }, tags: [], createdAt: now(), updatedAt: now() };
       db.projects.push(p);
       save();
       return p;
@@ -244,7 +244,7 @@ export const routesA: Route[] = [
       if (body.dryRun) return { projectId: body.projectId, plan };
       let projectId = body.projectId;
       if (!projectId) {
-        const p: Project = { id: newId("p"), name, serverId: "local", env: {}, secrets: [], sleepAfterSeconds: 0, maintenance: { enabled: false }, tags: [], createdAt: now(), updatedAt: now() };
+        const p: Project = { id: newId("p"), name, serverId: "local", env: {}, secrets: [], sleepAfterSeconds: 0, sleepScope: "all", maintenance: { enabled: false }, tags: [], createdAt: now(), updatedAt: now() };
         db.projects.push(p);
         projectId = p.id;
       }
@@ -404,8 +404,11 @@ export const routesA: Route[] = [
       if (secs && (secs < 300 || secs > 30 * 86400)) throw invalid("sleep after must be between 5 minutes and 30 days");
       const svcs = db.services.filter((s) => s.projectId === p.id);
       if (secs && !svcs.some((s) => s.domain && s.port)) throw invalid("only a project with an app on a domain can sleep");
+      const scope = body.scope ?? p.sleepScope;
+      const wakes = !secs || scope !== p.sleepScope;
       p.sleepAfterSeconds = secs;
-      if (!secs) for (const s of svcs) s.sleeping = false;
+      p.sleepScope = scope;
+      if (wakes) for (const s of svcs) s.sleeping = false;
       save();
       return p;
     },

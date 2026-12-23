@@ -135,7 +135,7 @@ func (c *Monitoring) statusOf(ctx context.Context, serviceID string) (string, er
 	}
 	_, problem := uptimeTarget(svc, chk)
 	switch {
-	case p.Maintenance.Enabled:
+	case svc.InMaintenance(p):
 		return statusMaintenance, nil
 	case !chk.Enabled || problem != "" && !svc.Sleeping || len(chk.Recent) == 0:
 		return statusUnknown, nil
