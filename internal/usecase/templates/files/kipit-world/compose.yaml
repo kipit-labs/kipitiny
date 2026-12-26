@@ -114,7 +114,7 @@ services:
     x-kipitiny:
       kind: postgres
   fit:
-    image: ghcr.io/kipit-labs/kipitfit:0.15.1
+    image: ghcr.io/kipit-labs/kipitfit:0.17.0
     expose: ["8080"]
     environment:
       KIPITFIT_APP_URL: https://${FIT_DOMAIN}
