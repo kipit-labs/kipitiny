@@ -47,8 +47,7 @@ function PreviewList({ project, canDeploy }: { project: Project; canDeploy: bool
       title="Preview environments"
       description={
         <>
-          Copies of the project that CI opens per branch or stack of pull requests, with{" "}
-          <Mono>kipitiny preview --project {project.name} --name pr-12 --tag web=sha-abc</Mono>.{" "}
+          Copies of the project that CI opens for each pull request.{" "}
           <a href="/docs/previews" className="underline underline-offset-2">
             How to set it up
           </a>
@@ -148,16 +147,15 @@ function PreviewCard({ parent, preview: p, canDeploy }: { parent: Project; previ
 
 const baseDomainNote = (example: string) => (
   <>
-    Apps answer at <Mono>{`pr-12-web.${example}`}</Mono> (<Mono>{`pr-12.${example}`}</Mono> with one app): point{" "}
-    <Mono>{`*.${example}`}</Mono> at the server. A domain of its own keeps production's cookies away.
+    Apps answer at <Mono>{`pr-12-web.${example}`}</Mono>. Point <Mono>{`*.${example}`}</Mono> at the server.
   </>
 );
 
 const seedNotes: Record<SeedMode, string> = {
   "": "Previews start with empty databases.",
   anonymized:
-    "CI may pass --seed to fill a new preview's databases from the latest backups, anonymized with each database's rules (below once saved).",
-  raw: "CI may pass --seed to fill a new preview's databases from the latest backups. That copies production data, personal data included, into the preview.",
+    "With --seed, CI fills the databases from the latest backups, anonymized by the rules below.",
+  raw: "With --seed, CI copies production data into the preview, personal data included.",
 };
 
 /** The rules of each database, when previews are seeded with anonymized data. */
@@ -218,7 +216,7 @@ function PreviewSettingsForm({ project, saved, canEdit }: { project: Project; sa
   return (
     <Section
       title="Preview settings"
-      description="What previews get instead of production: their own domain and values. Production's secrets never reach a preview unless listed under Inherit."
+      description="Previews never get production's secrets, unless listed under Inherit."
     >
       <form id={formId} onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-3">
         {canEdit ? (
@@ -243,7 +241,7 @@ function PreviewSettingsForm({ project, saved, canEdit }: { project: Project; sa
           onChange={(e) => setForm({ ...form, ttlDays: e.target.value })}
           placeholder="7"
           disabled={!canEdit}
-          description="No request and no deploy for that long. Empty: 7 days."
+          description="Empty: 7 days."
         />
         <FloatingInput
           label="Sleep after idle (min)"
@@ -254,7 +252,7 @@ function PreviewSettingsForm({ project, saved, canEdit }: { project: Project; sa
           placeholder="30"
           className="sm:col-span-2"
           disabled={!canEdit}
-          description="Previews' apps stop when unused and start on the next request. Empty: 30 minutes."
+          description="Empty: 30 minutes."
         />
         <div className="col-span-full space-y-2">
           <EnvEditor
@@ -265,8 +263,7 @@ function PreviewSettingsForm({ project, saved, canEdit }: { project: Project; sa
             readOnly={!canEdit}
             description={
               <>
-                Project variables of every preview, over the project's: a service's secret <Mono>API_KEY</Mono> needs one named{" "}
-                <Mono>API_KEY</Mono> here. Production URLs are refused; write them as <Mono>{"{{ app.web.URL }}"}</Mono>.
+                Replace the project's. A service's secret needs one of the same name here.
               </>
             }
           />
@@ -274,7 +271,7 @@ function PreviewSettingsForm({ project, saved, canEdit }: { project: Project; sa
         {project.secrets.length > 0 && (
           <div className="col-span-full space-y-2">
             <p className="text-sm font-medium">Inherit from the project</p>
-            <p className="text-xs text-muted-foreground">Secrets previews may use as they are, e.g. an error tracker's DSN.</p>
+            <p className="text-xs text-muted-foreground">Secrets previews may use as they are.</p>
             <div className="grid gap-2 sm:grid-cols-3">
               {project.secrets.map((name) => (
                 <CheckboxField

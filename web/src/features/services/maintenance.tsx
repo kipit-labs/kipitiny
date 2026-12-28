@@ -10,7 +10,6 @@ import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { Applies } from "@/features/services/settings/parts";
 import { ServiceIcon } from "@/components/service-icon";
 import { api, httpRouted, type Maintenance, type MaintenanceMode, type Project, type Service } from "../../api";
-import { Mono } from "@kipit-labs/kipitidy/mono";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kipit-labs/kipitidy/select";
 import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
@@ -119,18 +118,13 @@ export function MaintenanceCard({ project, services }: { project: Project; servi
     <Section
       id="maintenance"
       title={<Applies title="Maintenance" when="now" />}
-      description={
-        <>
-          Visitors of the project&apos;s apps get this page (503, so search engines come back later) while an app has no replica to answer:
-          stopped, crashed or not ready yet.
-        </>
-      }
+      description="Visitors see this page when an app can't answer."
     >
       <form id={formId} onSubmit={onSubmit} className="space-y-6">
         <div className="space-y-3">
           <CheckboxField
             label="Maintenance mode"
-            description="Every visitor of the project's apps gets the page while the replicas keep running, e.g. during a migration. Nothing restarts."
+            description="Show it to every visitor now. Nothing restarts."
             checked={form.enabled}
             // The default message follows the mode; a custom one stays.
             onCheckedChange={(enabled) =>
@@ -167,7 +161,7 @@ export function MaintenanceCard({ project, services }: { project: Project; servi
               onChange={(e) => setForm({ ...form, allow: e.target.value })}
               placeholder={"203.0.113.7\n10.0.0.0/8"}
               className="[&_textarea]:font-mono"
-              description="One IP or CIDR range per line, e.g. your own, to check the apps before reopening them. They still go through each app's access settings."
+              description="One IP or CIDR range per line, e.g. your own."
             />
           )}
         </div>
@@ -194,7 +188,7 @@ export function MaintenanceCard({ project, services }: { project: Project; servi
                 <HtmlEditor label="Maintenance page HTML" value={form.html} onChange={(html) => setForm((f) => ({ ...f, html }))} />
               </Suspense>
               <p className="text-xs text-muted-foreground">
-                A whole document, up to 64 KiB. Inline its styles and images, or load them from another site: the app is down.
+                A whole document, up to 64 KiB. Files of the app itself won't load: it's down.
               </p>
             </div>
           ) : (
@@ -210,7 +204,6 @@ export function MaintenanceCard({ project, services }: { project: Project; servi
                 value={form.message}
                 maxLength={2000}
                 onChange={(e) => setForm({ ...form, message: e.target.value })}
-                description="The default text follows maintenance mode until you change it."
               />
             </>
           )}
@@ -297,12 +290,7 @@ export function StartingCard({ project }: { project: Project }) {
     <Section
       id="starting"
       title={<Applies title="Starting page" when="now" />}
-      description={
-        <>
-          Visitors get this page while the project wakes from sleep. It reloads every 3 seconds until the app answers; API calls get a 503
-          with <Mono>Retry-After</Mono> instead.
-        </>
-      }
+      description="Visitors see this page while the project wakes up."
     >
       <form id={formId} onSubmit={onSubmit} className="space-y-3">
         <Segmented size="sm" value={form.custom ? "html" : "default"} onValueChange={(v) => pick(v === "html")} aria-label="Page">
@@ -321,7 +309,7 @@ export function StartingCard({ project }: { project: Project }) {
               <HtmlEditor label="Starting page HTML" value={form.html} onChange={(html) => setForm((f) => ({ ...f, html }))} />
             </Suspense>
             <p className="text-xs text-muted-foreground">
-              A whole document, up to 64 KiB. The manager reloads it every 3 seconds (a <Mono>Refresh</Mono> header): no script needed.
+              A whole document, up to 64 KiB. It reloads by itself.
             </p>
           </div>
         ) : (

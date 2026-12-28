@@ -237,7 +237,7 @@ export function Project() {
               <RenameCard
                 key={project.data.name}
                 name={project.data.name}
-                description="Containers are renamed in place; nothing restarts. Tokens and scripts that name the project need the new name."
+                description="Nothing restarts. Update the tokens and scripts that use the old name."
                 pending={rename.isPending}
                 onRename={(name) => rename.mutate(name)}
               />
@@ -245,7 +245,7 @@ export function Project() {
             {project.data && may("settings") && (
               <TagsCard
                 tags={project.data.tags ?? []}
-                description="They group projects on the projects page, which filters by them."
+                description="To group and filter projects."
                 pending={setTags.isPending}
                 onSave={(tags) => setTags.mutate(tags)}
               />
@@ -266,7 +266,7 @@ export function Project() {
               <Section
                 id="backup"
                 title="Back up data"
-                description="Back up every database and app volume of the project now, to one storage."
+                description="Every database and app volume, to one storage."
                 actions={
                   <BackupNowDialog
                     variant="outline"

@@ -39,12 +39,16 @@ export function HostAccessCard({ svc }: { svc: ServiceT }) {
   return (
     <Section
       title={<Applies title="Host access" when="deploy" />}
-      description="For agents that report on or manage the server, such as a Beszel agent. Only give it to images you trust: the Docker socket, even read-only, gives control of the server."
+      description="For agents you trust, e.g. to monitor the server."
     >
       <form id={formId} onSubmit={onSubmit} className="space-y-4">
         <CheckboxField
           label="Host network"
-          description="The app shares the server's network: it sees the host's interfaces and listens on its ports directly. No domain, published ports or project network (other services can't reach it by name), one replica, and deploys stop the old container first."
+          description={
+            form.hostNetwork
+              ? "No domain, published ports or project network. One replica, with a short downtime on each deploy."
+              : "Uses the server's network and ports directly."
+          }
           checked={form.hostNetwork}
           onCheckedChange={(v) => setForm({ ...form, hostNetwork: v })}
         />
@@ -58,7 +62,13 @@ export function HostAccessCard({ svc }: { svc: ServiceT }) {
             { value: "ro", label: "Read-only (container stats, e.g. Beszel)" },
             { value: "rw", label: "Read-write (manages containers)" },
           ]}
-          description={<>Mounted at <Mono>/var/run/docker.sock</Mono>.</>}
+          description={
+            form.dockerSocket && (
+              <>
+                Gives control of the server, even read-only. Mounted at <Mono>/var/run/docker.sock</Mono>.
+              </>
+            )
+          }
         />
       </form>
       <SaveBar form={formId} dirty={dirty && !blocked} saving={save.isPending} onReset={() => setForm(initial)} label="Save host access" />

@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpCircle, CircleHelp, Container, Database, ExternalLink, Package, RefreshCw } from "lucide-react";
+import { ArrowUpCircle, Container, Database, ExternalLink, Package, RefreshCw } from "lucide-react";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { ErrorText } from "@/components/common";
 import { IconTile } from "@kipit-labs/kipitidy/icon-tile";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { StatCard } from "@kipit-labs/kipitidy/stat-card";
 import { Card } from "@kipit-labs/kipitidy/card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@kipit-labs/kipitidy/tooltip";
+import { Help } from "@/components/help";
 import { formatBytes, timeAgo } from "@/lib/format";
 import { api, type Status } from "@/api";
 import { SettingsPage } from "./page";
@@ -57,15 +57,9 @@ export function Version() {
               label={
                 <>
                   Database
-                  <Tooltip>
-                    <TooltipTrigger aria-label="Why the size changes">
-                      <CircleHelp className="size-3.5" />
-                    </TooltipTrigger>
-                    <TooltipContent className="max-w-xs">
-                      Changes land in the write-ahead log first, then are copied into the database. The log keeps its size (up to about
-                      4 MB) until the manager restarts, so the total drops after an update or restart: no data is lost.
-                    </TooltipContent>
-                  </Tooltip>
+                  <Help label="Why the size changes">
+                    It includes the write-ahead log (up to about 4 MB), emptied when the manager restarts: no data is lost.
+                  </Help>
                 </>
               }
               value={s.database ? formatBytes(s.database.sizeBytes + s.database.walBytes) : "—"}
