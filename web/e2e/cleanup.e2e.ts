@@ -1,5 +1,5 @@
 import { adminAPI, deleteProjects, expect, test } from "./fixtures";
-import { newProject } from "./steps";
+import { newProject, sidebar } from "./steps";
 
 // A test that fails mid-deploy ends with the deploy still holding its service. Its projects must still go, or
 // their networks pile up until Docker has no address left for any later test.
@@ -20,4 +20,37 @@ test("a test's projects are deleted even while a deploy runs", async ({ page, ac
   const left: { name: string }[] = await (await api.get("/api/projects")).json();
   expect(left.filter((p) => p.name.startsWith(`${account.username}-`))).toEqual([]);
   await api.dispose();
+});
+
+test("a cleanup that includes named volumes asks first, the safe ones don't", async ({ page, account: _ }) => {
+  // Stubbed: the settings are the whole manager's, and a real run would take the other tests' volumes.
+  let volumes = "unused";
+  let runs = 0;
+  await page.route("**/api/cleanup", async (route) => {
+    const state = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...state, settings: { ...state.settings, volumes } } });
+  });
+  await page.route("**/api/cleanup/run", async (route) => {
+    runs++;
+    const state = await (await page.request.get("/api/cleanup")).json();
+    await route.fulfill({ json: { ...state, settings: { ...state.settings, volumes } } });
+  });
+
+  await sidebar(page, "Cleanup");
+  const run = page.getByRole("button", { name: "Run now" });
+  const dialog = page.getByRole("alertdialog", { name: "Delete unused named volumes?" });
+  await run.click();
+  await expect(dialog).toContainText("This server");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  expect(runs).toBe(0);
+  await run.click();
+  await dialog.getByRole("button", { name: "Run now" }).click();
+  await expect.poll(() => runs).toBe(1);
+
+  volumes = "anonymous";
+  await page.reload();
+  await run.click();
+  await expect.poll(() => runs).toBe(2);
+  await expect(dialog).toBeHidden();
 });

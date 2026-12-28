@@ -3,6 +3,7 @@ import { CalendarClock, HardDrive, History, Play, Server, Trash2 } from "lucide-
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { ErrorText } from "@/components/common";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
+import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { StatCard } from "@kipit-labs/kipitidy/stat-card";
@@ -37,6 +38,8 @@ export function Cleanup() {
     queryFn: api.cleanup,
     refetchInterval: (q) => (q.state.data?.running ? 1000 : false),
   });
+  const servers = useQuery({ queryKey: ["servers"], queryFn: api.servers });
+  const [confirming, setConfirming] = useState(false);
   const [form, setForm] = useState<CleanupSettings | null>(null);
   useEffect(() => {
     if (cleanup.data && !form) setForm(cleanup.data.settings);
@@ -61,11 +64,29 @@ export function Cleanup() {
   const formId = useId();
   const dirty = !!form && JSON.stringify(form) !== JSON.stringify(cleanup.data?.settings);
   const running = cleanup.data?.running || run.isPending;
+  const named = cleanup.data?.settings.volumes === "unused";
   const actions = (
-    <Button variant="outline" size="sm" loading={running} disabled={!form || dirty} title={dirty ? "Save first" : undefined} onClick={() => run.mutate()}>
-      <Play data-icon="inline-start" />
-      {cleanup.data?.running ? "Cleaning" : "Run now"}
-    </Button>
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        loading={running}
+        disabled={!form || dirty}
+        title={dirty ? "Save first" : undefined}
+        onClick={() => (named ? setConfirming(true) : run.mutate())}
+      >
+        <Play data-icon="inline-start" />
+        {cleanup.data?.running ? "Cleaning" : "Run now"}
+      </Button>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title="Delete unused named volumes?"
+        description={`Their data can't be recovered. Servers: ${servers.data?.map((s) => s.name).join(", ") || "all"}.`}
+        confirmLabel="Run now"
+        onConfirm={() => run.mutate()}
+      />
+    </>
   );
   if (!form)
     return (
