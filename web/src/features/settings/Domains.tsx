@@ -63,6 +63,7 @@ function DomainCard({ domain: d }: { domain: Domain }) {
     mutationFn: (proxied: boolean) => api.setDomainProxied(d.id, proxied),
     onSuccess: refresh,
   });
+  const [exposing, setExposing] = useState(false);
   const loops = d.cloudflare && d.proxied && (d.sslMode === "flexible" || d.sslMode === "off");
 
   return (
@@ -80,12 +81,22 @@ function DomainCard({ domain: d }: { domain: Domain }) {
         {d.cloudflare && d.proxied && <Tag>proxied</Tag>}
       </div>
       {d.cloudflare && (
-        <CheckboxField
-          label="Proxied"
-          description="Through Cloudflare's proxy (orange cloud): protection, and the server's IP stays hidden."
-          checked={d.proxied}
-          onCheckedChange={(proxied) => proxy.mutate(proxied)}
-        />
+        <>
+          <CheckboxField
+            label="Proxied"
+            description="Through Cloudflare's proxy (orange cloud): protection, and the server's IP stays hidden."
+            checked={d.proxied}
+            onCheckedChange={(proxied) => (proxied ? proxy.mutate(true) : setExposing(true))}
+          />
+          <ConfirmDialog
+            open={exposing}
+            onOpenChange={setExposing}
+            title={`Stop proxying ${d.name}?`}
+            description="The server's IP becomes public."
+            confirmLabel="Stop proxying"
+            onConfirm={() => proxy.mutate(false)}
+          />
+        </>
       )}
       {loops && (
         <p className="flex gap-1.5 text-xs text-destructive">
