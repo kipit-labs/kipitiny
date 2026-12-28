@@ -10,6 +10,7 @@ order: 12
 - **Images**: dangling layers only, or every image no container uses.
 - **Volumes**: unused anonymous volumes, or unused named ones too (careful:
   that includes stopped stacks on the host that kipitiny doesn't manage).
+  With named ones, **Run now** asks first.
 - **Build cache**, **stopped containers** and **unused networks**
   that kipitiny didn't create.
 - **Deployment history**: keep the last N deployments (and their logs)
