@@ -13,7 +13,6 @@ import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { api, type Network } from "@/api";
 import { SettingsPage } from "./page";
-import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** Networks created by hand, which services of several projects join to reach each other. */
 export function Networks() {
@@ -40,17 +39,12 @@ export function Networks() {
 
   return (
     <SettingsPage actions={!!networks.data?.length && add}>
-      <p className="mb-4 max-w-3xl text-sm text-muted-foreground">
-        Each project has its own private network, and public apps share the proxy network with Traefik: those are automatic. Create a
-        network here to let services of different projects reach each other; a service joins it from its Settings tab and answers there as{" "}
-        <Mono>project-service</Mono>.
-      </p>
       <ErrorText error={networks.error} />
       {networks.data?.length === 0 ? (
         <EmptyState
           icon={NetworkIcon}
-          title="No networks created by hand"
-          description="Services only reach the others of their own project. Create a network to connect services across projects, e.g. several apps sharing one database."
+          title="No networks yet"
+          description="Create one to connect services of different projects."
           action={add}
         />
       ) : (
@@ -144,7 +138,7 @@ export function CreateNetworkForm({ onDone }: { onDone: () => void }) {
     <form onSubmit={onSubmit} className="contents">
       <DialogHeader>
         <DialogTitle>Create a network</DialogTitle>
-        <DialogDescription>Services of any project on its server can join it. Databases on it are still never public.</DialogDescription>
+        <DialogDescription>Services of any project on the same server can join it.</DialogDescription>
       </DialogHeader>
       <div className="space-y-4">
         <FloatingInput

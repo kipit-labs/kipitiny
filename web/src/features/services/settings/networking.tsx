@@ -105,8 +105,8 @@ export function DomainCard({ svc }: { svc: ServiceT }) {
                 <Label>Path routes</Label>
                 <p className="text-sm text-muted-foreground">
                   {form.routes.length === 0
-                    ? "None: the whole domain goes to this app. With routes, only their paths do, and another service of the project can take the rest of the domain."
-                    : "Only these path prefixes reach this app (the longest wins). Use h2c for gRPC."}
+                    ? "The whole domain goes to this app."
+                    : "Only these paths reach this app. Use h2c for gRPC."}
                 </p>
               </div>
               <Button
@@ -212,7 +212,7 @@ export function PortsCard({ svc }: { svc: ServiceT }) {
   return (
     <Section
       title={<Applies title="Published ports" when="deploy" />}
-      description="Ports of the server bound straight to the container, for traffic that isn't HTTP (a game server, MQTT…). The app then runs one replica, and deploys stop the old container before starting the new one: a short downtime. Open the ports in the server's firewall; a Cloudflare tunnel doesn't carry them."
+      description="For traffic that isn't HTTP, e.g. a game server."
       actions={
         <Button
           type="button"
@@ -227,7 +227,7 @@ export function PortsCard({ svc }: { svc: ServiceT }) {
     >
       {/* Always rendered: the save bar submits it, even to remove the last port. */}
       <form id={formId} onSubmit={onSubmit} className="space-y-3">
-        {rows.length === 0 && <Empty>No published ports: the app is only reachable through its domain, if any.</Empty>}
+        {rows.length === 0 && <Empty>No published ports.</Empty>}
         {rows.map((r, i) => (
           <div key={i} className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
             <FloatingInput
@@ -284,6 +284,11 @@ export function PortsCard({ svc }: { svc: ServiceT }) {
             </Button>
           </div>
         ))}
+        {rows.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            The app runs one replica, with a short downtime on each deploy. Open the ports in the server's firewall.
+          </p>
+        )}
       </form>
       <SaveBar form={formId} dirty={dirty} saving={save.isPending} onReset={() => setRows(portRows(svc.publishedPorts))} label="Save ports" />
     </Section>
@@ -319,8 +324,7 @@ export function NetworksCard({ svc, projectName }: { svc: ServiceT; projectName:
       title={<Applies title="Networks" when="now" />}
       description={
         <>
-          Its project network is automatic: the project's services reach it as <Mono>{svc.name}</Mono>. On the networks below, services of
-          other projects reach it as <Mono>{`${projectName}-${svc.name}`}</Mono>.
+          This project reaches it as <Mono>{svc.name}</Mono>, others as <Mono>{`${projectName}-${svc.name}`}</Mono>.
         </>
       }
     >
@@ -330,9 +334,9 @@ export function NetworksCard({ svc, projectName }: { svc: ServiceT; projectName:
           <Loading />
         ) : available.length === 0 ? (
           <Empty>
-            No networks created by hand on this server yet: create one in{" "}
+            No networks yet: create one in{" "}
             <Link to="/networks" className="underline">
-              Infrastructure › Networks
+              Networks
             </Link>
             .
           </Empty>

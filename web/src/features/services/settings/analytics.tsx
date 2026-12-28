@@ -10,7 +10,6 @@ import { Switch } from "@kipit-labs/kipitidy/switch";
 import { api, type Service as ServiceT } from "../../../api";
 import { formatDateTime } from "@/lib/format";
 import { Applies } from "./parts";
-import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** Whether the analytics server counts the domain's visits. */
 export function AnalyticsCard({ svc }: { svc: ServiceT }) {
@@ -24,12 +23,7 @@ export function AnalyticsCard({ svc }: { svc: ServiceT }) {
   return (
     <Section
       title={<Applies title="Analytics" when="now" />}
-      description={
-        <>
-          Counts visits of <Mono>{svc.domain}</Mono> without cookies, once analytics are on in Settings › Analytics. The pages need the
-          script tag shown in the Analytics tab.
-        </>
-      }
+      description={svc.analytics ? "Add the script tag of the Analytics tab to the app's pages." : "Counts visits without cookies."}
     >
       <div className="flex items-center gap-3">
         <Switch id={id} checked={svc.analytics} disabled={save.isPending} onCheckedChange={(v) => save.mutate(v)} />
@@ -53,12 +47,7 @@ export function ErrorsCard({ svc }: { svc: ServiceT }) {
   return (
     <Section
       title={<Applies title="Error tracking" when="deploy" />}
-      description={
-        <>
-          Takes the errors the app reports with a Sentry SDK, once analytics are on in Settings › Analytics: each deploy sets{" "}
-          <Mono>SENTRY_DSN</Mono>, <Mono>SENTRY_RELEASE</Mono> and <Mono>SENTRY_ENVIRONMENT</Mono>. Issues show in the Errors tab.
-        </>
-      }
+      description="Collects the errors sent by the app's Sentry SDK."
     >
       <div className="flex items-center gap-3">
         <Switch id={id} checked={svc.errors} disabled={save.isPending} onCheckedChange={(v) => save.mutate(v)} />
@@ -91,11 +80,7 @@ function TrackerPaths({ svc }: { svc: ServiceT }) {
     <form className="space-y-3 border-t pt-4" onSubmit={onSubmit}>
       <div>
         <p className="text-sm font-medium">Tracker paths</p>
-        <p className="text-sm text-muted-foreground">
-          Ad blockers know the analytics domain's <Mono>/a.js</Mono> and <Mono>/e</Mono>. Paths of your own serve the script and take the
-          visits on <Mono>{svc.domain}</Mono> itself, without a deploy; leave both empty for the defaults. The old tag keeps counting until you
-          change it.
-        </p>
+        <p className="text-sm text-muted-foreground">Your own paths, so ad blockers don't hide visits.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <FloatingInput label="Script path, e.g. /js/app.js" value={form.script} onChange={(e) => setForm({ ...form, script: e.target.value })} />
@@ -141,10 +126,7 @@ function ShareLink({ svc }: { svc: ServiceT }) {
     <div className="space-y-3 border-t pt-4">
       <div>
         <p className="text-sm font-medium">Public link</p>
-        <p className="text-sm text-muted-foreground">
-          Anyone with it sees the Analytics tab without signing in: the numbers, lists and range picker, never the visits, identified users,
-          event properties or settings.
-        </p>
+        <p className="text-sm text-muted-foreground">Anyone with it sees the numbers, never single visits.</p>
       </div>
       {token && (
         <div className="space-y-1.5">

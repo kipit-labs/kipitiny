@@ -3,6 +3,7 @@ import { AppWindow, FolderKanban, Moon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Tag } from "@/components/common";
+import { Help } from "@/components/help";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
@@ -77,14 +78,17 @@ export function SleepCard({ project, services, disabled }: { project: Project; s
       description={
         scope === "apps" ? (
           <>
-            After this long without a request, an app stops; its next request starts it again behind a short "starting" page, with the apps
-            it depends on. Databases, workers and the other services keep running. A deploy, a start or a scheduled job wakes the app too.
+            Stops each app when it's unused; its next request starts it.{" "}
+            <Help label="More on sleep mode">
+              Databases, workers and the other services keep running. A deploy, a start or a scheduled job wakes the app too.
+            </Help>
           </>
         ) : (
           <>
-            After this long without a request to any of its apps, every service stops, databases and workers too; the next request starts
-            them again behind a short "starting" page. Background jobs don't run while it sleeps. A deploy, a start, a backup or a data
-            query wakes it too.
+            Stops every service when the apps are unused; the next request starts them.{" "}
+            <Help label="More on sleep mode">
+              Background jobs don't run while it sleeps. A deploy, a start, a backup or a data query wakes it too.
+            </Help>
           </>
         )
       }

@@ -97,12 +97,7 @@ export function PreviewSeedCard({ project, canEdit }: { project: Project; canEdi
   return (
     <Section
       title="Anonymized data"
-      description={
-        <>
-          Previews seeded with <Mono>--seed</Mono> get a copy of each database's latest backup, anonymized with its rules in a throwaway server. A
-          database without rules can't seed a preview; production data is never the fallback.
-        </>
-      }
+      description="A database without rules can't seed a preview."
     >
       {seed.error ? (
         <ErrorText error={seed.error} />
@@ -114,7 +109,7 @@ export function PreviewSeedCard({ project, canEdit }: { project: Project; canEdi
         <div className="space-y-6">
           {gitPath && (
             <p className="rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
-              Set in <Mono>x-kipitiny.anonymize</Mono> of <Mono>{gitPath}</Mono>: change the rules in the repository.
+              Set in <Mono>x-kipitiny.anonymize</Mono> of <Mono>{gitPath}</Mono>, in the repository.
             </p>
           )}
           {seed.data.map((db) => (
