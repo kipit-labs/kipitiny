@@ -194,8 +194,7 @@ function ScheduleDialog({
           <DialogHeader>
             <DialogTitle>{schedule ? "Edit backup schedule" : "New backup schedule"}</DialogTitle>
             <DialogDescription>
-              After each run, older backups from this schedule are deleted unless a rule keeps them (newest of each day,
-              week, month). All zeros keeps everything. Manual backups are never pruned.
+              After each run, this schedule's older backups are deleted unless a rule keeps them. All zeros keeps everything.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -236,7 +235,7 @@ function ScheduleDialog({
           {serviceId && (
             <CheckboxField
               label="Restore-test every backup"
-              description="Restores it into a throwaway, network-less container and checks the result (a database dump is loaded into PostgreSQL, a volume archive read back entirely). A backup you have never restored is a hope, not a backup."
+              description="Restores it into a throwaway container and checks the result."
               checked={verify}
               onCheckedChange={setVerify}
             />

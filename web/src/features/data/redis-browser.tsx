@@ -108,7 +108,7 @@ export function RedisBrowser({ serviceId }: { serviceId: string }) {
     <WriteMode
       write={write}
       onChange={(w) => (w ? setWrite(true) : confirm(() => setWrite(false)))}
-      description="You can then add keys, and edit, add and delete items or whole keys. Nothing is written until you review the commands and save; only a restore from a backup undoes a save."
+      description="You review the commands before anything is written. Only a restore from a backup undoes them."
     />
   );
   const dialog = (

@@ -34,7 +34,7 @@ export function MongoBrowser({ serviceId, database }: { serviceId: string; datab
       className="ml-auto"
       write={write}
       onChange={(w) => (w ? setWrite(true) : confirm(() => setWrite(false)))}
-      description="You can then edit, add and delete documents, and create or drop collections. Nothing is written until you review the calls and confirm; only a restore from a backup undoes it."
+      description="You review the calls before anything is written. Only a restore from a backup undoes them."
     />
   );
   const newCollection = (

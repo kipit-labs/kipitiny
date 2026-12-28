@@ -182,7 +182,7 @@ function SettingsDialog({ serviceId, targets, recovery, children }: { serviceId:
           <DialogHeader>
             <DialogTitle>{recovery ? "Edit point-in-time recovery" : "Turn on point-in-time recovery"}</DialogTitle>
             <DialogDescription>
-              A full copy of the database goes to the storage every day, and its changes every 5 minutes. PostgreSQL isn't restarted. Expect up to{" "}
+              A full copy goes to the storage every day, and the changes every 5 minutes. Nothing restarts. Expect up to{" "}
               {days(Number(keep) + 1 || 8)} of full copies there.
             </DialogDescription>
           </DialogHeader>
@@ -268,7 +268,7 @@ function RecoverDialog({ serviceId, name, recovery, databases }: { serviceId: st
             <DialogHeader>
               <DialogTitle>Go back to a moment</DialogTitle>
               <DialogDescription>
-                This makes a backup of {name} as it was then. The live database doesn't change: check the backup, then restore it like any other.
+                This makes a backup of {name} as it was then. The live database doesn't change.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 sm:grid-cols-2">

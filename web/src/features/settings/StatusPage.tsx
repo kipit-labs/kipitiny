@@ -55,7 +55,7 @@ export function StatusPage() {
       }
     >
       <form id={formId} onSubmit={onSubmit} className="space-y-6">
-        <Section title="Public page" description="Shows anyone, without signing in, whether the apps you pick are up, with 90 days of history. Visitors see only the names and messages you write: no project, server, address or error.">
+        <Section title="Public page" description="A public page that shows whether the apps you pick are up. Visitors see only the names and messages you write.">
           <CheckboxField label="Publish the page" checked={form.enabled} onCheckedChange={(enabled) => set({ enabled })} />
           <div className="grid gap-4 sm:grid-cols-2">
             <DomainField
@@ -63,7 +63,7 @@ export function StatusPage() {
               onChange={(domain) => set({ domain })}
               emptyLabel="Pick a domain"
               emptyText="Serves the status page, and nothing else."
-              note="Serves the status page, and nothing else. Point its DNS at this server (synced with Cloudflare connected)."
+              note="Point its DNS at this server, unless Cloudflare is connected."
               className="sm:col-span-2"
             />
             <FloatingInput label="Title" maxLength={60} value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="Status" />
@@ -101,7 +101,7 @@ export function StatusPage() {
           )}
         </Section>
       </form>
-      <Section title="Incidents" description="Each time a published app was down. Add a message to tell visitors what happened.">
+      <Section title="Incidents" description="Each time a published app was down.">
         {incidents.length === 0 ? (
           <Empty>No incident in the last 90 days.</Empty>
         ) : (

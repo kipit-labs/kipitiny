@@ -52,7 +52,7 @@ export function UpdateDialog({
         <DialogHeader>
           <DialogTitle>Update to {latest}?</DialogTitle>
           <DialogDescription>
-            The manager restarts on the new version. Apps, databases and Traefik keep running{notices.length > 0 && ", unless noted below"}. If the
+            Apps, databases and Traefik keep running{notices.length > 0 && ", unless noted below"}. If the
             new version doesn't start, the previous one is restored.
           </DialogDescription>
         </DialogHeader>

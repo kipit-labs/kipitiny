@@ -176,7 +176,7 @@ export function GeneralCard({ svc, preview }: { svc: ServiceT; preview?: boolean
               value={form.stopGrace}
               onChange={set("stopGrace")}
               placeholder="10"
-              description="Time to exit after SIGTERM before being killed, e.g. to save a game world. Empty: 10 s."
+              description="Time to exit before being killed. Empty: 10 s."
             />
           </>
         )}

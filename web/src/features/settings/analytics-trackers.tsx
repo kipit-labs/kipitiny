@@ -34,7 +34,7 @@ export function Trackers() {
   return (
     <Section
       title="Pixels and links"
-      description="Count what the script can't see: a pixel is an image whose loads are views (emails, README badges, pages you don't control); a link redirects to its target and counts the clicks."
+      description="Count what the script can't see: views with a pixel, clicks with a link."
       actions={
         <>
           <Button variant="outline" size="sm" onClick={() => setEditing("pixel")}>

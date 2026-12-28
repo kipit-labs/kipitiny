@@ -48,7 +48,7 @@ export function VolumesCard({ svc }: { svc: ServiceT }) {
   return (
     <Section
       title={<Applies title="Volumes" when="deploy" />}
-      description="Data that outlives deploys, e.g. uploads. Every replica mounts the same volume. A volume removed here keeps its data until the service is deleted."
+      description="Data kept across deploys, e.g. uploads. A volume removed here keeps its data until the service is deleted."
       actions={
         <Button type="button" size="sm" variant="outline" onClick={() => setRows([...rows, { name: "", path: "" }])}>
           <Plus data-icon="inline-start" />
@@ -117,7 +117,7 @@ export function VolumesCard({ svc }: { svc: ServiceT }) {
             onChange={(e) => setPreBackup(e.target.value)}
             placeholder="./bin/flush"
             inputClassName="font-mono"
-            description="Runs (sh -c) in a running replica before each backup of the volumes, e.g. to flush to disk. Optional."
+            description="Runs (sh -c) in a replica before each backup, e.g. to flush to disk. Optional."
           />
         )}
       </form>

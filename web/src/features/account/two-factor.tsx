@@ -25,7 +25,7 @@ export function TwoFactor({ account }: { account: Account }) {
           {on ? <Tag className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">On</Tag> : <Tag>Off</Tag>}
         </span>
       }
-      description="Signing in with a password also asks for a code from an authenticator app (1Password, Bitwarden, Google Authenticator…)."
+      description="A password also asks for a code from an authenticator app."
       actions={
         !on && (
           <Button size="sm" onClick={() => setOpen("enable")}>

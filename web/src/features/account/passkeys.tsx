@@ -32,17 +32,17 @@ export function Passkeys({ account }: { account: Account }) {
   return (
     <Section
       title="Passkeys"
-      description="Sign in with your fingerprint, face or device PIN instead of a password. A passkey stands in for two-factor authentication too."
+      description="Sign in with your fingerprint, face or device PIN instead of a password."
       actions={account.passkeys.length > 0 && add}
     >
       {account.ssoRequired && (
         <p className="text-sm text-amber-600 dark:text-amber-400">
-          This server requires single sign-on: passkeys don't sign in for now. They work again if an admin stops requiring it.
+          This server requires single sign-on: passkeys don't sign in for now.
         </p>
       )}
       {!supported && (
         <p className="text-sm text-amber-600 dark:text-amber-400">
-          Passkeys need the manager to be opened over HTTPS at a domain name (or at localhost), in a browser that supports them.
+          Passkeys need HTTPS at a domain name (or localhost), and a browser that supports them.
         </p>
       )}
       {account.passkeys.length === 0 ? (

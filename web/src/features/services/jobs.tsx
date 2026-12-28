@@ -39,7 +39,7 @@ export function JobsTab({ svc, canEdit: mayEdit, canRun, gitPath }: { svc: Servi
   return (
     <Section
       title="Jobs"
-      description="Commands run on a schedule in a one-off container of this app's image, with its environment, networks and volumes."
+      description="Commands run on a schedule, in a new container of the app's image."
       actions={canEdit && <JobDialog serviceId={svc.id} />}
     >
       {!deployed && <p className="mb-3 text-sm text-muted-foreground">Deploy the app before its jobs can run.</p>}
@@ -262,8 +262,7 @@ function JobDialog({ serviceId, job }: { serviceId: string; job?: Job }) {
           <DialogHeader>
             <DialogTitle>{job ? `Edit job ${job.name}` : "New job"}</DialogTitle>
             <DialogDescription>
-              Runs with <code className="font-mono">sh -c</code> in a new container of the deployed image, one run at a time. A run
-              that exits non-zero or times out fails and notifies.
+              Runs with <code className="font-mono">sh -c</code>, one run at a time. A run that fails or times out notifies.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">

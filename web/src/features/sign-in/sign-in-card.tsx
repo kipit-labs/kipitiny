@@ -58,7 +58,7 @@ export function SignInSection({ svc, projectName, gitManaged, canDeploy, busy }:
   if (link.data === undefined || !providers.length || gitManaged || isDatabase(svc.kind)) return null;
   const app = { id: svc.id, name: serviceLabel({ name: svc.name, projectName }), domain: svc.domain, env: svc.env };
   return (
-    <Section title="Sign-in" description="Let people sign in with an account they have at a sign-in provider. The app's settings are filled for you.">
+    <Section title="Sign-in" description="Let people sign in with their account at a provider.">
       {!svc.domain ? (
         <p className="text-sm text-muted-foreground">Give the app a domain first: the provider sends people back to it.</p>
       ) : oidc || opened ? (

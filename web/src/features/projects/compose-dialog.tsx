@@ -32,7 +32,7 @@ export function ComposeDialog({ projectId, service, canImport = false }: { proje
         <DialogHeader>
           <DialogTitle>{service ? `${service} as compose` : "Project as compose"}</DialogTitle>
           <DialogDescription>
-            Standard docker-compose; kipitiny settings live in <code>x-kipitiny</code> blocks, which Docker Compose ignores. See the{" "}
+            Standard docker-compose. See the{" "}
             <a href={`${docs}/compose`} target="_blank" rel="noreferrer" className="underline underline-offset-2">
               compose reference
             </a>
@@ -164,8 +164,7 @@ function ImportCompose({ projectId, onDone }: { projectId: string; onDone: () =>
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Creates the services the file lists and updates the ones that differ. <code>{"${NAME}"}</code> variables take their value from
-        the .env, else reference the project variable <code>NAME</code>; secrets exported without a value keep the current one.
+        Creates the services the file lists and updates the ones that differ. Secrets without a value keep the current one.
       </p>
       <FloatingTextarea
         label="compose.yaml"

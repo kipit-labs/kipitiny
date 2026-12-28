@@ -100,7 +100,7 @@ export function GitProviders() {
         <EmptyState
           icon={GitFork}
           title="No git providers"
-          description="Public repositories need none. Connect GitHub, GitLab or Gitea to follow a compose file in a private one, without pasting tokens."
+          description="To follow a compose file in a private repository. Public ones need none."
           action={add}
         />
       ) : (
@@ -193,7 +193,7 @@ function ProviderCard({ provider: p, onEdit }: { provider: GitProvider; onEdit: 
           <TestDialog
             name={p.name}
             icon={kind.icon}
-            description="Lists the repositories kipitiny may read, as following a compose file would."
+            description="Lists the repositories kipitiny can read."
             plan={[
               {
                 id: "token",
@@ -279,8 +279,7 @@ function GitHubAppForm({ onBack }: { onBack: () => void }) {
           Connect GitHub
         </DialogTitle>
         <DialogDescription>
-          kipitiny creates a private GitHub App that can only read repository contents. On GitHub, confirm its creation, then choose the repositories
-          it may read.
+          A private app that can only read repository contents. Confirm it on GitHub, then choose the repositories.
         </DialogDescription>
       </DialogHeader>
       <Stepper steps={githubSteps} current={start.isPending || start.isSuccess ? 1 : 0} busy={start.isPending || start.isSuccess} className="py-2" />

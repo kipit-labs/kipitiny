@@ -58,7 +58,7 @@ export function Visits({
   return (
     <Section
       title="Visits"
-      description="Each visit's pages and events. Without cookies, a visitor is only recognized within a day, unless the app names them with kipitiny.identify."
+      description="Each visit's pages and events. Without cookies, a visitor is only recognized within a day."
     >
       {visits.isPending ? (
         <Loading />

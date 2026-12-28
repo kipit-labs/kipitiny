@@ -86,7 +86,7 @@ export function Cleanup() {
       <CleanupStats state={cleanup.data!} toggling={toggle.isPending} onToggle={(on) => toggle.mutate(on)} />
       <CleanupProgress state={cleanup.data!} />
       <form id={formId} onSubmit={onSubmit} className="space-y-6">
-        <Section title="Schedule" description="When the cleanup runs on its own, on every server, while the schedule is on.">
+        <Section title="Schedule" description="On every server, while the schedule is on.">
           <div className="grid gap-4 sm:grid-cols-2">
             <CronField value={form.cron} onChange={(v) => set("cron", v)} presets={cleanupPresets} inputClassName="sm:order-last" />
             <FloatingInput
@@ -102,7 +102,7 @@ export function Cleanup() {
         </Section>
         <Section
           title="What to remove"
-          description="Database volumes, the images of your services and of their recent deployments (for rollback), and everything kipitiny runs are always kept."
+          description="Database volumes and the images of your services and recent deployments are always kept."
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <FloatingSelect
