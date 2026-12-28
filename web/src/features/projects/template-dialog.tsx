@@ -51,7 +51,7 @@ export function TemplateDialog({ projectId, template }: { projectId?: string; te
             <DialogHeader>
               <DialogTitle>App templates</DialogTitle>
               <DialogDescription>
-                Ready-made services for common self-hosted apps. You see what will be created before anything is.
+                Ready-made self-hosted apps. You review what is created first.
               </DialogDescription>
             </DialogHeader>
             {open && <Gallery onPick={setPicked} />}
@@ -198,7 +198,7 @@ function InstallForm({
             <ServiceIconTile service={{ icon: t.icon }} className="size-8" />
             Installing {t.title}
           </DialogTitle>
-          <DialogDescription>Databases deploy first, then the apps once they're ready. You can close this: it keeps going.</DialogDescription>
+          <DialogDescription>You can close this: it keeps going.</DialogDescription>
         </DialogHeader>
         <DeployProgress projectId={installed.projectId!} deploying={installed.plan.deploying} signInService={linked ? t.oidc?.service : undefined} />
         <DialogFooter>

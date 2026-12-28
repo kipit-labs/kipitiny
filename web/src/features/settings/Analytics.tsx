@@ -65,7 +65,7 @@ export function Analytics() {
         </Button>
       }
       title="Turn analytics off?"
-      description="The analytics server stops and visits are no longer counted. What was collected is kept for when you turn it back on."
+      description="Visits are no longer counted. What was collected is kept."
       confirmLabel="Disable"
       destructive={false}
       onConfirm={() => disable.mutate()}
@@ -89,7 +89,7 @@ export function Analytics() {
           <form id={formId} onSubmit={onSubmit}>
             <Section
               title="Web analytics"
-              description="On: visits of the apps that opted in are counted without cookies, by a small server next to Traefik. The data stays in its own volume on this server."
+              description="Counts the visits of the apps that opted in. The data stays on this server."
             >
               <SettingsFields value={form} onChange={setForm} />
               <div className="space-y-1.5">
@@ -108,11 +108,11 @@ export function Analytics() {
         <>
           <Section
             title="Web analytics"
-            description="Pageviews, visitors and where they come from, counted without cookies or a consent banner by a small server kipitiny runs next to Traefik. Nothing goes to a third party: the data stays in its own volume on this server."
+            description="Pageviews and visitors, without cookies. The data stays on this server."
           >
-            <p className="text-sm text-muted-foreground">Off. Enable it from the button above: you'll see what happens before it starts.</p>
+            <p className="text-sm text-muted-foreground">Off.</p>
           </Section>
-          <Section title="Collected data" description="Turning analytics off keeps what was collected. Deleting it can't be undone.">
+          <Section title="Collected data" description="Deleting what was collected can't be undone.">
             <ConfirmDialog
               trigger={
                 <Button variant="outline" size="sm" className="w-fit" loading={wipe.isPending}>
@@ -139,7 +139,7 @@ function SettingsFields({ value, onChange, disabled }: { value: AnalyticsSetting
         onChange={(domain) => onChange({ ...value, domain })}
         emptyLabel="Pick a domain"
         emptyText="Serves the tracker script and receives visits."
-        note="Serves the tracker script and receives visits. Point its DNS at this server (synced with Cloudflare connected)."
+        note="Receives the visits. Point its DNS at this server, unless Cloudflare is connected."
         className="sm:col-span-2"
       />
       <FloatingInput

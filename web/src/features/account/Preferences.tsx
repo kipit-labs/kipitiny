@@ -28,7 +28,7 @@ export function PreferencesPage() {
         />
         <Section
           title="Map view"
-          description="How the map opens, on the Map page and in projects. Its 3D button still switches for one visit."
+          description="How the map opens."
           actions={
             <Segmented
               value={(save.isPending ? save.variables.mapView : prefs.mapView) ?? "2d"}

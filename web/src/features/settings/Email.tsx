@@ -137,7 +137,7 @@ export function Email() {
         <EmptyState
           icon={Mail}
           title="No email provider"
-          description="Send notifications and invites by email, through Resend or any SMTP server. Add several to send each through its own."
+          description="Sends notifications and invites, through Resend or any SMTP server."
           action={add}
         />
       )}
@@ -415,7 +415,7 @@ function TestForm({ provider, onDone }: { provider: Provider; onDone: () => void
     <form onSubmit={onSubmit} className="contents">
       <DialogHeader>
         <DialogTitle>Send a test through {provider.name}</DialogTitle>
-        <DialogDescription>Check it arrives, and not in spam: if it does, your provider may need SPF or DKIM set up for the sender's domain.</DialogDescription>
+        <DialogDescription>Check it arrives. In spam, the sender's domain may need SPF or DKIM.</DialogDescription>
       </DialogHeader>
       <FloatingInput label="To" type="email" required autoFocus value={to} onChange={(e) => setTo(e.target.value)} placeholder="you@example.com" />
       <DialogFooter>

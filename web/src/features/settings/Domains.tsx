@@ -161,7 +161,7 @@ function AddDomainDialog() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="example.com"
-            description="Zones of the connected Cloudflare token are added on connect; DNS records in them are created for you."
+            description="With Cloudflare connected, its zones are added and their DNS records created for you."
           />
           <DialogFooter>
             <Button type="submit" loading={create.isPending}>
@@ -296,9 +296,7 @@ function ConnectCloudflareDialog() {
               Connect Cloudflare
             </DialogTitle>
             <DialogDescription>
-              kipitiny creates the DNS record of every service domain in your Cloudflare zones (an A record to the server, or a
-              CNAME to your tunnel along with its route) and removes it when the domain goes away. Records it didn't create are
-              never changed.
+              kipitiny creates the DNS record of each service domain and removes it with the domain. Your other records are never changed.
             </DialogDescription>
           </DialogHeader>
           <FloatingInput

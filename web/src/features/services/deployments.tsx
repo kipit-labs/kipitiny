@@ -210,7 +210,7 @@ function DeployFromCIDialog({ svc }: { svc: ServiceT }) {
           <DialogTitle>Deploy from CI</DialogTitle>
           <DialogDescription>
             Build and push <Mono>{repo}</Mono> in CI, then deploy the tag it pushed with a <Mono>deploy</Mono> token (Access › API
-            tokens & MCP). The service keeps that tag; the step fails if the deployment does.
+            tokens & MCP). The step fails if the deployment does.
           </DialogDescription>
         </DialogHeader>
         <CopyBlock value={step} />

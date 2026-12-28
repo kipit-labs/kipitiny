@@ -148,7 +148,7 @@ function ManagerBackup({ targets }: { targets: BackupTarget[] }) {
   return (
     <Section
       plain
-      description="Projects, services, schedules, credentials and keys live in one SQLite file. Snapshot it on a schedule, and keep a copy off-site."
+      description="Projects, services, schedules, credentials and keys. Keep a copy off-site."
       actions={<BackupNowDialog what="the manager" targets={targets} sensitive onBackup={backup} />}
     >
       <Schedules targets={targets} />

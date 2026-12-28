@@ -158,7 +158,7 @@ export function Registries() {
         <EmptyState
           icon={Package}
           title="No private registries"
-          description="Public images pull as they are. Add a registry's credentials to deploy images from a private one."
+          description="To deploy images from a private registry. Public ones need none."
           action={add}
         />
       ) : (
@@ -181,7 +181,7 @@ export function Registries() {
                   <TestDialog
                     name={r.host}
                     icon={p.icon}
-                    description="Signs in again with the saved credentials, as a deploy pulling an image would."
+                    description="Signs in again with the saved credentials."
                     plan={[{ id: "login", title: `Sign in to ${r.host}`, hint: `As ${r.username}, through the server's Docker` }]}
                     run={(onStep) => api.testRegistry(r.id, onStep)}
                   />

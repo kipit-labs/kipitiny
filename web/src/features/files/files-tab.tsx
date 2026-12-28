@@ -340,7 +340,7 @@ export function FilesTab({ svc, onBackups }: { svc: Service; onBackups: () => vo
       </div>
       {atRoot && data && svc.kind === "app" && svc.volumes.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          This app has no volumes: its files live in the container and are lost on every deploy. Add a volume in Settings › Volumes to keep
+          This app has no volumes: its files are lost on every deploy. Add a volume in Settings › Volumes to keep
           them.
         </p>
       )}

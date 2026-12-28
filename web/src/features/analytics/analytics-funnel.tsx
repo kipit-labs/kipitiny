@@ -58,7 +58,7 @@ export function Funnel({ svc, span }: { svc: Service; span: number }) {
   return (
     <Section
       title="Funnel"
-      description="How many of the range's visits went through these steps in order, each after the one before within the visit. Filters don't apply."
+      description="Visits that went through these steps, in order. Filters don't apply."
     >
       <form className="space-y-2" onSubmit={onSubmit}>
         {draft.map((d, i) => (

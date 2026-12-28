@@ -68,7 +68,7 @@ export function TokensPage() {
         <EmptyState
           icon={KeySquare}
           title="No API tokens yet"
-          description="A token lets CI, a script or an AI agent use the API and the MCP endpoint. Every change it makes is in the audit log."
+          description="Lets CI, a script or an AI agent use the API and the MCP endpoint."
           action={add}
         />
       ) : (

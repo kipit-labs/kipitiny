@@ -34,7 +34,7 @@ export function SignInProviders() {
         <EmptyState
           icon={Fingerprint}
           title="No sign-in provider"
-          description="Install kipitid once, and the apps of every project can share its accounts: one account per person, managed in one place. Or add the OpenID Connect provider you already have."
+          description="One account per person for the apps of every project. Install kipitid, or add the OpenID Connect provider you have."
           action={kipitid && has("create-projects") && <TemplateDialog template={kipitid} />}
         />
       ) : (

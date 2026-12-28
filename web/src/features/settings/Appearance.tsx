@@ -121,7 +121,7 @@ export function Appearance() {
   return (
     <SettingsPage actions={actions}>
       <form id={formId} onSubmit={onSubmit} className="space-y-6">
-        <Section title="Theme" description="Start from a look, then adjust it below. The whole page shows your changes until you save or leave.">
+        <Section title="Theme" description="Start from a look, then adjust it below.">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {presets.map((p) => (
               <PresetTile
@@ -134,7 +134,7 @@ export function Appearance() {
             ))}
           </div>
         </Section>
-        <Section title="Name and logo" description="Shown in the sidebar, on the sign-in page and in the browser tab; emails use the name too.">
+        <Section title="Name and logo" description="Shown in the sidebar, on the sign-in page, in the browser tab and in emails.">
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-muted/40 p-4">
             <Logo branding={preview} className="text-lg" />
             <div className="flex gap-2">
@@ -162,7 +162,7 @@ export function Appearance() {
                 Remove
               </Button>
             )}
-            <p className="w-full text-xs text-muted-foreground">Square works best: it also becomes the favicon and the app icon. PNG, JPEG, WebP or SVG, up to 128 KB.</p>
+            <p className="w-full text-xs text-muted-foreground">Square works best. PNG, JPEG, WebP or SVG, up to 128 KB.</p>
           </div>
         </Section>
         <Section title="Colours">

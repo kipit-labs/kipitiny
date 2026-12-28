@@ -22,7 +22,7 @@ export function AddProvider() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add a sign-in provider</DialogTitle>
-          <DialogDescription>Any OpenID Connect provider: Authentik, Keycloak, Zitadel, Pocket ID… You make each app&apos;s client there. A kipitid installed on this server is listed by itself.</DialogDescription>
+          <DialogDescription>Any OpenID Connect provider: Authentik, Keycloak, Zitadel, Pocket ID… You make each app&apos;s client there.</DialogDescription>
         </DialogHeader>
         <AddForm onDone={() => setOpen(false)} />
       </DialogContent>
@@ -57,7 +57,7 @@ function AddForm({ onDone }: { onDone: () => void }) {
           value={form.issuer}
           onChange={(e) => setForm({ ...form, issuer: e.target.value })}
           placeholder="https://auth.example.com"
-          description="Exactly as the provider gives it. kipitiny reads its OpenID configuration before adding it."
+          description="Exactly as the provider gives it."
         />
       </div>
       <DialogFooter>

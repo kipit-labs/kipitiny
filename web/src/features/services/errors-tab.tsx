@@ -66,7 +66,7 @@ export function ErrorsTab({ svc, canChange }: { svc: Service; canChange: boolean
       {!none && (
         <Section
           title="Issues"
-          description="The same error, from any replica or release, is one issue. Resolve it once the fix is deployed: it reopens if it happens again."
+          description="Resolve an issue once its fix is deployed: it reopens if it happens again."
         >
           <div className="flex flex-wrap items-center gap-2">
             <Segmented size="sm" value={status} onValueChange={(v) => setStatus(v as IssueStatus)} aria-label="Status">
@@ -149,7 +149,7 @@ function Setup({ dsn }: { dsn: string }) {
   return (
     <Section
       title="No errors yet"
-      description="Errors show up here once the app reports them with a Sentry SDK. Each deploy sets SENTRY_DSN, SENTRY_RELEASE and SENTRY_ENVIRONMENT, which server SDKs read by themselves."
+      description="Errors show up here once the app reports them with a Sentry SDK."
     >
       <CopyField value={dsn} />
       <pre className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs leading-relaxed">

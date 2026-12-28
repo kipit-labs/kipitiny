@@ -48,7 +48,7 @@ export function PasswordManagers() {
         <EmptyState
           icon={KeyRound}
           title="No password manager connected"
-          description="Reference secrets in a service's env instead of pasting them. kipitiny fetches them on each deploy and never stores them."
+          description="Reference secrets in a service's env. They are fetched on each deploy, never stored."
           action={dialog}
         />
       ) : (

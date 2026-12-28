@@ -175,7 +175,7 @@ export function HostUsageSection({ serverId, containers }: { serverId: string; c
   const history = stats.data?.history ?? [];
   const times = history.map((p) => p.at);
   return (
-    <Section title="Host" description="The whole machine, not only kipitiny's containers. The charts cover the last five minutes.">
+    <Section title="Host" description="The whole machine, over the last five minutes.">
       {stats.isPending ? null : !cur ? (
         <Empty>Can't read the host right now.</Empty>
       ) : (

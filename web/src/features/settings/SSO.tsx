@@ -146,7 +146,7 @@ export function SSOPage() {
         <EmptyState
           icon={LogIn}
           title="No single sign-on"
-          description="Add an OpenID Connect provider (Google, Microsoft, Authentik, Keycloak…) to sign in with it. Invites and Account link identities to users: the provider never creates accounts."
+          description="Sign in with Google, Microsoft, Keycloak… Users still come from invites: it never creates accounts."
           action={add}
         />
       ) : (
@@ -175,7 +175,7 @@ export function SSOPage() {
                         </Button>
                       }
                       title={`Remove ${p.name}?`}
-                      description="Identities linked through it are unlinked: their users sign in with a password or a passkey instead. Make sure each has one."
+                      description="Its users sign in with a password or a passkey instead: make sure each has one."
                       confirmLabel="Remove"
                       onConfirm={() => remove.mutate(p.id)}
                     />
@@ -234,7 +234,7 @@ function RequireSSO() {
           {on ? <Tag className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">On</Tag> : <Tag>Off</Tag>}
         </p>
         <p className="text-xs text-muted-foreground">
-          Passwords and passkeys stop signing in, and invites are accepted through a provider. API tokens keep working.
+          Passwords and passkeys stop signing in. API tokens keep working.
         </p>
       </div>
       {on ? (
@@ -303,7 +303,7 @@ function ProviderForm({
           {p.icon}
           {provider ? `Edit ${provider.name}` : `Connect ${p.label}`}
         </DialogTitle>
-        <DialogDescription>Register kipitiny as an OpenID Connect client there. kipitiny reads the issuer's configuration before saving.</DialogDescription>
+        <DialogDescription>Register kipitiny there as an OpenID Connect client.</DialogDescription>
       </DialogHeader>
       {!provider && <HowTo label={`How do I set up ${p.label}?`} steps={p.guide(callback)} />}
       <div className="space-y-2">

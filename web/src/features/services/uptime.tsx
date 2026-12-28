@@ -182,8 +182,7 @@ function UptimeDialog({ svc, uptime }: { svc: Service; uptime: Uptime }) {
             <DialogTitle>Uptime check</DialogTitle>
             <DialogDescription>
               kipitiny requests https://{svc.domain || "…"}
-              {form.path || "/"} on an interval. After 3 failures in a row, the channels subscribed to uptime events are
-              notified; again once 2 checks in a row pass.
+              {form.path || "/"} on an interval. After 3 failures in a row, the channels of uptime events are notified.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">

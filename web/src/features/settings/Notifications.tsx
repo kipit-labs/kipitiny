@@ -211,7 +211,7 @@ function Thresholds({ saved }: { saved: ResourceAlerts }) {
     >
       <Section
         title="Resource alerts"
-        description="When the memory, CPU and disk events go out, for every service and server. A service without a limit is measured against its server."
+        description="When memory, CPU and disk events go out, for every service and server."
       >
         <div className="grid gap-4 sm:grid-cols-2">
           {field("memoryPercent", "Memory high at (% of limit)", 1, 100)}

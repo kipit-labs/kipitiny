@@ -26,8 +26,7 @@ export function Applies({ title, when }: { title: ReactNode; when: "now" | "depl
 export function GitManagedNote({ path }: { path: string }) {
   return (
     <p className="rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
-      This project follows <Mono>{path}</Mono> in a git repository: change the service there. Deploying another image tag from CI still
-      works until the file changes this service.
+      This project follows <Mono>{path}</Mono> in a git repository: change the service there.
     </p>
   );
 }
@@ -38,8 +37,7 @@ export function GitOwned({ path, children }: { path?: string; children: ReactNod
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-dashed p-3">
       <p className="text-sm text-muted-foreground">
-        Set in <Mono>{path}</Mono>: change these in the repository. Deploying another image tag from CI still works until the file changes
-        this service.
+        Set in <Mono>{path}</Mono>: change these in the repository.
       </p>
       <fieldset disabled className="contents">
         {children}

@@ -35,7 +35,7 @@ export function SingleSignOn({ account }: { account: Account }) {
   return (
     <Section
       title="Single sign-on"
-      description="Sign in with your account at an identity provider. Two-factor authentication still applies when it's on."
+      description="Sign in with your account at an identity provider."
       actions={account.sso.length > 0 && links}
     >
       {account.sso.length === 0 ? (

@@ -47,7 +47,7 @@ export function PgBrowser({ serviceId, database, defaultSchema, dialect }: { ser
       className="ml-auto"
       write={write}
       onChange={(w) => (w ? setWrite(true) : confirm(() => setWrite(false)))}
-      description="You can then edit cells, add and delete rows, and create or drop tables. Nothing is written until you review the statements and confirm; only a restore from a backup undoes it."
+      description="You review the statements before anything is written. Only a restore from a backup undoes them."
     />
   );
   const newTable = (

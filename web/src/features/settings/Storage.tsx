@@ -190,8 +190,7 @@ function ScanButton({ target }: { target: BackupTarget }) {
           <DialogHeader>
             <DialogTitle>{n === 0 ? `No new backups on ${target.name}` : `${n} backup${n === 1 ? "" : "s"} added`}</DialogTitle>
             <DialogDescription>
-              Backups another manager left here, with their record, are added to the history. They belong to no schedule, so
-              retention never deletes them.
+              Adds the backups another manager left here to the history. Retention never deletes them.
             </DialogDescription>
           </DialogHeader>
           {result && (
@@ -267,8 +266,8 @@ function EncryptButton({ target }: { target: BackupTarget }) {
             <DialogHeader>
               <DialogTitle>Encrypt backups on {target.name}?</DialogTitle>
               <DialogDescription>
-                Backups made from now on are encrypted with an age key; existing ones stay as they are. It can't be turned off,
-                and without the key (copy it after) encrypted backups are unreadable if this server is lost.
+                New backups are encrypted; existing ones stay as they are. It can't be turned off, and without the key (copy it after)
+                encrypted backups are unreadable if this server is lost.
               </DialogDescription>
             </DialogHeader>
             <ExistingKeyField value={identity} onChange={setIdentity} />
@@ -294,7 +293,7 @@ function ExistingKeyField({ value, onChange, className }: { value: string; onCha
       onChange={(e) => onChange(e.target.value)}
       placeholder="AGE-SECRET-KEY-1…"
       autoComplete="off"
-      description="Optional: another manager's key, to read the backups it stored here. It must open them. Empty generates a new one."
+      description="Optional: another manager's key, to read its backups. Empty generates one."
       className={className}
     />
   );
@@ -458,7 +457,7 @@ function TargetForm({
                 Encrypt backups with <Mono>age</Mono>
               </>
             }
-            description="A key is generated for this storage and cannot be changed or removed. Copy it (Show key) somewhere safe: without it, these backups are unreadable if this server is lost."
+            description="It can't be turned off. Copy the key (Show key) somewhere safe: without it, these backups are unreadable if this server is lost."
             checked={form.encrypt ?? false}
             onCheckedChange={(v) => setForm({ ...form, encrypt: v, ageIdentity: "" })}
             className="sm:col-span-2"
