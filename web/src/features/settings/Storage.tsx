@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, FolderSearch, KeyRound, Lock, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useContext, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { ErrorText, Tag } from "@/components/common";
@@ -32,7 +32,7 @@ import {
   storageProviders,
   type StorageProvider,
 } from "@/features/backups/storage";
-import { SettingsPage } from "./page";
+import { SettingsPage, SettingsReadOnly } from "./page";
 import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** What the dialog shows: the provider picker, a new target, or a target being edited. */
@@ -40,6 +40,7 @@ type Editing = { step: "pick" } | { step: "new"; provider: StorageProvider } | {
 
 /** Where kipitiny stores files: backups today. */
 export function Storage() {
+  const readOnly = useContext(SettingsReadOnly);
   const qc = useQueryClient();
   const targets = useQuery({ queryKey: ["storage"], queryFn: api.backupTargets });
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -74,45 +75,47 @@ export function Storage() {
             <p className="truncate font-mono text-xs text-muted-foreground" title={storageLocation(t)}>
               {storageLocation(t)}
             </p>
-            <div className="mt-auto flex justify-end gap-0.5">
-              <TestDialog
-                name={t.name}
-                icon={storageIcon(t)}
-                description="Writes a small file where backups go, then deletes it."
-                accent={t.kind === "s3" ? storageProvider(t).accent : undefined}
-                plan={storageTestPlan(t)}
-                run={(onStep) => api.testBackupTarget(t.id, onStep)}
-              />
-              <ScanButton target={t} />
-              {t.ageRecipient ? (
-                <KeyButton targetId={t.id} name={t.name} />
-              ) : (
-                <EncryptButton target={t} />
-              )}
-              {t.kind !== "local" && (
-                <>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    title="Edit"
-                    aria-label="Edit"
-                    onClick={() => setEditing({ step: "edit", target: t })}
-                  >
-                    <Pencil />
-                  </Button>
-                  <ConfirmDialog
-                    trigger={
-                      <Button variant="ghost" size="icon-sm" title="Delete" aria-label="Delete" className="text-muted-foreground hover:text-destructive">
-                        <Trash2 />
-                      </Button>
-                    }
-                    title={`Delete target ${t.name}?`}
-                    description="Backups already stored there are not deleted."
-                    onConfirm={() => remove.mutate(t.id)}
-                  />
-                </>
-              )}
-            </div>
+            {!readOnly && (
+              <div className="mt-auto flex justify-end gap-0.5">
+                <TestDialog
+                  name={t.name}
+                  icon={storageIcon(t)}
+                  description="Writes a small file where backups go, then deletes it."
+                  accent={t.kind === "s3" ? storageProvider(t).accent : undefined}
+                  plan={storageTestPlan(t)}
+                  run={(onStep) => api.testBackupTarget(t.id, onStep)}
+                />
+                <ScanButton target={t} />
+                {t.ageRecipient ? (
+                  <KeyButton targetId={t.id} name={t.name} />
+                ) : (
+                  <EncryptButton target={t} />
+                )}
+                {t.kind !== "local" && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      title="Edit"
+                      aria-label="Edit"
+                      onClick={() => setEditing({ step: "edit", target: t })}
+                    >
+                      <Pencil />
+                    </Button>
+                    <ConfirmDialog
+                      trigger={
+                        <Button variant="ghost" size="icon-sm" title="Delete" aria-label="Delete" className="text-muted-foreground hover:text-destructive">
+                          <Trash2 />
+                        </Button>
+                      }
+                      title={`Delete target ${t.name}?`}
+                      description="Backups already stored there are not deleted."
+                      onConfirm={() => remove.mutate(t.id)}
+                    />
+                  </>
+                )}
+              </div>
+            )}
           </Card>
         ))}
       </div>

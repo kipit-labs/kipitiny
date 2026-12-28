@@ -131,8 +131,8 @@ export function ServerPage() {
 
         {admin && <ServerSecuritySection key={`sec-${s.id}`} serverId={s.id} />}
 
-        <NetworkSection key={`net-${s.id}`} server={s} />
-        {s.kind === "ssh" && <ConnectionSection key={`ssh-${s.id}`} server={s} />}
+        {admin && <NetworkSection key={`net-${s.id}`} server={s} />}
+        {admin && s.kind === "ssh" && <ConnectionSection key={`ssh-${s.id}`} server={s} />}
 
         <Section title="Projects" description={own.length === 0 ? "No project runs here yet." : undefined}>
           {own.length > 0 && (
@@ -153,7 +153,7 @@ export function ServerPage() {
           )}
         </Section>
 
-        {s.kind === "ssh" && (
+        {admin && s.kind === "ssh" && (
           <DangerZone description={s.projects > 0 ? "Move or delete its projects first." : "kipitiny stops managing it and removes the Traefik and tunnel containers it put there."}>
             <ConfirmDialog
               trigger={

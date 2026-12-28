@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Network as NetworkIcon, Plus, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useContext, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { ErrorText } from "@/components/common";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
@@ -12,10 +12,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { api, type Network } from "@/api";
-import { SettingsPage } from "./page";
+import { SettingsPage, SettingsReadOnly } from "./page";
 
 /** Networks created by hand, which services of several projects join to reach each other. */
 export function Networks() {
+  const readOnly = useContext(SettingsReadOnly);
   const qc = useQueryClient();
   const networks = useQuery({ queryKey: ["networks"], queryFn: api.networks });
   const servers = useQuery({ queryKey: ["servers"], queryFn: api.servers });
@@ -45,7 +46,7 @@ export function Networks() {
           icon={NetworkIcon}
           title="No networks yet"
           description="Create one to connect services of different projects."
-          action={add}
+          action={!readOnly && add}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -62,6 +63,7 @@ export function Networks() {
 }
 
 function NetworkCard({ network: n, server, onDelete }: { network: Network; server?: string; onDelete: () => void }) {
+  const readOnly = useContext(SettingsReadOnly);
   return (
     <Card className="gap-3 px-4">
       <div className="flex items-start gap-3">
@@ -93,23 +95,25 @@ function NetworkCard({ network: n, server, onDelete }: { network: Network; serve
           ))}
         </ul>
       )}
-      <div className="mt-auto flex justify-end">
-        <ConfirmDialog
-          trigger={
-            <Button variant="ghost" size="icon-sm" title="Delete" aria-label={`Delete ${n.name}`} className="text-muted-foreground hover:text-destructive">
-              <Trash2 />
-            </Button>
-          }
-          title={`Delete network ${n.name}?`}
-          description={
-            n.services.length > 0
-              ? `Its ${n.services.length} service${n.services.length > 1 ? "s" : ""} leave it right away and can no longer reach each other through it. Nothing restarts.`
-              : "It has no services."
-          }
-          confirmLabel="Delete"
-          onConfirm={onDelete}
-        />
-      </div>
+      {!readOnly && (
+        <div className="mt-auto flex justify-end">
+          <ConfirmDialog
+            trigger={
+              <Button variant="ghost" size="icon-sm" title="Delete" aria-label={`Delete ${n.name}`} className="text-muted-foreground hover:text-destructive">
+                <Trash2 />
+              </Button>
+            }
+            title={`Delete network ${n.name}?`}
+            description={
+              n.services.length > 0
+                ? `Its ${n.services.length} service${n.services.length > 1 ? "s" : ""} leave it right away and can no longer reach each other through it. Nothing restarts.`
+                : "It has no services."
+            }
+            confirmLabel="Delete"
+            onConfirm={onDelete}
+          />
+        </div>
+      )}
     </Card>
   );
 }

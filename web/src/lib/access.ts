@@ -17,6 +17,8 @@ export function useAccess() {
       const ps = projectId ? a.grants[projectId] : undefined;
       return !!ps?.length && (p === "view" || ps.includes(p));
     },
+    /** Holds p in at least one project. */
+    canAnywhere: (p: Perm) => admin || Object.values(a.grants).some((ps) => ps.includes(p)),
     /** May see a server-level resource. */
     has: (f: Feature) => admin || a.features.includes(f),
   };

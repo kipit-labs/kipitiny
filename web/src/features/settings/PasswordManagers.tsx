@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, KeyRound, Plus } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useContext, useState, type FormEvent, type ReactNode } from "react";
 import { passwordManagerIcon as iconFor } from "@/components/brand-icons";
 import { ErrorText, Tag } from "@/components/common";
 import { ChoiceTile } from "@kipit-labs/kipitidy/choice-tile";
@@ -22,7 +22,7 @@ import {
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { api, type SecretConnection, type SecretProvider, type SecretStep } from "@/api";
 import { connectionLabel } from "@/lib/format";
-import { SettingsPage } from "./page";
+import { SettingsPage, SettingsReadOnly } from "./page";
 import { Mono, withCode } from "@kipit-labs/kipitidy/mono";
 
 /** The provider's example reference, through the connection with scheme (pass+work://Vault/Item/password). */
@@ -30,6 +30,7 @@ const exampleFor = (p: SecretProvider, scheme: string) => scheme + p.example.sli
 
 /** Password managers that service env can reference (e.g. pass://Vault/Item/field), one card per connection. */
 export function PasswordManagers() {
+  const readOnly = useContext(SettingsReadOnly);
   const providers = useQuery({ queryKey: ["secret-providers"], queryFn: api.secretProviders });
   const connections = useQuery({ queryKey: ["secret-connections"], queryFn: api.secretConnections });
   const connected = connections.data ?? [];
@@ -49,7 +50,7 @@ export function PasswordManagers() {
           icon={KeyRound}
           title="No password manager connected"
           description="Reference secrets in a service's env. They are fetched on each deploy, never stored."
-          action={dialog}
+          action={!readOnly && dialog}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -63,6 +64,7 @@ export function PasswordManagers() {
 }
 
 function ConnectionCard({ connection: c, provider: p }: { connection: SecretConnection; provider?: SecretProvider }) {
+  const readOnly = useContext(SettingsReadOnly);
   const qc = useQueryClient();
   const label = connectionLabel(c);
   const disconnect = useMutation({
@@ -86,20 +88,22 @@ function ConnectionCard({ connection: c, provider: p }: { connection: SecretConn
           Use in env as <Mono>{`{{ ${exampleFor(p, c.scheme)} }}`}</Mono>
         </p>
       )}
-      <div className="mt-auto flex items-center justify-end gap-1">
-        <ConnectionTestDialog connection={c} />
-        <ConfirmDialog
-          trigger={
-            <Button variant="outline" size="sm" disabled={disconnect.isPending}>
-              Disconnect
-            </Button>
-          }
-          title={`Disconnect ${label}?`}
-          description={`Services referencing ${c.scheme}:// can't deploy until it's connected again. Running containers keep their values.`}
-          confirmLabel="Disconnect"
-          onConfirm={() => disconnect.mutate()}
-        />
-      </div>
+      {!readOnly && (
+        <div className="mt-auto flex items-center justify-end gap-1">
+          <ConnectionTestDialog connection={c} />
+          <ConfirmDialog
+            trigger={
+              <Button variant="outline" size="sm" disabled={disconnect.isPending}>
+                Disconnect
+              </Button>
+            }
+            title={`Disconnect ${label}?`}
+            description={`Services referencing ${c.scheme}:// can't deploy until it's connected again. Running containers keep their values.`}
+            confirmLabel="Disconnect"
+            onConfirm={() => disconnect.mutate()}
+          />
+        </div>
+      )}
     </Card>
   );
 }
