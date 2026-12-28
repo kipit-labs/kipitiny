@@ -55,3 +55,34 @@ test("invite a member to view one project: they see only it, read-only", async (
     await api.dispose();
   }
 });
+
+test("a pending invite shows the date it expires, and is revoked after a confirmation", async ({ page, account, baseURL }) => {
+  const email = `${account.username}@example.com`;
+  const api = await adminAPI(baseURL);
+  const res = await api.post("/api/invites", { data: { role: "admin" } });
+  expect(res.ok(), await res.text()).toBeTruthy();
+  const { id, expiresAt }: { id: string; expiresAt: string } = await res.json();
+  // Invites are the whole manager's: this one gets an email, which needs a provider, to be told from other tests'.
+  await page.route("**/api/invites", async (route) => {
+    const invites: { id: string }[] = await (await route.fetch()).json();
+    await route.fulfill({ json: invites.map((i) => (i.id === id ? { ...i, email } : i)) });
+  });
+
+  await sidebar(page, "Users");
+  const invite = page.getByRole("listitem").filter({ hasText: email });
+  const date = await page.evaluate((iso) => new Date(iso).toLocaleDateString([], { dateStyle: "medium" }), expiresAt);
+  await expect(invite).toContainText(`expires ${date}`);
+
+  await invite.getByRole("button", { name: "Revoke" }).click();
+  const revoke = page.getByRole("alertdialog", { name: "Revoke this invite?" });
+  await revoke.getByRole("button", { name: "Cancel" }).click();
+  await expect(revoke).toBeHidden();
+  await expect(invite).toBeVisible();
+  await invite.getByRole("button", { name: "Revoke" }).click();
+  await revoke.getByRole("button", { name: "Revoke" }).click();
+  await expect(revoke).toBeHidden();
+  await expect(invite).toBeHidden();
+  const left: { id: string }[] = await (await api.get("/api/invites")).json();
+  expect(left.map((i) => i.id)).not.toContain(id);
+  await api.dispose();
+});

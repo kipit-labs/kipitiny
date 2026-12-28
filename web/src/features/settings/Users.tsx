@@ -13,7 +13,7 @@ import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { PersonRow } from "@kipit-labs/kipitidy/person-row";
 import { Tip } from "@kipit-labs/kipitidy/tooltip";
-import { timeAgo } from "@/lib/format";
+import { formatDate, timeAgo } from "@/lib/format";
 import { api, type UserAccess, type UserView } from "@/api";
 import { SettingsPage } from "./page";
 
@@ -99,12 +99,20 @@ export function UsersPage() {
                     {i.role === "admin" ? "Admin" : `Member of ${plural(Object.keys(i.grants).length, "project")}`}
                   </span>
                   <span className="block truncate text-xs text-muted-foreground">
-                    {i.email ? `Sent to ${i.email} ${timeAgo(i.createdAt)}` : `Created ${timeAgo(i.createdAt)}`}, expires {timeAgo(i.expiresAt)}
+                    {i.email ? `Sent to ${i.email} ${timeAgo(i.createdAt)}` : `Created ${timeAgo(i.createdAt)}`}, expires {formatDate(i.expiresAt)}
                   </span>
                 </span>
-                <Button variant="ghost" size="icon-sm" title="Revoke" aria-label="Revoke" onClick={() => revoke.mutate(i.id)}>
-                  <Trash2 />
-                </Button>
+                <ConfirmDialog
+                  trigger={
+                    <Button variant="ghost" size="icon-sm" title="Revoke" aria-label="Revoke" className="text-muted-foreground hover:text-destructive">
+                      <Trash2 />
+                    </Button>
+                  }
+                  title="Revoke this invite?"
+                  description="Its link stops working."
+                  confirmLabel="Revoke"
+                  onConfirm={() => revoke.mutate(i.id)}
+                />
               </li>
             ))}
           </ul>
