@@ -99,6 +99,8 @@ and its volume are always removed; one test runs at a time. A volume backup's
 test reads the whole archive back (decrypt, gunzip, list) in a throwaway
 container, checks the checksum and records the number of entries.
 
+A backup whose test failed counts as *Failed* in the backup list.
+
 ## Encryption
 
 An S3 target can encrypt everything stored on it with [age](https://age-encryption.org)
