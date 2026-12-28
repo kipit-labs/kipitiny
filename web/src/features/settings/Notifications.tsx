@@ -41,6 +41,7 @@ const kindIcon = (kind: string) => kindIcons[kind] ?? <Bell />;
 type Editing = { step: "pick" } | { step: "new"; kind: string } | { step: "edit"; channel: NotificationChannel };
 
 export function Notifications() {
+  const readOnly = useContext(SettingsReadOnly);
   const qc = useQueryClient();
   const notifications = useQuery({
     queryKey: ["notifications"],
@@ -76,7 +77,7 @@ export function Notifications() {
           icon={Bell}
           title="No notification channels"
           description="Get told about failed deployments and backups, restarted services and new versions."
-          action={add}
+          action={!readOnly && add}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -101,37 +102,39 @@ export function Notifications() {
                   ch.events.map((e) => <Tag key={e}>{eventLabel(e)}</Tag>)
                 )}
               </div>
-              <div className="mt-auto flex justify-end gap-0.5">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  title="Send a test"
-                  aria-label="Send a test"
-                  disabled={test.isPending}
-                  onClick={() => test.mutate(ch.id)}
-                >
-                  <Send />
-                </Button>
-                <Button variant="ghost" size="icon-sm" title="Edit" aria-label="Edit" onClick={() => setEditing({ step: "edit", channel: ch })}>
-                  <Pencil />
-                </Button>
-                <ConfirmDialog
-                  trigger={
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      title="Remove"
-                      aria-label="Remove"
-                      className="text-muted-foreground hover:text-destructive"
-                    >
-                      <Trash2 />
-                    </Button>
-                  }
-                  title={`Remove channel ${ch.name}?`}
-                  confirmLabel="Remove"
-                  onConfirm={() => remove.mutate(ch.id)}
-                />
-              </div>
+              {!readOnly && (
+                <div className="mt-auto flex justify-end gap-0.5">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    title="Send a test"
+                    aria-label="Send a test"
+                    disabled={test.isPending}
+                    onClick={() => test.mutate(ch.id)}
+                  >
+                    <Send />
+                  </Button>
+                  <Button variant="ghost" size="icon-sm" title="Edit" aria-label="Edit" onClick={() => setEditing({ step: "edit", channel: ch })}>
+                    <Pencil />
+                  </Button>
+                  <ConfirmDialog
+                    trigger={
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        title="Remove"
+                        aria-label="Remove"
+                        className="text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 />
+                      </Button>
+                    }
+                    title={`Remove channel ${ch.name}?`}
+                    confirmLabel="Remove"
+                    onConfirm={() => remove.mutate(ch.id)}
+                  />
+                </div>
+              )}
             </Card>
           ))}
         </div>

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ExternalLink, GitFork, Pencil, Plus, Trash2, Webhook } from "lucide-react";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useContext, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { GitHubIcon, GitLabIcon } from "@/components/brand-icons";
@@ -16,7 +16,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { Stepper, type Step } from "@kipit-labs/kipitidy/stepper";
 import { api, type GitProvider, type GitProviderInput, type GitProviderKind } from "@/api";
-import { SettingsPage } from "./page";
+import { SettingsPage, SettingsReadOnly } from "./page";
 import { Mono } from "@kipit-labs/kipitidy/mono";
 
 type Kind = {
@@ -69,6 +69,7 @@ type Editing = { step: "pick" } | { step: "new"; kind: Kind } | { step: "edit"; 
 
 /** Access to private repositories, for projects that follow a compose file in git. */
 export function GitProviders() {
+  const readOnly = useContext(SettingsReadOnly);
   const qc = useQueryClient();
   const providers = useQuery({ queryKey: ["git-providers"], queryFn: api.gitProviders });
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -101,7 +102,7 @@ export function GitProviders() {
           icon={GitFork}
           title="No git providers"
           description="To follow a compose file in a private repository. Public ones need none."
-          action={add}
+          action={!readOnly && add}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -162,6 +163,7 @@ export function GitProviders() {
 }
 
 function ProviderCard({ provider: p, onEdit }: { provider: GitProvider; onEdit: () => void }) {
+  const readOnly = useContext(SettingsReadOnly);
   const qc = useQueryClient();
   const kind = kindOf(p.kind);
   const remove = useMutation({
@@ -188,61 +190,63 @@ function ProviderCard({ provider: p, onEdit }: { provider: GitProvider; onEdit: 
         )}
       </div>
       {p.baseUrl !== kind.baseUrl && <p className="truncate text-xs text-muted-foreground">{p.baseUrl}</p>}
-      <div className="mt-auto flex items-center justify-end gap-0.5">
-        {p.connected ? (
-          <TestDialog
-            name={p.name}
-            icon={kind.icon}
-            description="Lists the repositories kipitiny can read."
-            plan={[
-              {
-                id: "token",
-                title: "Get an access token",
-                hint: p.kind === "github" ? "Minted for the GitHub App's installation" : "Refreshed when it expired",
-              },
-              { id: "repos", title: "List the repositories", hint: "The ones it was given access to" },
-            ]}
-            run={(onStep) => api.testGitProvider(p.id, onStep)}
-          />
-        ) : (
-          <Button size="sm" variant="outline" loading={reconnect.isPending} onClick={() => reconnect.mutate()}>
-            Connect
-          </Button>
-        )}
-        {p.connected && (
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={reconnect.isPending}
-            onClick={() => reconnect.mutate()}
-            title={p.kind === "github" ? "Choose which repositories the app can read" : "Authorize again"}
-          >
-            {p.kind === "github" ? "Repositories" : "Reconnect"}
-          </Button>
-        )}
-        <Button variant="ghost" size="icon-sm" title="Edit" aria-label="Edit" onClick={onEdit}>
-          <Pencil />
-        </Button>
-        <ConfirmDialog
-          trigger={
-            <Button variant="ghost" size="icon-sm" title="Remove" aria-label="Remove" className="text-muted-foreground hover:text-destructive">
-              <Trash2 />
+      {!readOnly && (
+        <div className="mt-auto flex items-center justify-end gap-0.5">
+          {p.connected ? (
+            <TestDialog
+              name={p.name}
+              icon={kind.icon}
+              description="Lists the repositories kipitiny can read."
+              plan={[
+                {
+                  id: "token",
+                  title: "Get an access token",
+                  hint: p.kind === "github" ? "Minted for the GitHub App's installation" : "Refreshed when it expired",
+                },
+                { id: "repos", title: "List the repositories", hint: "The ones it was given access to" },
+              ]}
+              run={(onStep) => api.testGitProvider(p.id, onStep)}
+            />
+          ) : (
+            <Button size="sm" variant="outline" loading={reconnect.isPending} onClick={() => reconnect.mutate()}>
+              Connect
             </Button>
-          }
-          title={`Remove ${p.name}?`}
-          description={
-            p.kind === "github" ? (
-              <>
-                kipitiny forgets the app. Delete it on GitHub too, from the app's settings (<Mono>{p.appSlug}</Mono>).
-              </>
-            ) : (
-              "kipitiny forgets the authorization. Revoke it on the forge too, under the account's authorized applications."
-            )
-          }
-          confirmLabel="Remove"
-          onConfirm={() => remove.mutate()}
-        />
-      </div>
+          )}
+          {p.connected && (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={reconnect.isPending}
+              onClick={() => reconnect.mutate()}
+              title={p.kind === "github" ? "Choose which repositories the app can read" : "Authorize again"}
+            >
+              {p.kind === "github" ? "Repositories" : "Reconnect"}
+            </Button>
+          )}
+          <Button variant="ghost" size="icon-sm" title="Edit" aria-label="Edit" onClick={onEdit}>
+            <Pencil />
+          </Button>
+          <ConfirmDialog
+            trigger={
+              <Button variant="ghost" size="icon-sm" title="Remove" aria-label="Remove" className="text-muted-foreground hover:text-destructive">
+                <Trash2 />
+              </Button>
+            }
+            title={`Remove ${p.name}?`}
+            description={
+              p.kind === "github" ? (
+                <>
+                  kipitiny forgets the app. Delete it on GitHub too, from the app's settings (<Mono>{p.appSlug}</Mono>).
+                </>
+              ) : (
+                "kipitiny forgets the authorization. Revoke it on the forge too, under the account's authorized applications."
+              )
+            }
+            confirmLabel="Remove"
+            onConfirm={() => remove.mutate()}
+          />
+        </div>
+      )}
     </Card>
   );
 }

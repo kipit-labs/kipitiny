@@ -50,7 +50,7 @@ export function SignInProviders() {
 
 function ProviderCard({ provider: p, templates }: { provider: SignInProvider; templates: AppTemplate[] }) {
   const name = serviceLabel(p);
-  const { can, admin } = useAccess();
+  const { can, canAnywhere, admin } = useAccess();
   const byHand = p.kind === "oidc";
   const runsHere = !byHand && can(p.projectId, "view");
   return (
@@ -75,7 +75,7 @@ function ProviderCard({ provider: p, templates }: { provider: SignInProvider; te
             Open
           </a>
         </Button>
-        <LinkDialog provider={p} templates={templates} />
+        {canAnywhere("env") && <LinkDialog provider={p} templates={templates} />}
       </div>
     </Card>
   );

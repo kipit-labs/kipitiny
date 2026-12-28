@@ -34,6 +34,7 @@ describe("useAccess", () => {
     const a = access({ role: "admin", features: [], grants: {} });
     expect(a.admin).toBe(true);
     expect(a.can(undefined, "terminal")).toBe(true);
+    expect(a.canAnywhere("env")).toBe(true);
     expect(a.has("storage")).toBe(true);
   });
 
@@ -46,6 +47,8 @@ describe("useAccess", () => {
     expect(a.can("p2", "view")).toBe(false);
     expect(a.can("p3", "view")).toBe(false);
     expect(a.can(undefined, "view")).toBe(false);
+    expect(a.canAnywhere("deploy")).toBe(true);
+    expect(a.canAnywhere("env")).toBe(false);
   });
 
   it("gives a member only their server-level features", () => {

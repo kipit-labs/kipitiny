@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, Package, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useContext, useState, type FormEvent, type ReactNode } from "react";
 import { DockerIcon, GitHubIcon, GitLabIcon } from "@/components/brand-icons";
 import { ErrorText } from "@/components/common";
 import { ChoiceTile } from "@kipit-labs/kipitidy/choice-tile";
@@ -20,7 +20,7 @@ import {
 } from "@kipit-labs/kipitidy/dialog";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { api, type Registry, type RegistryInput } from "@/api";
-import { SettingsPage } from "./page";
+import { SettingsPage, SettingsReadOnly } from "./page";
 import { Mono } from "@kipit-labs/kipitidy/mono";
 
 /** Well-known registries; "other" takes any host. */
@@ -136,6 +136,7 @@ type Editing = { step: "pick" } | { step: "new"; provider: Provider } | { step: 
 
 /** Credentials for pulling images from private registries. */
 export function Registries() {
+  const readOnly = useContext(SettingsReadOnly);
   const qc = useQueryClient();
   const registries = useQuery({ queryKey: ["registries"], queryFn: api.registries });
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -159,7 +160,7 @@ export function Registries() {
           icon={Package}
           title="No private registries"
           description="To deploy images from a private registry. Public ones need none."
-          action={add}
+          action={!readOnly && add}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -177,29 +178,31 @@ export function Registries() {
                 <p className="truncate text-xs text-muted-foreground">
                   Used for <Mono>{r.host === "docker.io" ? "org/image" : `${r.host}/…`}</Mono>
                 </p>
-                <div className="mt-auto flex justify-end gap-0.5">
-                  <TestDialog
-                    name={r.host}
-                    icon={p.icon}
-                    description="Signs in again with the saved credentials."
-                    plan={[{ id: "login", title: `Sign in to ${r.host}`, hint: `As ${r.username}, through the server's Docker` }]}
-                    run={(onStep) => api.testRegistry(r.id, onStep)}
-                  />
-                  <Button variant="ghost" size="icon-sm" title="Edit" aria-label="Edit" onClick={() => setEditing({ step: "edit", registry: r })}>
-                    <Pencil />
-                  </Button>
-                  <ConfirmDialog
-                    trigger={
-                      <Button variant="ghost" size="icon-sm" title="Remove" aria-label="Remove" className="text-muted-foreground hover:text-destructive">
-                        <Trash2 />
-                      </Button>
-                    }
-                    title={`Remove ${r.host}?`}
-                    description="Images already pulled keep running; the next pull from this registry is anonymous."
-                    confirmLabel="Remove"
-                    onConfirm={() => remove.mutate(r.id)}
-                  />
-                </div>
+                {!readOnly && (
+                  <div className="mt-auto flex justify-end gap-0.5">
+                    <TestDialog
+                      name={r.host}
+                      icon={p.icon}
+                      description="Signs in again with the saved credentials."
+                      plan={[{ id: "login", title: `Sign in to ${r.host}`, hint: `As ${r.username}, through the server's Docker` }]}
+                      run={(onStep) => api.testRegistry(r.id, onStep)}
+                    />
+                    <Button variant="ghost" size="icon-sm" title="Edit" aria-label="Edit" onClick={() => setEditing({ step: "edit", registry: r })}>
+                      <Pencil />
+                    </Button>
+                    <ConfirmDialog
+                      trigger={
+                        <Button variant="ghost" size="icon-sm" title="Remove" aria-label="Remove" className="text-muted-foreground hover:text-destructive">
+                          <Trash2 />
+                        </Button>
+                      }
+                      title={`Remove ${r.host}?`}
+                      description="Images already pulled keep running; the next pull from this registry is anonymous."
+                      confirmLabel="Remove"
+                      onConfirm={() => remove.mutate(r.id)}
+                    />
+                  </div>
+                )}
               </Card>
             );
           })}

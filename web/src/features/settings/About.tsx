@@ -7,6 +7,7 @@ import { Loading } from "@kipit-labs/kipitidy/loading";
 import { StatCard } from "@kipit-labs/kipitidy/stat-card";
 import { Card } from "@kipit-labs/kipitidy/card";
 import { Help } from "@/components/help";
+import { useAccess } from "@/lib/access";
 import { formatBytes, timeAgo } from "@/lib/format";
 import { api, type Status } from "@/api";
 import { SettingsPage } from "./page";
@@ -14,6 +15,7 @@ import { SettingsPage } from "./page";
 /** The running version, Docker engine and database size, with an on-demand check for a newer release. */
 export function Version() {
   const qc = useQueryClient();
+  const { admin } = useAccess();
   const status = useQuery({ queryKey: ["status"], queryFn: api.status, refetchInterval: 15_000 });
   const check = useMutation({
     meta: { error: "Couldn't check for updates" },
@@ -26,10 +28,12 @@ export function Version() {
   return (
     <SettingsPage
       actions={
-        <Button variant="outline" size="sm" loading={check.isPending} onClick={() => check.mutate()}>
-          <RefreshCw data-icon="inline-start" />
-          Check for updates
-        </Button>
+        admin && (
+          <Button variant="outline" size="sm" loading={check.isPending} onClick={() => check.mutate()}>
+            <RefreshCw data-icon="inline-start" />
+            Check for updates
+          </Button>
+        )
       }
     >
       <ErrorText error={status.error} />

@@ -86,3 +86,60 @@ test("a pending invite shows the date it expires, and is revoked after a confirm
   expect(left.map((i) => i.id)).not.toContain(id);
   await api.dispose();
 });
+
+test("a member who may only see the settings finds nothing to press the server would refuse", async ({ account, browser, baseURL, errors }) => {
+  const api = await adminAPI(baseURL);
+  const created: string[] = [];
+  const add = async (path: string, data: object) => {
+    const res = await api.post(path, { data });
+    expect(res.ok(), `${path}: ${await res.text()}`).toBeTruthy();
+    const body = await res.json();
+    if (body.id) created.push(`${path}/${body.id}`);
+    return body;
+  };
+  const name = `${account.username}-seen`;
+  const username = `${account.username}-settings`;
+  const member = await otherPage(browser, errors);
+  try {
+    await add("/api/networks", { name });
+    await add("/api/git-providers", { kind: "gitlab", name, clientId: "app", clientSecret: "secret" });
+    await add("/api/notifications/channels", { kind: "discord", name, config: { webhookUrl: "https://discord.com/api/webhooks/1/x" }, events: [], enabled: true });
+    const features = ["storage", "registries", "git-providers", "secret-providers", "servers", "networks", "notifications", "sign-in-providers"];
+    const { token } = await (await api.post("/api/invites", { data: { role: "member", features, grants: {} } })).json();
+    const joined = await member.request.post("/api/auth/invite/accept", { data: { token, username, password: PASSWORD } });
+    expect(joined.ok(), `accept invite: ${await joined.text()}`).toBeTruthy();
+
+    const main = member.getByRole("main");
+    const actions = main.getByRole("button", {
+      name: /^(Add|Authorize|Check|Connect|Create|Delete|Disconnect|Edit|Encrypt|Find backups|Link|Remove|Save|Send|Show key|Terminal|Test)/,
+    });
+    // What each page shows once loaded, then none of its actions. Domains & DNS still shows its own (#691).
+    const pages: [string, string][] = [
+      ["/servers", "the manager's own Docker"],
+      ["/networks", name],
+      ["/storage", "Local disk"],
+      ["/git-providers", name],
+      ["/registries", "No private registries"],
+      ["/password-managers", "No password manager connected"],
+      ["/sign-in-providers", ""],
+      ["/notifications", name],
+      ["/about", "Last check"],
+      ["/servers/local", "No project runs here yet."],
+    ];
+    for (const [path, shown] of pages) {
+      await member.goto(path);
+      await expect(main.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(main.getByRole("status", { name: "Loading" })).toHaveCount(0);
+      if (shown) await expect(main.getByText(shown, { exact: true }).first()).toBeVisible();
+      await expect(actions, path).toHaveCount(0);
+    }
+    // Its settings are fields, saved by a bar that shows once they change.
+    await expect(main.getByLabel("Cloudflare tunnel token")).toHaveCount(0);
+  } finally {
+    await member.context().close();
+    for (const path of created) expect((await api.delete(path)).ok(), `delete ${path}`).toBeTruthy();
+    const users: { id: string; username: string }[] = await (await api.get("/api/users")).json();
+    for (const u of users.filter((u) => u.username === username)) expect((await api.delete(`/api/users/${u.id}`)).ok()).toBeTruthy();
+    await api.dispose();
+  }
+});
