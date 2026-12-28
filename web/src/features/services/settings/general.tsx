@@ -8,23 +8,9 @@ import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { cn } from "@/lib/utils";
 import { api, isDatabase, type Service as ServiceT } from "../../../api";
+import { AUTO_ICON, followSaved, settingsForm, settingsPatch } from "./general-form";
 import { Applies } from "./parts";
 import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
-
-/** The settings form's fields, as saved. */
-const settingsForm = (s: ServiceT) => ({
-  image: s.image,
-  icon: s.icon || AUTO_ICON,
-  replicas: String(s.replicas),
-  memory: s.memoryMb ? String(s.memoryMb) : "",
-  cpus: s.cpus ? String(s.cpus) : "",
-  healthPath: s.healthPath,
-  preDeploy: s.preDeploy,
-  stopGrace: s.stopGraceSeconds ? String(s.stopGraceSeconds) : "",
-});
-
-/** Radix selects can't hold "": this stands for an empty icon. */
-const AUTO_ICON = "auto";
 
 /** Automatic (from the image) or a known logo; an unknown saved icon stays listed. */
 function iconOptions(svc: ServiceT, image: string, { logos }: Logos) {
@@ -50,6 +36,12 @@ export function GeneralCard({ svc, preview }: { svc: ServiceT; preview?: boolean
   const qc = useQueryClient();
   const isDb = isDatabase(svc.kind);
   const [form, setForm] = useState(() => settingsForm(svc));
+  // Changed elsewhere (a deploy, another tab): shown too, except in the fields edited here.
+  const [seen, setSeen] = useState(svc);
+  if (svc !== seen) {
+    setSeen(svc);
+    setForm(followSaved(form, settingsForm(seen), settingsForm(svc)));
+  }
   const dirty = JSON.stringify(form) !== JSON.stringify(settingsForm(svc));
   const formId = useId();
   const logos = useServiceLogos();
@@ -57,22 +49,7 @@ export function GeneralCard({ svc, preview }: { svc: ServiceT; preview?: boolean
 
   const save = useMutation({
     meta: { error: "Couldn't save the settings" },
-    mutationFn: () =>
-      api.updateService(
-        svc.id,
-        isDb
-          ? { image: form.image.trim(), memoryMb: Number(form.memory) || 0, cpus: Number(form.cpus) || 0 }
-          : {
-              image: form.image.trim(),
-              icon: form.icon === AUTO_ICON ? "" : form.icon,
-              replicas: Number(form.replicas) || 1,
-              memoryMb: Number(form.memory) || 0,
-              cpus: Number(form.cpus) || 0,
-              healthPath: form.healthPath.trim(),
-              preDeploy: form.preDeploy.trim(),
-              stopGraceSeconds: Number(form.stopGrace) || 0,
-            },
-      ),
+    mutationFn: () => api.updateService(svc.id, settingsPatch(form, settingsForm(svc))),
     onSuccess: (updated) => {
       qc.setQueryData(["service", svc.id], updated);
       setForm(settingsForm(updated));
