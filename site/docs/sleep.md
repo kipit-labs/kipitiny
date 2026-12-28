@@ -12,12 +12,12 @@ the next request, so an idle project costs no memory. Or it stops only the
 
 ## Turning it on
 
-In the project's *Settings*, set **Sleep mode** (in minutes, 5 minutes to 30
-days). Empty never sleeps. It applies right away, without a deploy, and isn't
-part of compose files, so a git-linked project keeps it across syncs. Agents
-use the `set_sleep` MCP tool, the API `PUT /api/projects/{id}/sleep` with
-`sleepAfterSeconds` (and `scope`, `all` or `apps`, for
-[what sleeps](#each-app-alone)).
+In the project's *Settings*, turn on **Sleep mode**. It sleeps after 30
+minutes without visits, or what you set (5 minutes to 30 days). It applies right away, without a deploy, and isn't part
+of compose files, so a git-linked project keeps it across syncs. Agents use
+the `set_sleep` MCP tool, the API `PUT /api/projects/{id}/sleep` with
+`sleepAfterSeconds` (and `scope`, `all` or `apps`, for [what
+sleeps](#each-app-alone)).
 
 A request through Traefik is what wakes a project, so it needs at least one
 app with a domain and a container port, and no service whose traffic goes
@@ -25,6 +25,8 @@ around Traefik:
 
 - apps with [published ports](/docs/services);
 - apps on the host network.
+
+When it can't sleep, the settings say why.
 
 Calls between services on the project network don't go through Traefik
 either: they neither keep the project awake nor wake it. Since the whole
@@ -98,8 +100,8 @@ whole.
 
 ## Seeing it
 
-The project's settings, its services and the canvas show it as **asleep**;
-`get_app_status` reports `sleeping`.
+The project's settings say **Awake** or **Asleep**; its services and the canvas
+show it too; `get_app_status` reports `sleeping`.
 
 The first request after a sleep waits for the project to start: a few
 seconds for most, longer for heavy apps or databases. Keep sleep for projects
@@ -107,12 +109,13 @@ where that's fine.
 
 ## The starting page
 
-Change it in the project's *Settings*, under **Starting page**, like
-the [maintenance page](/docs/domains#maintenance-page): a title and a message,
-or a whole HTML document of your own (up to 64 KiB). The manager adds a
-`Refresh: 3` header, so a custom page reloads too without any script.
-**Open the saved page** shows it without waking the project. Agents set it with
-the `set_maintenance` MCP tool (`starting_title`, `starting_message`,
-`starting_html`), the API with `starting` in
-`PUT /api/projects/{id}/maintenance`. Like the maintenance page, it isn't part
-of compose files.
+Once sleep mode is on, change it in the project's *Settings*, under
+**Starting page**, like the [maintenance
+page](/docs/domains#maintenance-page): a title and a message, or a whole
+HTML document of your own (up to 64 KiB). The manager adds a `Refresh: 3`
+header, so a custom page reloads too without any script. **Open the saved
+page** shows it without waking the project. Agents set it with the
+`set_maintenance` MCP tool (`starting_title`, `starting_message`,
+`starting_html`), the API with `starting` in `PUT
+/api/projects/{id}/maintenance`. Like the maintenance page, it isn't part of
+compose files.

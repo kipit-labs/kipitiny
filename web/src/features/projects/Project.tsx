@@ -118,6 +118,7 @@ export function Project() {
   const states = list.map(liveState);
   const closed = project.data ? list.filter((s) => inMaintenance(s, project.data)) : [];
   const attention = list.filter(needsAttention).length;
+  const startingPage = !!project.data?.sleepAfterSeconds && may("deploy") && list.some(httpRouted);
 
   return (
     <>
@@ -250,13 +251,13 @@ export function Project() {
                 onSave={(tags) => setTags.mutate(tags)}
               />
             )}
-            {project.data && ((services.data && may("settings")) || (may("deploy") && list.some(httpRouted))) && (
+            {project.data && ((services.data && may("settings")) || startingPage) && (
               // One card: the starting page is what a sleeping project shows.
               <div className="divide-y overflow-hidden rounded-xl ring-1 ring-foreground/10 *:data-[slot=card]:rounded-none *:data-[slot=card]:ring-0">
                 {services.data && may("settings") && (
-                  <SleepCard key={`${project.data.sleepAfterSeconds}-${project.data.sleepScope}`} project={project.data} services={services.data} />
+                  <SleepCard key={project.data.id} project={project.data} services={services.data} />
                 )}
-                {may("deploy") && list.some(httpRouted) && <StartingCard key={`starting-${project.data.id}`} project={project.data} />}
+                {startingPage && <StartingCard key={`starting-${project.data.id}`} project={project.data} />}
               </div>
             )}
             {project.data && may("deploy") && list.some(httpRouted) && (

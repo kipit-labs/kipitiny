@@ -58,15 +58,16 @@ test("put one app of a project in maintenance while another answers, then let ea
   await answers("api", 200);
 
   // Each app asleep alone: the worker keeps running.
+  await main.getByRole("switch", { name: "Sleep mode" }).click();
   const what = main.getByRole("radiogroup", { name: "What sleeps" });
   await what.getByRole("radio", { name: "Each app alone" }).click();
-  await expect(main.getByRole("definition").filter({ hasText: "worker" })).toBeVisible();
-  await main.getByRole("spinbutton", { name: "Sleep after idle (min)" }).fill("30");
-  await main.locator("#sleep").getByRole("button", { name: "Save" }).click();
+  await expect(main.getByRole("list", { name: "What each service does" }).getByRole("listitem").filter({ hasText: "worker" })).toContainText("Stays on");
+  await page.getByRole("button", { name: "Save sleep mode" }).click();
   await toast(page, "Sleep mode on");
   await page.reload();
   await expect(what.getByRole("radio", { name: "Each app alone" })).toBeChecked();
-  await expect(main.getByRole("spinbutton", { name: "Sleep after idle (min)" })).toHaveValue("30");
+  await expect(main.getByRole("spinbutton", { name: "Minutes without visits" })).toHaveValue("30");
+  await expect(main.getByText("Awake", { exact: true })).toBeVisible();
 
   // The app's own page says so too.
   await sidebar(page, "Projects");
