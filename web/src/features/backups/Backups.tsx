@@ -16,6 +16,7 @@ import { api, type Backup, type BackupTarget } from "../../api";
 import { BackupList } from "./BackupList";
 import { BackupNowDialog } from "@/features/backups/backup-now-dialog";
 import { storageIcon } from "@/features/backups/storage";
+import { backupFailed } from "./failed";
 import { Schedules } from "./Schedules";
 
 
@@ -68,7 +69,7 @@ function FilteredBackups({ backups, targets }: { backups: Backup[]; targets: Bac
   const needle = q.trim().toLowerCase();
   const rows = backups.filter(
     (b) =>
-      (status === "all" || b.status === status) &&
+      (status === "all" || (backupFailed(b) ? "failed" : b.status) === status) &&
       (target === "all" || b.targetId === target) &&
       (!needle || `${b.projectName} ${b.serviceName}`.toLowerCase().includes(needle)),
   );
@@ -126,7 +127,7 @@ function FilteredBackups({ backups, targets }: { backups: Backup[]; targets: Bac
 function BackupStats({ backups, targets }: { backups?: Backup[]; targets?: number }) {
   if (!backups) return null;
   const done = backups.filter((b) => b.status === "succeeded");
-  const failed = backups.filter((b) => b.status === "failed").length;
+  const failed = backups.filter(backupFailed).length;
   const last = done[0];
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-4">

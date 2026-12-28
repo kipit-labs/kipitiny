@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import type { Backup, BackupTarget } from "../../api";
 import { Tip } from "@kipit-labs/kipitidy/tooltip";
 import { storageIcon } from "@/features/backups/storage";
+import { backupFailed } from "./failed";
 
 /** Backups as rows grouped by day; each opens its page. */
 export function BackupList({
@@ -48,6 +49,8 @@ export function BackupList({
                       <span className="truncate">{backupTitle(b, showService)}</span>
                       {b.asOf && <Tag>as of {formatDateTime(b.asOf)}</Tag>}
                       {b.status !== "succeeded" && <StateBadge state={b.status} />}
+                      {/* Phones hide the tags on the right, but not a failed restore test. */}
+                      {backupFailed(b) && <Verification backup={b} className="sm:hidden" />}
                     </p>
                     <Meta className="mt-0.5">
                       <MetaItem icon={Clock}>{new Date(b.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</MetaItem>
