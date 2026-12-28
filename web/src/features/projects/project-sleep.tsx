@@ -1,22 +1,16 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AppWindow, FolderKanban, Moon } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { AppWindow, FolderKanban, Moon, type LucideIcon } from "lucide-react";
+import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Tag } from "@/components/common";
+import { stateColors } from "@/components/common";
 import { Help } from "@/components/help";
+import { ServiceIcon } from "@/components/service-icon";
+import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 import { Section } from "@kipit-labs/kipitidy/section";
-import { Button } from "@kipit-labs/kipitidy/button";
-import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
-import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
+import { Sentence, SentenceInput } from "@kipit-labs/kipitidy/sentence";
+import { Switch } from "@kipit-labs/kipitidy/switch";
+import { cn } from "@/lib/utils";
 import { api, httpRouted, isDatabase, type Project, type Service, type SleepScope } from "../../api";
-
-/** Why the project can't sleep: only a request through Traefik wakes it. */
-export function sleepBlocker(services: Service[]) {
-  const around = services.find((s) => s.publishedPorts.length > 0 || s.hostNetwork);
-  if (around)
-    return `${around.name} ${around.hostNetwork ? "uses the host network" : "has published ports"}: its traffic can't wake the project.`;
-  if (!services.some((s) => s.domain && s.port)) return "Only a project with an app on a domain can sleep: a request to it wakes the project.";
-}
 
 /** Whether app can sleep alone: a request wakes it, and nothing that keeps running depends on it. */
 export function sleepsAlone(app: Service, services: Service[], seen: string[] = []): boolean {
@@ -27,113 +21,191 @@ export function sleepsAlone(app: Service, services: Service[], seen: string[] = 
     .every((s) => sleepsAlone(s, services, [...seen, app.id]));
 }
 
+/** Why the project, or none of its apps alone, can't sleep: only a request through Traefik wakes them. */
+export function sleepBlocker(services: Service[], scope: SleepScope) {
+  if (scope === "apps" && services.some((s) => sleepsAlone(s, services))) return;
+  const routed = services.filter(httpRouted);
+  const around = (scope === "apps" ? routed : services).find((s) => s.publishedPorts.length > 0 || s.hostNetwork);
+  if (around) return `${around.name} ${around.hostNetwork ? "uses the host network" : "has published ports"}`;
+  if (routed.length === 0) return `no app has a domain${services.some((s) => s.domain) ? " and a port" : ""}`;
+  if (scope === "apps") return routed.every((s) => s.runtime.restart) ? "its apps run once" : "running services need its apps";
+}
+
 const names = (services: Service[]) => services.map((s) => s.name).join(", ");
 
-const minutes = (p: Project) => (p.sleepAfterSeconds ? String(p.sleepAfterSeconds / 60) : "");
-
 /** The project's sleep mode: every service, or each app alone, stops when it gets no request. */
-export function SleepCard({ project, services, disabled }: { project: Project; services: Service[]; disabled?: boolean }) {
+export function SleepCard({ project, services }: { project: Project; services: Service[] }) {
   const qc = useQueryClient();
-  const [value, setValue] = useState(() => minutes(project));
-  const [scope, setScope] = useState<SleepScope>(project.sleepScope);
+  const formId = useId();
+  // Only what was changed: the rest follows the project.
+  const [draft, setDraft] = useState<{ on?: boolean; scope?: SleepScope; minutes?: string }>({});
+  const blockers = { all: sleepBlocker(services, "all"), apps: sleepBlocker(services, "apps") };
+  const wasOn = project.sleepAfterSeconds > 0;
+  const on = draft.on ?? wasOn;
+  const other = project.sleepScope === "all" ? "apps" : "all";
+  // Turned on, it starts with what can sleep.
+  const scope = draft.scope ?? (!wasOn && blockers[project.sleepScope] && !blockers[other] ? other : project.sleepScope);
+  const minutes = draft.minutes ?? (wasOn ? String(project.sleepAfterSeconds / 60) : "30");
+  const next = on ? { secs: Math.round(Number(minutes) * 60), scope } : { secs: 0, scope: project.sleepScope };
+  const dirty = on !== wasOn || next.secs !== project.sleepAfterSeconds || next.scope !== project.sleepScope;
+  const blocker = on ? blockers[scope] : blockers.all && blockers.apps && blockers.all;
   const alone = services.filter((s) => sleepsAlone(s, services));
-  const others = services.filter((s) => !alone.includes(s));
-  const blocker =
-    scope === "apps"
-      ? alone.length === 0
-        ? "No app of the project can sleep: it needs a domain, and no published port nor running service that depends on it."
-        : undefined
-      : sleepBlocker(services);
-  // What already sleeps can always be changed or turned off.
-  const locked = !!blocker && !(project.sleepAfterSeconds && scope === project.sleepScope);
   const asleep = services.filter((s) => s.sleeping);
+  const awake = services.some((s) => s.currentDeploymentId && !s.stopped);
+  const status = blocker
+    ? { color: "bg-amber-500", text: `Can't sleep: ${blocker}` }
+    : asleep.length > 0
+      ? { color: stateColors.asleep, text: project.sleepScope === "all" ? "Asleep" : `Asleep: ${names(asleep)}` }
+      : wasOn && awake && { color: stateColors.running, text: "Awake" };
   const save = useMutation({
     meta: { error: "Couldn't save sleep mode" },
-    mutationFn: (secs: number) => api.setProjectSleep(project.id, secs, scope),
+    mutationFn: () => api.setProjectSleep(project.id, next.secs, next.scope),
     onSuccess: (p) => {
       qc.setQueryData(["project", project.id], p);
       qc.invalidateQueries({ queryKey: ["services", project.id] });
-      setValue(minutes(p));
+      setDraft({});
       toast.success(p.sleepAfterSeconds ? "Sleep mode on" : "Sleep mode off");
     },
   });
-  const submit = (e: FormEvent) => {
+  const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    save.mutate(Math.round((Number(value) || 0) * 60));
+    save.mutate();
   };
+  const tile = (value: SleepScope, icon: LucideIcon, title: string, description: string) => (
+    <ScopeTile
+      name={`${formId}-scope`}
+      icon={icon}
+      title={title}
+      description={blockers[value] && scope !== value ? `Can't sleep: ${blockers[value]}` : description}
+      checked={scope === value}
+      disabled={!!blockers[value] && scope !== value}
+      onSelect={() => setDraft({ ...draft, scope: value })}
+    />
+  );
   return (
     <Section
       id="sleep"
+      className={cn(!on && "*:data-[slot=card-content]:hidden")}
       title={
-        <span className="flex items-center gap-2">
+        <span className="flex items-center gap-1.5">
           Sleep mode
-          {asleep.length > 0 && (
-            <Tag className="flex items-center gap-1">
-              <Moon className="size-3 text-blue-500" />
-              {project.sleepScope === "all" ? "Asleep" : `${asleep.map((s) => s.name).join(", ")} asleep`}
-            </Tag>
-          )}
+          <Help label="More on sleep mode">
+            Stops when unused, starts on the next visit, deploy or scheduled job. Background jobs don't run in what sleeps.
+          </Help>
+          {/* What is on can always be turned off. */}
+          <Switch
+            className="ml-auto"
+            aria-label="Sleep mode"
+            checked={on}
+            disabled={!on && !wasOn && !!blocker}
+            onCheckedChange={(on) => setDraft({ ...draft, on })}
+          />
         </span>
       }
       description={
-        scope === "apps" ? (
-          <>
-            Stops each app when it's unused; its next request starts it.{" "}
-            <Help label="More on sleep mode">
-              Databases, workers and the other services keep running. A deploy, a start or a scheduled job wakes the app too.
-            </Help>
-          </>
-        ) : (
-          <>
-            Stops every service when the apps are unused; the next request starts them.{" "}
-            <Help label="More on sleep mode">
-              Background jobs don't run while it sleeps. A deploy, a start, a backup or a data query wakes it too.
-            </Help>
-          </>
+        status && (
+          <span className="flex items-center gap-2">
+            <span className={cn("size-2 shrink-0 rounded-full", status.color)} />
+            {status.text}
+          </span>
         )
       }
     >
-      <form onSubmit={submit} className="space-y-3">
-        <Segmented size="sm" value={scope} onValueChange={(v) => setScope(v as SleepScope)} aria-label="What sleeps">
-          <SegmentedItem value="all" disabled={disabled}>
-            <FolderKanban />
-            Whole project
-          </SegmentedItem>
-          <SegmentedItem value="apps" disabled={disabled}>
-            <AppWindow />
-            Each app alone
-          </SegmentedItem>
-        </Segmented>
-        {scope === "apps" && alone.length > 0 && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-            <dt className="text-muted-foreground">Sleep</dt>
-            <dd>{names(alone)}</dd>
-            {others.length > 0 && (
-              <>
-                <dt className="text-muted-foreground">Keep running</dt>
-                <dd>{names(others)}</dd>
-              </>
+      <form id={formId} onSubmit={onSubmit} className="space-y-4" hidden={!on}>
+        {on && (
+          <>
+            <div role="radiogroup" aria-label="What sleeps" className="grid gap-3 sm:grid-cols-2">
+              {tile("all", FolderKanban, "Whole project", "Everything stops, databases too")}
+              {tile("apps", AppWindow, "Each app alone", "Databases and workers stay on")}
+            </div>
+            {scope === "apps" && alone.length > 0 && (
+              <ul aria-label="What each service does" className="divide-y rounded-lg border">
+                {[...alone, ...services.filter((s) => !alone.includes(s))].map((s) => (
+                  <li key={s.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                    <ServiceIcon service={s} className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>
+                    {alone.includes(s) ? (
+                      <span className="flex items-center gap-1.5">
+                        <Moon className="size-3.5 text-blue-500" />
+                        Sleeps
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">Stays on</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
             )}
-          </dl>
+            <Sentence>
+              Sleep after{" "}
+              <SentenceInput
+                type="number"
+                aria-label="Minutes without visits"
+                suffix="minutes"
+                required
+                min={5}
+                max={43200}
+                step="any"
+                disabled={!!blocker}
+                value={minutes}
+                error={minutes && (Number(minutes) < 5 ? "5 minutes at least." : Number(minutes) > 43200 && "43200 minutes (30 days) at most.")}
+                onChange={(e) => setDraft({ ...draft, minutes: e.target.value })}
+              />{" "}
+              without visits.
+            </Sentence>
+          </>
         )}
-        <div className="flex items-start gap-2">
-          <FloatingInput
-            label="Sleep after idle (min)"
-            type="number"
-            min={5}
-            max={43200}
-            className="w-full max-w-sm"
-            placeholder="Never"
-            disabled={disabled || locked}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            description={locked ? blocker : "Empty: never."}
-          />
-          <Button type="submit" variant="outline" disabled={disabled || locked || (value === minutes(project) && (scope === project.sleepScope || !value))} loading={save.isPending}>
-            Save
-          </Button>
-        </div>
       </form>
+      <SaveBar form={formId} dirty={dirty} saving={save.isPending} onReset={() => setDraft({})} label="Save sleep mode" />
     </Section>
+  );
+}
+
+/** One of the big choices: a native radio over the whole tile, so the arrow keys work. */
+function ScopeTile({
+  name,
+  icon: Icon,
+  title,
+  description,
+  checked,
+  disabled,
+  onSelect,
+}: {
+  name: string;
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  checked: boolean;
+  disabled: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <label
+      className={cn(
+        "relative flex items-center gap-3 rounded-lg border p-3 transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+        checked ? "border-primary ring-1 ring-primary" : disabled ? "text-muted-foreground" : "hover:bg-muted/50",
+      )}
+    >
+      <input
+        type="radio"
+        name={name}
+        checked={checked}
+        disabled={disabled}
+        onChange={onSelect}
+        className="absolute inset-0 cursor-pointer appearance-none rounded-lg outline-none disabled:cursor-not-allowed"
+      />
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-md",
+          checked ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
+        )}
+      >
+        <Icon className="size-4" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-medium">{title}</span>
+        <span className="block text-xs text-muted-foreground">{description}</span>
+      </span>
+    </label>
   );
 }
