@@ -136,10 +136,25 @@ export function Service() {
                   <RotateCcw data-icon="inline-start" />
                   Restart
                 </Button>
-                <Button variant="outline" size="sm" disabled={busy} onClick={() => action.mutate(allStopped ? "start" : "stop")}>
-                  {allStopped ? <Play data-icon="inline-start" /> : <Square data-icon="inline-start" />}
-                  {allStopped ? "Start" : "Stop"}
-                </Button>
+                {allStopped ? (
+                  <Button variant="outline" size="sm" disabled={busy} onClick={() => action.mutate("start")}>
+                    <Play data-icon="inline-start" />
+                    Start
+                  </Button>
+                ) : (
+                  <ConfirmDialog
+                    trigger={
+                      <Button variant="outline" size="sm" disabled={busy}>
+                        <Square data-icon="inline-start" />
+                        Stop
+                      </Button>
+                    }
+                    title={`Stop ${svc.name}?`}
+                    description="It stays offline until it's started again."
+                    confirmLabel="Stop"
+                    onConfirm={() => action.mutate("stop")}
+                  />
+                )}
               </>
             )}
             {svc.preview !== "only" && may("deploy") && (

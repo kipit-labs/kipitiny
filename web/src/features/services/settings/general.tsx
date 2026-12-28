@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { ServiceIcon, useServiceLogos, type Logos } from "@/components/service-icon";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
@@ -174,6 +175,7 @@ const imageHints: Partial<Record<ServiceT["kind"], string>> = {
 /** Whether the service runs here, in the project's previews, or both. */
 export function PreviewCard({ svc, git }: { svc: ServiceT; git?: boolean }) {
   const qc = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
   const save = useMutation({
     meta: { error: "Couldn't change where it runs" },
     mutationFn: (preview: ServiceT["preview"]) => api.updateService(svc.id, { preview }),
@@ -193,7 +195,7 @@ export function PreviewCard({ svc, git }: { svc: ServiceT; git?: boolean }) {
     >
       <Segmented
         value={svc.preview || "both"}
-        onValueChange={(v) => save.mutate(v === "both" ? "" : (v as ServiceT["preview"]))}
+        onValueChange={(v) => (v === "only" ? setConfirming(true) : save.mutate(v === "both" ? "" : (v as ServiceT["preview"])))}
         disabled={git || save.isPending}
         aria-label="Where it runs"
       >
@@ -201,6 +203,14 @@ export function PreviewCard({ svc, git }: { svc: ServiceT; git?: boolean }) {
         <SegmentedItem value="only">Previews only</SegmentedItem>
         <SegmentedItem value="skip">Not in previews</SegmentedItem>
       </Segmented>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`Run ${svc.name} in previews only?`}
+        description="It stops here."
+        confirmLabel="Previews only"
+        onConfirm={() => save.mutate("only")}
+      />
     </Section>
   );
 }

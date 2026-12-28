@@ -191,10 +191,18 @@ export function Projects() {
                     <Play data-icon="inline-start" />
                     Start
                   </Button>
-                  <Button size="sm" variant="outline" disabled={bulk.isPending} onClick={() => act("Stop", "stop")}>
-                    <Square data-icon="inline-start" />
-                    Stop
-                  </Button>
+                  <ConfirmDialog
+                    trigger={
+                      <Button size="sm" variant="outline" disabled={bulk.isPending}>
+                        <Square data-icon="inline-start" />
+                        Stop
+                      </Button>
+                    }
+                    title={`Stop ${n} project${n === 1 ? "" : "s"}?`}
+                    description={`Offline until started again: ${sel.chosen.map((p) => p.name).join(", ")}.`}
+                    confirmLabel="Stop"
+                    onConfirm={() => act("Stop", "stop")}
+                  />
                   <Button size="sm" variant="outline" disabled={bulk.isPending} onClick={() => maintenance(true)}>
                     <Construction data-icon="inline-start" />
                     Maintenance on
