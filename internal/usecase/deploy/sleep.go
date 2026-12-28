@@ -261,6 +261,9 @@ func (c *Deployer) sleepIdle(ctx context.Context) error {
 			var requests float64
 			for _, s := range svcs[p.ID] {
 				requests += counts[strings.ToLower(s.ID)]
+				if maintained(s, p) { // its visits aren't counted: the idle time starts once it's over
+					c.markActive(p.ID, s.ID)
+				}
 			}
 			last := c.sleep.observe(p.ID, requests, now)
 			if p.SleepScope == domain.SleepApps {
@@ -280,10 +283,17 @@ func (c *Deployer) sleepIdle(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
+// maintained reports whether svc's visitors get the maintenance page: a
+// service without a domain has none, whatever the project's mode.
+func maintained(svc domain.Service, p domain.Project) bool {
+	return network.HTTPRouted(svc) && svc.InMaintenance(p)
+}
+
 // putToSleep marks the project's running services sleeping, then stops
 // them, apps first so none loses its database while answering (containers
 // are kept, so waking is a plain start). A project with a service being
-// deployed or backed up is left for next time.
+// deployed or backed up, or an app in maintenance mode, which promises that
+// its replicas keep running, is left for next time.
 func (c *Deployer) putToSleep(ctx context.Context, projectID string) error {
 	defer c.sleep.lock(projectID)()
 	if c.mgr.JobRunningIn(projectID) { // it may need the project's databases
@@ -310,6 +320,9 @@ func (c *Deployer) putToSleep(ctx context.Context, projectID string) error {
 	// Read again under the locks: a deploy may have just finished.
 	if svcs, err = c.store.ListServices(ctx, projectID); err != nil || sleepBlocker(svcs) != nil {
 		return err
+	}
+	if slices.ContainsFunc(svcs, func(s domain.Service) bool { return maintained(s, p) }) {
+		return nil
 	}
 	// Record the desired state first: the reconciler must not undo it.
 	if err := c.store.SetServicesSleeping(ctx, serviceIDs(svcs), true); err != nil {

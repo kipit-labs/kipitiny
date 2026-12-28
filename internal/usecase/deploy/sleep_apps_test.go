@@ -303,6 +303,80 @@ func TestAppsSleepMaintenance(t *testing.T) {
 	e.want("api visited", "admin", "start api")
 }
 
+// One app in maintenance keeps the whole project up, databases too, and the
+// idle time starts over when it ends: its visits weren't counted.
+func TestProjectSleepMaintenance(t *testing.T) {
+	ctx := context.Background()
+	e := newAppsAsleepAlone(t)
+	if _, err := e.SetProjectSleep(ctx, e.p.ID, 600, domain.SleepAll); err != nil {
+		t.Fatal(err)
+	}
+	idle := func() {
+		e.sleep.mu.Lock()
+		defer e.sleep.mu.Unlock()
+		e.sleep.lastActive[e.p.ID] = time.Now().Add(-time.Hour)
+	}
+	project := func(on bool) {
+		if _, err := e.SetMaintenance(ctx, e.p.ID, MaintenanceInput{Enabled: on}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	apps := func(mode string, names ...string) {
+		for _, n := range names {
+			if _, err := e.SetServiceMaintenance(ctx, e.ids[n], mode); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+
+	project(true)
+	idle()
+	e.tick()
+	e.want("project in maintenance", "", "")
+	idle()
+	if err := e.putToSleep(ctx, e.p.ID); err != nil { // turned on since the tick's read
+		t.Fatal(err)
+	}
+	e.want("checked again under the locks", "", "")
+
+	project(false)
+	apps(domain.MaintenanceOn, "web")
+	idle()
+	e.tick()
+	e.want("one app in maintenance", "", "")
+	apps(domain.MaintenanceInherit, "web")
+	e.tick()
+	e.want("maintenance just over", "", "")
+
+	// Every app stays open: the project's mode applies to none.
+	project(true)
+	apps(domain.MaintenanceOff, "web", "admin", "api")
+	idle()
+	e.tick()
+	e.want("no app in maintenance", "admin api db web worker", "stop admin, stop api, stop web, stop worker, stop db")
+
+	// Already asleep: it stays so.
+	apps(domain.MaintenanceInherit, "web")
+	e.tick()
+	e.want("asleep, then in maintenance", "admin api db web worker", "")
+}
+
+// An app alone starts its idle time over too when its maintenance ends.
+func TestAppsSleepAfterMaintenance(t *testing.T) {
+	ctx := context.Background()
+	e := newAppsAsleepAlone(t)
+	for _, mode := range []string{domain.MaintenanceOn, domain.MaintenanceInherit} {
+		if _, err := e.SetServiceMaintenance(ctx, e.ids["web"], mode); err != nil {
+			t.Fatal(err)
+		}
+		if mode == domain.MaintenanceOn {
+			e.idle("web")
+		}
+		e.tick()
+		e.want("maintenance "+mode, "", "")
+	}
+}
+
 func TestSleepScopeChange(t *testing.T) {
 	ctx := context.Background()
 	e := newAppsAsleepAlone(t)
