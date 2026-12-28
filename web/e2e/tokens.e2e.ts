@@ -14,7 +14,9 @@ test("create a restricted token, see it once, use it on the API, revoke it", asy
   await page.getByRole("main").getByRole("button", { name: "Create token" }).first().click();
   const form = page.getByRole("dialog", { name: "New API token" });
   await form.getByLabel("Name").fill(name);
-  await form.getByRole("radio", { name: /^Restricted/ }).click();
+  // Restricted by default, and useless until it may reach something.
+  await expect(form.getByRole("radio", { name: /^Restricted/ })).toBeChecked();
+  await expect(form.getByRole("button", { name: "Create token" })).toBeDisabled();
   await form.getByRole("radiogroup", { name: `Access to ${shop}` }).getByRole("radio", { name: "View" }).click();
   await form.getByRole("button", { name: "Create token" }).click();
   const created = page.getByRole("dialog", { name: `Token ${name} created` });
