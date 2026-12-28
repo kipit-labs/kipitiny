@@ -27,10 +27,10 @@ permission it lacks is refused with its name.
 
 ## Restricted tokens
 
-By default a token can do everything you can. Pick **Restricted** when creating
-it to give it only some projects, permissions and server features, with the same
-choices as a [member's access](/docs/users): for example an agent that may
-deploy one project but never browse its databases. A restricted token acts as
+A new token starts **Restricted**: pick the projects, permissions and server
+features it gets, with the same choices as a [member's access](/docs/users), for
+example an agent that may deploy one project but never browse its databases.
+Pick **Same as you** to let it do everything you can. A restricted token acts as
 a member, even when an admin created it, so it
 never reaches users, settings or the audit log.
 

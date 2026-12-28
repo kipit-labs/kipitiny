@@ -149,11 +149,13 @@ function TokenForm({ token, onDone }: { token?: ApiToken; onDone: () => void }) 
   const qc = useQueryClient();
   const [name, setName] = useState(token?.name ?? "");
   const [access, setAccess] = useState<UserAccess>({
-    role: token?.restricted ? "member" : "admin",
+    role: !token || token.restricted ? "member" : "admin",
     features: token?.features ?? [],
     grants: token?.grants ?? {},
   });
   const limit = useAccess();
+  // A new token that may reach nothing is useless.
+  const empty = !token && access.role === "member" && !access.features.length && !Object.keys(access.grants).length;
   const save = useMutation({
     meta: { error: token ? "Couldn't save the token" : "Couldn't create the token" },
     mutationFn: async () => {
@@ -180,8 +182,9 @@ function TokenForm({ token, onDone }: { token?: ApiToken; onDone: () => void }) 
         <FloatingInput label="Name" required autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="github-ci" />
         <AccessEditor value={access} onChange={setAccess} roles={tokenRoles} limit={limit} />
       </div>
-      <DialogFooter>
-        <Button type="submit" loading={save.isPending}>
+      <DialogFooter className="sm:items-center">
+        {empty && <p className="text-xs text-muted-foreground">Pick what it may access.</p>}
+        <Button type="submit" loading={save.isPending} disabled={empty}>
           {token ? "Save" : "Create token"}
         </Button>
       </DialogFooter>
