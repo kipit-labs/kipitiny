@@ -20,6 +20,7 @@ import (
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 
 	"github.com/kipit-labs/kipitiny/internal/domain"
+	"github.com/kipit-labs/kipitiny/internal/progress"
 )
 
 type Client struct {
@@ -108,7 +109,8 @@ func (c *Client) RemoveContainer(ctx context.Context, id string, timeout time.Du
 
 // PullImage pulls ref with auth (an encoded registry credential, or "" for
 // none) for platform ("" is the server's, see Platform), writing one line per
-// status change (not per progress tick) to w.
+// status change (not per progress tick) to w and reporting the bytes
+// downloaded with progress.ReportBytes.
 func (c *Client) PullImage(ctx context.Context, ref, auth, platform string, w io.Writer) error {
 	opts := client.ImagePullOptions{RegistryAuth: auth}
 	if p := ociPlatform(platform); p != nil {
@@ -118,12 +120,16 @@ func (c *Client) PullImage(ctx context.Context, ref, auth, platform string, w io
 	if err != nil {
 		return err
 	}
+	layers := pullLayers{}
 	for msg, err := range resp.JSONMessages(ctx) {
 		if err != nil {
 			return err
 		}
 		if msg.Error != nil {
 			return errors.New(msg.Error.Message)
+		}
+		if done, total, ok := layers.add(msg); ok {
+			progress.ReportBytes(ctx, done, total)
 		}
 		if msg.Progress != nil && msg.Progress.Total > 0 {
 			continue // byte counters; too noisy for a log file

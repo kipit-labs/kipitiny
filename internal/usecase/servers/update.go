@@ -13,6 +13,7 @@ import (
 
 	"github.com/kipit-labs/kipitiny/internal/domain"
 	"github.com/kipit-labs/kipitiny/internal/domain/notify"
+	"github.com/kipit-labs/kipitiny/internal/progress"
 	"github.com/kipit-labs/kipitiny/internal/usecase/upgrade"
 )
 
@@ -46,11 +47,18 @@ type UpdateInfo struct {
 	CanApply  bool       `json:"canApply"`
 	Reason    string     `json:"reason,omitempty"` // why it can't apply
 	Updating  bool       `json:"updating"`
+	Download  *Download  `json:"download,omitempty"` // while the new image downloads
 	CheckedAt *time.Time `json:"checkedAt,omitempty"`
 	Error     string     `json:"error,omitempty"`
 	// Notices are what the versions up to Latest do to running servers
 	// (UPGRADE.md), to read before updating.
 	Notices []upgrade.Notice `json:"notices,omitempty"`
+}
+
+// Download is how much of the new version's image is here.
+type Download struct {
+	Bytes      int64 `json:"bytes"`
+	TotalBytes int64 `json:"totalBytes"`
 }
 
 type updateState struct {
@@ -60,6 +68,7 @@ type updateState struct {
 	checkErr  string
 	applyErr  string
 	updating  bool
+	download  *Download // nil unless the image is downloading
 	// pinned is the x.y.z tag a compose file runs the manager on, which the
 	// next `docker compose up` would bring back after an update.
 	pinned    string
@@ -250,6 +259,7 @@ func (c *Servers) Update() UpdateInfo {
 		Latest:    u.latest,
 		Available: newer(u.latest, c.cfg.Version),
 		Updating:  u.updating,
+		Download:  u.download,
 		Error:     u.applyErr,
 		Notices:   u.notices,
 	}
@@ -325,7 +335,15 @@ func (c *Servers) ApplyUpdate(ctx context.Context) (UpdateInfo, error) {
 func (c *Servers) launchUpdater(ctx context.Context, self, ref string) error {
 	dk := c.DockerFor(domain.LocalServerID)
 	c.log.Info("updating the manager", "image", ref)
-	if err := dk.PullImage(ctx, ref, c.mgr.RegistryAuth(ctx, ref), "", io.Discard); err != nil {
+	setDownload := func(d *Download) {
+		c.update.mu.Lock()
+		defer c.update.mu.Unlock()
+		c.update.download = d
+	}
+	pullCtx := progress.WithBytes(ctx, func(done, total int64) { setDownload(&Download{Bytes: done, TotalBytes: total}) })
+	err := dk.PullImage(pullCtx, ref, c.mgr.RegistryAuth(ctx, ref), "", io.Discard)
+	setDownload(nil)
+	if err != nil {
 		return fmt.Errorf("pull %s: %w", ref, err)
 	}
 	// A compose file on :latest (or no tag) would otherwise bring back the

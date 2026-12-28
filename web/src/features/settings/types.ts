@@ -219,6 +219,8 @@ export type UpdateInfo = {
   canApply: boolean;
   reason?: string;
   updating: boolean;
+  /** Set while the new version's image downloads. */
+  download?: { bytes: number; totalBytes: number };
   checkedAt?: string;
   error?: string;
   /** What the versions up to latest do to running servers (UPGRADE.md), to read before updating. */

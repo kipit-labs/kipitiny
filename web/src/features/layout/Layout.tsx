@@ -37,7 +37,7 @@ import { Tip } from "@kipit-labs/kipitidy/tooltip";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "@/features/layout/logo";
 import { DemoBanner } from "@/demo/banner";
-import { api, type Branding } from "../../api";
+import { api, type Branding, type Status } from "../../api";
 import { useAccess } from "@/lib/access";
 import { friendlyError } from "@/lib/errors";
 import { BrandingPreview, defaultBrandName, useApplyBranding, useBranding } from "@/lib/branding";
@@ -170,10 +170,32 @@ function SettingsNav() {
   });
 }
 
+function DownloadBar({ version, bytes, totalBytes }: { version?: string; bytes: number; totalBytes: number }) {
+  const percent = Math.floor((100 * bytes) / totalBytes);
+  return (
+    <>
+      <div className="flex items-center gap-2">
+        <LoaderCircle className="size-3.5 shrink-0 animate-spin" />
+        <span>Downloading {version}</span>
+        <span className="ml-auto text-muted-foreground tabular-nums">{percent}%</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label="Image download"
+        aria-valuenow={percent}
+        className="mt-2 h-1 overflow-hidden rounded-full bg-border"
+      >
+        <div className="h-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
+      </div>
+    </>
+  );
+}
+
 const UPDATE_GIVE_UP_MS = 10 * 60_000;
 
 /** Offers a newer published version and follows the manager's restart. */
 function UpdateNotice() {
+  const qc = useQueryClient();
   const status = useQuery({ queryKey: ["status"], queryFn: api.status, refetchInterval: 15_000 });
   const update = status.data?.update;
   const [waiting, setWaiting] = useState(false);
@@ -204,20 +226,25 @@ function UpdateNotice() {
       try {
         const s = await api.status();
         if (s.version !== version) return window.location.reload();
+        qc.setQueryData(["status"], s); // moves the download bar
         if (wentDown) stop("The update failed; the previous version was restored");
         else if (!s.update.updating && s.update.error) setWaiting(false);
       } catch {
         wentDown = true;
+        // The restart can begin before a status without the download was read.
+        qc.setQueryData<Status>(["status"], (s) => s && { ...s, update: { ...s.update, download: undefined } });
       }
       if (Date.now() - start > UPDATE_GIVE_UP_MS) stop("The update is taking too long");
-    }, 3000);
+    }, 1000);
     return () => clearInterval(id);
   }, [updating]); // runs per update attempt, not per status refresh
 
   if (!update || (!update.available && !updating)) return null;
   return (
     <div className="mx-2 rounded-lg border bg-sidebar-accent/50 p-3 text-xs">
-      {updating ? (
+      {update.download ? (
+        <DownloadBar version={update.latest} {...update.download} />
+      ) : updating ? (
         <div className="flex items-center gap-2">
           <LoaderCircle className="size-3.5 shrink-0 animate-spin" />
           <span>Updating to {update.latest}. The page reloads when it's done.</span>
