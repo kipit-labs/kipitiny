@@ -53,6 +53,10 @@ outside the project.
   it awake while it runs). It falls asleep again after its idle
   time. A stop wins: a stopped service stays stopped, requests don't wake
   it.
+- While one of its apps is in [maintenance
+  mode](/docs/domains#maintenance-page), an awake project doesn't fall asleep,
+  since maintenance keeps the replicas running. Its idle time starts once
+  maintenance ends.
 - A sleeping service raises no "down" alert, and its [uptime
   check](/docs/monitoring#uptime-checks) pauses. While the app is awake the
   check's requests count like any other: with an idle time longer than the
