@@ -47,3 +47,33 @@ test("on a phone a failed save's toast leaves the save bar free", async ({ page,
   const bar = await settled(page.getByRole("region", { name: "Unsaved changes" }));
   expect(overlaps(box, bar), `toast ${JSON.stringify(box)} covers the save bar ${JSON.stringify(bar)}`).toBe(false);
 });
+
+// The update itself needs a published version and a manager in a container: its state is added to the real status.
+test("the sidebar follows the download of an update", async ({ page, phone, account: _ }) => {
+  let update: object | null = { updating: true };
+  await page.route("**/api/status", async (route) => {
+    if (!update) return route.abort(); // the manager is being replaced
+    const response = await route.fetch();
+    const status = await response.json();
+    await route.fulfill({ response, json: { ...status, update: { ...status.update, latest: "99.0.0", available: true, canApply: true, ...update } } });
+  });
+  await page.reload();
+  if (phone) await page.getByRole("button", { name: "Toggle sidebar" }).click();
+  await expect(page.getByText("Updating to 99.0.0")).toBeVisible();
+
+  update = { updating: true, download: { bytes: 4 * 1024 ** 2, totalBytes: 16 * 1024 ** 2 } };
+  const bar = page.getByRole("progressbar", { name: "Image download" });
+  await expect(bar).toHaveAttribute("aria-valuenow", "25");
+  await expect(page.getByText("Downloading 99.0.0")).toBeVisible();
+
+  update = { updating: true, download: { bytes: 12 * 1024 ** 2, totalBytes: 16 * 1024 ** 2 } };
+  await expect(bar).toHaveAttribute("aria-valuenow", "75");
+
+  update = null;
+  await expect(page.getByText("Updating to 99.0.0")).toBeVisible();
+  await expect(bar).toBeHidden();
+
+  update = { updating: false, error: "update to 99.0.0 failed: no space left on device" };
+  await expect(page.getByText("no space left on device")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Update now" })).toBeVisible();
+});
