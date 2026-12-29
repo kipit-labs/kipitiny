@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { ANALYTICS_DOMAIN, expect, test } from "./fixtures";
-import { newApp, newProject, sidebar } from "./steps";
+import { newApp, newProject, sidebar, toast } from "./steps";
 
 // The analytics server global-setup turned on, reached through Traefik's HTTPS port: on this machine with a dind,
 // on the runner's host in CI (make e2e). Its certificate is Traefik's own.
@@ -136,7 +136,7 @@ test("publish a status page that shows an app under its public name only", async
 
   await sidebar(page, "Status page");
   const label = `${account.project("shop")}/web`;
-  await page.getByRole("checkbox", { name: "Publish the page" }).click();
+  await page.getByRole("switch", { name: "Publish the page" }).click();
   await page.getByRole("textbox", { name: "Domain" }).fill(domain);
   await page.getByRole("textbox", { name: "Title" }).fill("Acme status");
   await page.getByRole("checkbox", { name: label }).click();
@@ -157,7 +157,39 @@ test("publish a status page that shows an app under its public name only", async
     }).toPass({ timeout: 30_000 });
   }
 
-  await page.getByRole("checkbox", { name: "Publish the page" }).click();
+  await page.getByRole("switch", { name: "Publish the page" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("link", { name: "Open the page" })).toHaveCount(0);
+});
+
+test("limit how many requests an address may send, then lift the limit", async ({ page, account }) => {
+  await newProject(page, account.project("shop"));
+  await newApp(page, "web", "traefik/whoami:v1.10");
+  const settings = await networking(page);
+  await settings.getByRole("textbox", { name: "Domain" }).fill(`${account.username}-shop.localhost`);
+  await settings.getByRole("spinbutton", { name: "Port" }).first().fill("80");
+  await page.getByRole("button", { name: "Save domain" }).click();
+  await toast(page, "Domain saved");
+  const id = new URL(page.url()).pathname.split("/").pop()!;
+  const limit = async () => (await (await page.request.get(`/api/services/${id}`)).json()).middlewares.rateLimit ?? null;
+
+  await page.getByRole("tab", { name: "Access" }).click();
+  const access = page.getByRole("tabpanel", { name: "Access" });
+  const on = access.getByRole("switch", { name: "Rate limit" });
+  const rate = access.getByRole("spinbutton", { name: "Requests per second" });
+  await expect(on).not.toBeChecked();
+  await expect(rate).toHaveCount(0);
+  await on.click();
+  await rate.fill("25");
+  await page.getByRole("button", { name: "Save access" }).click();
+  await expect(page.getByRole("region", { name: "Unsaved changes" })).toHaveCount(0);
+  // Without a burst of its own, as many as the rate.
+  expect(await limit()).toEqual({ average: 25, burst: 25 });
+
+  await page.reload();
+  await expect(rate).toHaveValue("25");
+  await on.click();
+  await page.getByRole("button", { name: "Save access" }).click();
+  await expect(page.getByRole("region", { name: "Unsaved changes" })).toHaveCount(0);
+  expect(await limit()).toBeNull();
 });

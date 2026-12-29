@@ -2,7 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { SwitchTitle } from "@/components/card-parts";
 import { Section } from "@kipit-labs/kipitidy/section";
+import { Sentence, SentenceInput } from "@kipit-labs/kipitidy/sentence";
 import { BasicAuthUsers, type BasicAuthRow } from "@/features/services/basic-auth-users";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
@@ -15,6 +17,7 @@ import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 type AccessForm = {
   users: BasicAuthRow[];
   allow: string;
+  limited: boolean;
   average: string;
   burst: string;
   headers: { name: string; value: string }[];
@@ -24,7 +27,8 @@ function accessForm(m: Middlewares): AccessForm {
   return {
     users: (m.basicAuth ?? []).map((u) => ({ name: u.name, password: u.ref ?? "", stored: true })),
     allow: (m.ipAllowList ?? []).join("\n"),
-    average: m.rateLimit ? String(m.rateLimit.average) : "",
+    limited: !!m.rateLimit,
+    average: String(m.rateLimit?.average ?? 10),
     burst: m.rateLimit ? String(m.rateLimit.burst) : "",
     headers: Object.entries(m.headers ?? {})
       .sort(([a], [b]) => a.localeCompare(b))
@@ -37,7 +41,7 @@ function accessInput(f: AccessForm): MiddlewaresInput {
   return {
     basicAuth: f.users.map((u) => ({ name: u.name.trim(), password: u.password.trim() })),
     ipAllowList: f.allow.split(/[\s,]+/).filter(Boolean),
-    rateLimit: f.average.trim() ? { average, burst: f.burst.trim() ? Number(f.burst) : average } : null,
+    rateLimit: f.limited ? { average, burst: f.burst.trim() ? Number(f.burst) : average } : null,
     headers: Object.fromEntries(f.headers.filter((h) => h.name.trim()).map((h) => [h.name.trim(), h.value.trim()])),
   };
 }
@@ -79,30 +83,35 @@ export function AccessCard({ svc }: { svc: ServiceT }) {
         />
 
         <div className="space-y-3">
-          <div>
-            <h3 className="text-sm font-medium">Rate limit</h3>
-            <p className="text-sm text-muted-foreground">Requests per second per client IP; over the limit, clients get 429. Empty means unlimited.</p>
-          </div>
-          <div className="flex gap-2">
-            <FloatingInput
-              label="Requests / s"
-              type="number"
-              min={1}
-              value={form.average}
-              onChange={(e) => setForm({ ...form, average: e.target.value })}
-              className="w-40"
-            />
-            <FloatingInput
-              label="Burst"
-              type="number"
-              min={1}
-              value={form.burst}
-              onChange={(e) => setForm({ ...form, burst: e.target.value })}
-              placeholder={form.average || "Same as the rate"}
-              className="w-40"
-              disabled={!form.average.trim()}
-            />
-          </div>
+          <h3 className="text-sm font-medium">
+            <SwitchTitle label="Rate limit" checked={form.limited} onCheckedChange={(limited) => setForm({ ...form, limited })}>
+              Rate limit
+            </SwitchTitle>
+          </h3>
+          {form.limited && (
+            <Sentence description="Beyond, clients get 429.">
+              Each IP may send{" "}
+              <SentenceInput
+                type="number"
+                aria-label="Requests per second"
+                suffix="requests"
+                required
+                min={1}
+                value={form.average}
+                onChange={(e) => setForm({ ...form, average: e.target.value })}
+              />{" "}
+              per second, in bursts of up to{" "}
+              <SentenceInput
+                type="number"
+                aria-label="Burst"
+                min={1}
+                value={form.burst}
+                placeholder={form.average || "—"}
+                onChange={(e) => setForm({ ...form, burst: e.target.value })}
+              />
+              .
+            </Sentence>
+          )}
         </div>
 
         <div className="space-y-3">
