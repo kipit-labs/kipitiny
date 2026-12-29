@@ -113,7 +113,7 @@ kipitiny has no button for this: the command must run while the app is stopped, 
 
 1. Check that the app runs a version with the command. If not, change its image and deploy it.
 2. **Stop** the app, then **back up** its data and wait for the backup to succeed: the `data` volume from the app's **Backups** tab, or for kipitrek its `db` database from that service's **Backups** tab. Leave `db` running, the command connects to it. Leave the app linked: the command reads the provider from its settings.
-3. Open the terminal of the server the app runs on (**Settings › Servers**, or SSH). Run this with your project's name in place of `kipitfit` (the name starts with `<project>-<service>-1-`), and the email of the person who will be admin. They must have signed in to the app before.
+3. Open the terminal of the server the app runs on (**Infrastructure › Servers**, or SSH). Run this with your project's name in place of `kipitfit` (the name starts with `<project>-<service>-1-`), and the email of the person who will be admin. They must have signed in to the app before.
 
    ```sh
    APP=$(docker ps -aq -f name=^kipitfit-app-1- | head -n 1)

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { newApp, newProject, settled, toast, type Box } from "./steps";
+import { newApp, newProject, overlaps, settled, toast } from "./steps";
 
 test("on a phone the sidebar opens on demand and no page scrolls sideways", async ({ page, phone, account: _ }) => {
   test.skip(!phone, "phone layout");
@@ -37,8 +37,6 @@ test("the browser's tab names the page, and the keyboard skips the sidebar", asy
   await expect(page.getByRole("main")).toBeFocused();
   await expect(page).toHaveTitle(`web · ${shop} · kipitiny`);
 });
-
-const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 /** Opens the container settings of a new, undeployed app, with its working directory set to dir. */
 async function workingDir(page: Page, project: string, dir: string) {

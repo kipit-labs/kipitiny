@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Copy, Download, File, FolderInput, FolderPlus, FolderUp, Lock, RefreshCw, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { useRef, useState, type DragEvent, type ReactNode } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { ErrorText } from "@/components/common";
 import { Loading } from "@kipit-labs/kipitidy/loading";
@@ -340,8 +340,11 @@ export function FilesTab({ svc, onBackups }: { svc: Service; onBackups: () => vo
       </div>
       {atRoot && data && svc.kind === "app" && svc.volumes.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          This app has no volumes: its files are lost on every deploy. Add a volume in Settings › Volumes to keep
-          them.
+          This app has no volumes: its files are lost on every deploy. Add a volume in{" "}
+          <Link to={`/services/${svc.id}?tab=settings&section=storage`} className="underline underline-offset-2">
+            Settings › Storage
+          </Link>{" "}
+          to keep them.
         </p>
       )}
       {data?.truncated && <p className="text-xs text-muted-foreground">Showing the first {entries.length} entries of this folder.</p>}

@@ -298,7 +298,15 @@ function ChannelForm({
           {form.kind === "discord"
             ? "In Discord: channel settings › Integrations › Webhooks › New Webhook, then copy its URL."
             : form.kind === "email"
-              ? "Sent through one of the email providers in Settings › Email, to every recipient (comma-separated)."
+              ? (
+                  <>
+                    Sent through an email provider of{" "}
+                    <Link to="/email" className="underline underline-offset-2">
+                      Email
+                    </Link>
+                    , to every recipient (comma-separated).
+                  </>
+                )
               : form.kind === "push"
                 ? "Sent to every browser and phone where an admin turned push notifications on, in Account."
                 : "Pick the events this channel receives."}
@@ -310,7 +318,7 @@ function ChannelForm({
           <span>
             No email provider yet: add one in{" "}
             <Link to="/email" className="underline">
-              Settings › Email
+              Email
             </Link>
             .
           </span>

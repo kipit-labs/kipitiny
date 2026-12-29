@@ -57,9 +57,9 @@ export function ManagerSourceFields({
     <>
       {ms.connections.isSuccess && ms.sources.length === 0 && (
         <p className="rounded-lg border border-dashed px-3 py-4 text-sm text-muted-foreground">
-          No password manager is connected.{" "}
+          No password manager is connected: add one in{" "}
           <Link to="/password-managers" className="font-medium text-foreground underline-offset-4 hover:underline">
-            Connect one in Settings
+            Password managers
           </Link>
           .
         </p>

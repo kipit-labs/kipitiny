@@ -104,7 +104,7 @@ export const emailOptions = () => {
 
 /** An email channel's config, checked like the manager does. */
 export const emailConfig = (c: Record<string, string> | undefined) => {
-  if (!db.emailProviders?.some((p) => p.id === c?.provider)) throw invalid("unknown email provider; add one in Settings › Email");
+  if (!db.emailProviders?.some((p) => p.id === c?.provider)) throw invalid("unknown email provider; add one in Integrations › Email");
   return { to: String(c?.to ?? ""), provider: String(c?.provider) };
 };
 

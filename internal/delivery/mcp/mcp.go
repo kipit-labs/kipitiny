@@ -150,7 +150,7 @@ func newServer(c *app.App, version string, dryRun bool) *mcp.Server {
 	addTool(s, &mcp.Tool{Name: "list_storage", Annotations: readOnly,
 		Description: "Where kipitiny can store files (local disk, S3, drives), with their IDs and whether files are encrypted."}, t.listStorage)
 	addTool(s, &mcp.Tool{Name: "scan_storage",
-		Description: "Adopt the backups another kipitiny manager left on a storage (a moved project, a rebuilt server): each one with a record (<backup>.json, written since 0.40) not yet in the history is added, attached to the service with the same project, name and kind, else listed as an orphan to restore into a service picked by hand. Encrypted ones need the storage encrypted with that manager's key (Settings › Storage). Adopted backups are never pruned. Needs admin."}, t.scanStorage)
+		Description: "Adopt the backups another kipitiny manager left on a storage (a moved project, a rebuilt server): each one with a record (<backup>.json, written since 0.40) not yet in the history is added, attached to the service with the same project, name and kind, else listed as an orphan to restore into a service picked by hand. Encrypted ones need the storage encrypted with that manager's key (Integrations › Storage). Adopted backups are never pruned. Needs admin."}, t.scanStorage)
 	addTool(s, &mcp.Tool{Name: "restore_database", Annotations: &mcp.ToolAnnotations{DestructiveHint: &yes},
 		Description: "Replace a service's data with a backup. Destructive: confirm must repeat the service name. For a PostgreSQL dump, apps referencing the database are stopped meanwhile; for a volume archive, the service itself is."}, t.restoreDatabase)
 

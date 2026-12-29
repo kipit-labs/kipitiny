@@ -255,7 +255,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
             <>
               Add an email provider in{" "}
               <Link to="/email" className="underline">
-                Settings › Email
+                Email
               </Link>{" "}
               to email invites. You can still copy the link.
             </>

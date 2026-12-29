@@ -11,7 +11,7 @@ export function useBranding(): Branding {
   return auth.data?.branding ?? {};
 }
 
-/** Shows a theme on the whole UI before it's saved (Settings › Appearance); null goes back to the saved one. */
+/** Shows a theme on the whole UI before it's saved (System › Appearance); null goes back to the saved one. */
 export const BrandingPreview = createContext<(b: Branding | null) => void>(() => {});
 
 /** Applies the branding to the page: theme, tab title, favicon and home-screen icon. */

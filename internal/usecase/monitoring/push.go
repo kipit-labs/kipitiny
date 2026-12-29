@@ -16,7 +16,7 @@ import (
 )
 
 // Push notifications reach the browsers admins turned them on in (Account),
-// through the push channels of Settings › Notifications. Members get none:
+// through the push channels of Integrations › Notifications. Members get none:
 // events are about every project.
 
 // pushSetting holds the VAPID key pair, generated on first use.

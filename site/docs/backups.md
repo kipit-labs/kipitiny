@@ -127,7 +127,7 @@ age -d -i key.txt docs-20260930T030000Z-xxxx.archive.gz.age | mongorestore --arc
 A manager only lists the backups it made. To take a project's history along
 (a project moved with *Export with secrets* → *Import*, a rebuilt server), give
 the new manager the same storage: same bucket and prefix, and if it is
-encrypted, the old manager's key in *Use an existing key*. Then Settings ›
+encrypted, the old manager's key in *Use an existing key*. Then Integrations ›
 Storage › *Find backups from another manager* (folder icon; MCP `scan_storage`)
 reads the record next to each backup and adds the ones this manager doesn't
 know to Backups:
