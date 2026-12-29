@@ -2,14 +2,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Code, ExternalLink, Type } from "lucide-react";
 import { lazy, Suspense, useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
+import { ChoiceTiles, SettingRow, SettingRows, StatusLine, SwitchTitle } from "@/components/card-parts";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingTextarea } from "@kipit-labs/kipitidy/floating-textarea";
-import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { Applies } from "@/features/services/settings/parts";
 import { ServiceIcon } from "@/components/service-icon";
-import { api, httpRouted, type Maintenance, type MaintenanceMode, type Project, type Service } from "../../api";
+import { api, httpRouted, inMaintenance, type Maintenance, type MaintenanceMode, type Project, type Service } from "../../api";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kipit-labs/kipitidy/select";
 import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
@@ -73,6 +72,21 @@ const htmlStarter = `<!doctype html>
 </body>
 </html>`;
 
+/** The manager's page with your words, or a document of your own. */
+function PageTiles({ custom, onPick }: { custom: boolean; onPick: (custom: boolean) => void }) {
+  return (
+    <ChoiceTiles
+      label="Page"
+      value={custom ? "html" : "default"}
+      onValueChange={(v) => onPick(v === "html")}
+      options={[
+        { value: "default", icon: Type, title: "Default page", description: "Your title and message" },
+        { value: "html", icon: Code, title: "Custom HTML", description: "Your own page" },
+      ]}
+    />
+  );
+}
+
 /** Shows the page visitors get while an app of the project can't answer, and turns maintenance mode on. */
 export function MaintenanceCard({ project, services }: { project: Project; services: Service[] }) {
   const qc = useQueryClient();
@@ -82,6 +96,7 @@ export function MaintenanceCard({ project, services }: { project: Project; servi
   // An app added since the form was filled is as saved.
   const modeOf = (s: Service) => form.apps[s.id] ?? s.maintenanceMode;
   const changed = apps.filter((s) => modeOf(s) !== s.maintenanceMode);
+  const closed = apps.filter((s) => inMaintenance(s, project));
   const dirty = changed.length > 0 || JSON.stringify(toInput(form, d)) !== JSON.stringify(toInput(toForm(project.maintenance, d, apps), d));
   const formId = useId();
   const save = useMutation({
@@ -117,29 +132,30 @@ export function MaintenanceCard({ project, services }: { project: Project; servi
   return (
     <Section
       id="maintenance"
-      title={<Applies title="Maintenance" when="now" />}
-      description="Visitors see this page when an app can't answer."
+      title={
+        <SwitchTitle
+          label="Maintenance mode"
+          checked={form.enabled}
+          // The default message follows the mode; a custom one stays.
+          onCheckedChange={(enabled) =>
+            setForm({ ...form, enabled, message: form.message === (enabled ? d.off : d.on) ? (enabled ? d.on : d.off) : form.message })
+          }
+        >
+          <Applies title="Maintenance" when="now" />
+        </SwitchTitle>
+      }
+      description={
+        <StatusLine color={closed.length > 0 ? "bg-amber-500" : "bg-emerald-500"}>
+          {closed.length === 0 ? "Open to visitors" : closed.length === apps.length ? "Closed to visitors" : `Closed to visitors: ${closed.map((s) => s.name).join(", ")}`}
+        </StatusLine>
+      }
     >
       <form id={formId} onSubmit={onSubmit} className="space-y-6">
         <div className="space-y-3">
-          <CheckboxField
-            label="Maintenance mode"
-            description="Show it to every visitor now. Nothing restarts."
-            checked={form.enabled}
-            // The default message follows the mode; a custom one stays.
-            onCheckedChange={(enabled) =>
-              setForm({ ...form, enabled, message: form.message === (enabled ? d.off : d.on) ? (enabled ? d.on : d.off) : form.message })
-            }
-          />
           {(apps.length > 1 || apps.some((s) => modeOf(s) !== "inherit")) && (
-            <ul aria-label="Maintenance of each app" className="divide-y rounded-lg border">
+            <SettingRows label="Maintenance of each app">
               {apps.map((s) => (
-                <li key={s.id} className="flex items-center gap-3 px-3 py-2">
-                  <ServiceIcon service={s} className="size-4 shrink-0 text-muted-foreground" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{s.name}</p>
-                    <p className="truncate font-mono text-xs text-muted-foreground">{s.domain}</p>
-                  </div>
+                <SettingRow key={s.id} icon={<ServiceIcon service={s} className="text-muted-foreground" />} title={s.name} description={<span className="block truncate font-mono">{s.domain}</span>}>
                   <Select value={modeOf(s)} onValueChange={(m) => setForm({ ...form, apps: { ...form.apps, [s.id]: m as MaintenanceMode } })}>
                     <SelectTrigger aria-label={`Maintenance of ${s.name}`} className="w-36 shrink-0">
                       <SelectValue />
@@ -150,13 +166,13 @@ export function MaintenanceCard({ project, services }: { project: Project; servi
                       <SelectItem value="off">Off</SelectItem>
                     </SelectContent>
                   </Select>
-                </li>
+                </SettingRow>
               ))}
-            </ul>
+            </SettingRows>
           )}
           {(form.enabled || apps.some((s) => modeOf(s) === "on")) && (
             <FloatingTextarea
-              label="Still reach the apps"
+              label="Who still gets in"
               value={form.allow}
               onChange={(e) => setForm({ ...form, allow: e.target.value })}
               placeholder={"203.0.113.7\n10.0.0.0/8"}
@@ -167,21 +183,8 @@ export function MaintenanceCard({ project, services }: { project: Project; servi
         </div>
 
         <div className="space-y-3">
-          <Segmented
-            size="sm"
-            value={form.custom ? "html" : "default"}
-            onValueChange={(v) => pick(v === "html")}
-            aria-label="Page"
-          >
-            <SegmentedItem value="default">
-              <Type />
-              Default page
-            </SegmentedItem>
-            <SegmentedItem value="html">
-              <Code />
-              Custom HTML
-            </SegmentedItem>
-          </Segmented>
+          <p className="text-sm font-medium">Page shown when an app can't answer</p>
+          <PageTiles custom={form.custom} onPick={pick} />
           {form.custom ? (
             <div className="space-y-1.5">
               <Suspense fallback={<div className="h-64 rounded-md border" />}>
@@ -293,16 +296,7 @@ export function StartingCard({ project }: { project: Project }) {
       description="Visitors see this page while the project wakes up."
     >
       <form id={formId} onSubmit={onSubmit} className="space-y-3">
-        <Segmented size="sm" value={form.custom ? "html" : "default"} onValueChange={(v) => pick(v === "html")} aria-label="Page">
-          <SegmentedItem value="default">
-            <Type />
-            Default page
-          </SegmentedItem>
-          <SegmentedItem value="html">
-            <Code />
-            Custom HTML
-          </SegmentedItem>
-        </Segmented>
+        <PageTiles custom={form.custom} onPick={pick} />
         {form.custom ? (
           <div className="space-y-1.5">
             <Suspense fallback={<div className="h-64 rounded-md border" />}>

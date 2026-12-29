@@ -51,7 +51,7 @@ test("put one app of a project in maintenance while another answers, then let ea
   await page.getByRole("option", { name: "Like the project" }).click();
   await main.getByRole("combobox", { name: "Maintenance of api" }).click();
   await page.getByRole("option", { name: "Off", exact: true }).click();
-  await main.getByRole("checkbox", { name: "Maintenance mode" }).click();
+  await main.getByRole("switch", { name: "Maintenance mode" }).click();
   await page.getByRole("button", { name: "Save maintenance" }).click();
   await toast(page, "Maintenance mode on");
   await answers("web", 503);
