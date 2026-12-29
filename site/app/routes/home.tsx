@@ -5,7 +5,7 @@ import { GITHUB, SITE_URL, VERSION, seo } from "~/lib/site";
 import type { Route } from "./+types/home";
 
 const DESCRIPTION =
-  "Self-hosted PaaS on Docker: deploy apps and databases with restore-tested backups, and let AI agents run them over MCP, in about 15 MB of RAM.";
+  "Self-hosted PaaS on Docker: deploy apps and databases with restore-tested backups, and let AI agents run them over MCP, with a small footprint.";
 
 export const meta: Route.MetaFunction = () => [
   ...seo({ title: "kipitiny · lightweight self-hosted PaaS with an MCP server", description: DESCRIPTION, path: "/" }),
@@ -110,14 +110,14 @@ export default function Home() {
       <main>
         <section className="hero">
           <h1>Your server is for your apps.</h1>
-          <p className="lede">Not for the platform that runs them. kipitiny is a self-hosted PaaS: it deploys your <strong>apps</strong> and <strong>databases</strong>, keeps them backed up, lets your <strong>coding agent</strong> run them over MCP, and stays out of the way: about 15&nbsp;MB of memory and no CPU at rest.</p>
+          <p className="lede">Not for the platform that runs them. kipitiny is a self-hosted PaaS: it deploys your <strong>apps</strong> and <strong>databases</strong>, keeps them backed up, lets your <strong>coding agent</strong> run them over MCP, and stays out of the way: a small footprint, and no CPU at rest.</p>
           <InstallCommand />
           <p className="hero-links">Then open <code>http://your-server:3000</code>. Setting up a fresh server? Use the <a href="https://github.com/kipit-labs/kipitiny/tree/main/deploy/ansible">Ansible playbook</a>.</p>
 
           <figure className="scale" aria-labelledby="scale-title">
             <h2 id="scale-title">A 2&nbsp;GB server, drawn to scale</h2>
             <p>The platform takes the thin strip on the left. Everything else goes to what you deploy.</p>
-            <div className="server" role="img" aria-label="Of 2048 megabytes, kipitiny uses about 15 and Traefik about 100; about 1.9 gigabytes stay free for your apps and databases.">
+            <div className="server" role="img" aria-label="On a 2 GB server, kipitiny and Traefik take a thin strip; about 1.9 gigabytes stay free for your apps and databases.">
               <div className="seg mgr"></div>
               <div className="seg proxy"></div>
               <div className="seg yours"></div>
@@ -125,7 +125,7 @@ export default function Home() {
               <span className="val free">~1.9 GB free for your apps</span>
             </div>
             <div className="ticks"><ol aria-hidden="true"><li style={at(0)}>0</li><li className="odd" style={at(512)}>512</li><li style={at(1024)}>1024</li><li className="odd" style={at(1536)}>1536</li><li style={at(2048)}>2048 MB</li></ol></div>
-            <p className="note">Measured with <code>docker stats</code> on a running install: manager ~15&nbsp;MB, Traefik ~100&nbsp;MB, 0% CPU while nothing is happening.</p>
+            <p className="note">Measured with <code>docker stats</code> on a running install, at 0% CPU while nothing is happening.</p>
           </figure>
         </section>
 
