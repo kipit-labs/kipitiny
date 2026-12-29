@@ -22,6 +22,8 @@ async function everyTab(page: Page, skip: string[] = []) {
     await page.getByRole("main").getByRole("tablist").first().getByRole("tab", { name, exact: true }).click();
     await renders(page, page.getByRole("tabpanel", { name, exact: true }));
   }
+  // On a phone the tab list scrolls, not the page.
+  expect(await page.getByRole("main").evaluate((e) => Math.max(e.scrollWidth, document.documentElement.scrollWidth) - window.innerWidth)).toBeLessThanOrEqual(0);
 }
 
 /** Adds a database of a kind to the open project, waits for it to be healthy and opens it. */

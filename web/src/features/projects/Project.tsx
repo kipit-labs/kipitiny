@@ -180,7 +180,7 @@ export function Project() {
           </div>
         )}
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList variant="line">
+          <TabsList variant="line" className="max-w-full justify-start overflow-x-auto overflow-y-hidden pb-1.5 [scrollbar-width:none]">
             <TabsTrigger value="services">Services</TabsTrigger>
             <TabsTrigger value="map">Map</TabsTrigger>
             <TabsTrigger value="environment">Environment</TabsTrigger>
