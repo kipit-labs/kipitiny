@@ -116,3 +116,22 @@ test("the projects list shows maintenance, and says which apps its bulk switch l
   await bulk("Maintenance off", "Maintenance off: 1 done");
   await expect(card.getByText("Maintenance")).toHaveCount(0);
 });
+
+test("logos of templates stay the size of an icon in the rows of each app", async ({ page, account }) => {
+  await newProject(page, account.project("logos"));
+  const id = new URL(page.url()).pathname.split("/").pop()!;
+  for (const icon of ["umami", "mailpit"]) {
+    const data = { kind: "app", image: "traefik/whoami:v1.10", replicas: 1, name: icon, icon, port: 80, domain: `${account.username}-${icon}.localhost` };
+    const res = await page.request.post(`/api/projects/${id}/services`, { data });
+    expect(res.ok(), await res.text()).toBeTruthy();
+  }
+  await page.goto(`/projects/${id}?tab=settings`);
+  const main = page.getByRole("main");
+  await main.getByRole("switch", { name: "Sleep mode" }).click();
+  await main.getByRole("radio", { name: "Each app alone" }).click();
+  for (const list of ["Maintenance of each app", "What each service does"]) {
+    const row = main.getByRole("list", { name: list }).getByRole("listitem").filter({ hasText: "umami" });
+    await expect(row.locator("img")).toBeVisible();
+    expect((await row.locator("img").boundingBox())!, list).toMatchObject({ width: 16, height: 16 });
+  }
+});
