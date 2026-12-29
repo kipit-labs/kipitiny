@@ -5,7 +5,7 @@
 <p align="center">
   <b>Lightweight self-hosted PaaS.</b><br>
   Deploy Docker apps and databases with restore-tested backups, and let AI agents run them over MCP,<br>
-  in about 15&nbsp;MB of RAM.
+  with a small footprint.
 </p>
 
 <p align="center">
