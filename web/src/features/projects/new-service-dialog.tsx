@@ -10,6 +10,7 @@ import { defaultSchedule, defaultTarget } from "@/features/backups/schedule";
 import { DomainField } from "@/features/services/domain-field";
 import { EnvEditor } from "@/features/services/env-editor";
 import { Button } from "@kipit-labs/kipitidy/button";
+import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -163,6 +164,7 @@ export function NewServiceDialog({ projectId, trigger, stay }: { projectId: stri
   const project = useQuery({ queryKey: ["project", projectId], queryFn: () => api.project(projectId) });
 
   const [open, setOpen] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
   const [env, setEnv] = useState<EnvRow[]>([]);
   // First step: what to create; the form follows.
   const [choice, setChoice] = useState<Choice | null>(null);
@@ -226,8 +228,10 @@ export function NewServiceDialog({ projectId, trigger, stay }: { projectId: stri
   };
   const onOpenChange = (next: boolean) => {
     if (create.isPending) return;
-    if (!next) return close();
-    setOpen(true);
+    if (next) return setOpen(true);
+    const filled = JSON.stringify(form) !== JSON.stringify(emptyForm) || env.length > 0;
+    if (filled) setDiscarding(true);
+    else close();
   };
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -368,6 +372,14 @@ export function NewServiceDialog({ projectId, trigger, stay }: { projectId: stri
             </DialogFooter>
           </form>
         )}
+        <ConfirmDialog
+          open={discarding}
+          onOpenChange={setDiscarding}
+          title="Discard this service?"
+          confirmLabel="Discard"
+          cancelLabel="Keep editing"
+          onConfirm={close}
+        />
       </DialogContent>
     </Dialog>
   );
