@@ -101,7 +101,9 @@ whole.
 ## Seeing it
 
 The project's settings say **Awake** or **Asleep**; its services and the canvas
-show it too; `get_app_status` reports `sleeping`.
+show it too; `get_app_status` reports `sleeping`. The pages of an asleep project
+and of its services have a **Wake now** button, for people with the *deploy*
+permission.
 
 The first request after a sleep waits for the project to start: a few
 seconds for most, longer for heavy apps or databases. Keep sleep for projects

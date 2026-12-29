@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Service } from "../../api";
-import { sleepBlocker, sleepsAlone } from "./project-sleep";
+import { sleepBlocker, sleepsAlone, toWake } from "./project-sleep";
 
 const svc = (name: string, s: Partial<Service> = {}) =>
   ({ id: name, name, kind: "app", domain: "", port: 0, publishedPorts: [], hostNetwork: false, runtime: {}, dependsOn: [], stopped: false, ...s }) as unknown as Service;
@@ -47,5 +47,19 @@ describe("sleepBlocker", () => {
     const services = [routed("api"), svc("worker", { dependsOn: [{ service: "api" }] as Service["dependsOn"] })];
     expect(sleepBlocker(services, "all")).toBeUndefined();
     expect(sleepBlocker(services, "apps")).toBe("running services need its apps");
+  });
+});
+
+describe("toWake", () => {
+  const which = (sleepScope: "all" | "apps", services: Service[]) => toWake({ sleepScope }, services).map((s) => s.name);
+  const asleep = { sleeping: true };
+
+  it("starts one service of a project that sleeps whole, an app on a domain first", () => {
+    expect(which("all", [svc("db", { kind: "postgres", ...asleep }), routed("web", asleep), routed("api", asleep)])).toEqual(["web"]);
+    expect(which("all", [routed("web"), svc("seed", { runtime: { restart: "no" }, ...asleep }), svc("worker", asleep)])).toEqual(["worker"]);
+  });
+
+  it("starts each app asleep alone", () => {
+    expect(which("apps", [routed("web", asleep), routed("api"), routed("blog", asleep)])).toEqual(["web", "blog"]);
   });
 });

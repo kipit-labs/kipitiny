@@ -55,6 +55,7 @@ export const routesB: Route[] = [
       db.deployments.unshift(d);
       s.currentDeploymentId = d.id;
       s.stopped = false;
+      s.sleeping = false;
       s.routePending = false;
       save();
       return d;
@@ -66,6 +67,7 @@ export const routesB: Route[] = [
     ({ m }) => {
       const s = serviceOf(m[1]);
       s.stopped = m[2] === "stop";
+      s.sleeping = false;
       save();
       return view(s);
     },

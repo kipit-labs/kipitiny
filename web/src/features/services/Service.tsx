@@ -36,6 +36,7 @@ import { dnsOnlyHint } from "@/features/services/settings/networking";
 import { GitManagedNote } from "@/features/services/settings/parts";
 import { ComposeDialog } from "@/features/projects/compose-dialog";
 import { useProjectGit } from "@/features/projects/git-source";
+import { AsleepNotice } from "@/features/projects/project-sleep";
 import { BackupsCard } from "@/features/services/backups-card";
 import { Deployments } from "@/features/services/deployments";
 import { EnvironmentCard } from "@/features/services/environment-card";
@@ -114,6 +115,8 @@ export function Service() {
 
   const active = svc.containers.filter((c) => !c.retired);
   const state = deploying ? "deploying" : svc.preview === "only" ? "previews only" : svc.stopped ? "stopped" : svc.sleeping ? "asleep" : serviceState(active);
+  const asleep = state === "asleep";
+  const waking = action.isPending && action.variables === "start";
   const allStopped = active.length > 0 && active.every((c) => c.state !== "running");
   const problem = serviceIssue(svc);
   const busy = deploying || deploy.isPending || action.isPending || remove.isPending;
@@ -130,7 +133,13 @@ export function Service() {
           <>
             <ComposeDialog projectId={svc.projectId} service={svc.name} />
             {svc.preview === "only" && <span className="text-sm text-muted-foreground">Runs in previews only</span>}
-            {svc.preview !== "only" && svc.containers.length > 0 && may("deploy") && (
+            {asleep && may("deploy") && (
+              <Button variant="outline" size="sm" loading={waking} disabled={busy} onClick={() => action.mutate("start")}>
+                <Play data-icon="inline-start" />
+                Wake
+              </Button>
+            )}
+            {svc.preview !== "only" && !asleep && svc.containers.length > 0 && may("deploy") && (
               <>
                 <Button variant="outline" size="sm" disabled={busy} onClick={() => action.mutate("restart")}>
                   <RotateCcw data-icon="inline-start" />
@@ -180,6 +189,15 @@ export function Service() {
             </Link>
           </p>
         )}
+        {asleep && project.data && (
+          <AsleepNotice
+            project={project.data}
+            services={[svc]}
+            canSet={may("settings")}
+            onWake={may("deploy") ? () => action.mutate("start") : undefined}
+            waking={waking}
+          />
+        )}
         {problem && (
           <div role="alert" className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-sm", issueText[problem.tone])}>
             <p className="flex min-w-0 items-start gap-2">
@@ -207,7 +225,7 @@ export function Service() {
             label="Replicas"
             value={`${running}/${isDb ? 1 : svc.replicas}`}
             hint="running"
-            tone={active.length > 0 && running < (isDb ? 1 : svc.replicas) ? "warn" : undefined}
+            tone={!asleep && active.length > 0 && running < (isDb ? 1 : svc.replicas) ? "warn" : undefined}
           />
           <StatCard
             icon={Rocket}

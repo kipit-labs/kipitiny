@@ -20,13 +20,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kipit-labs/kipitidy/t
 import { useAccess } from "@/lib/access";
 import { useTab } from "@/hooks/use-tab";
 import { formatBytes, liveState } from "@/lib/format";
-import { api, canBackup, httpRouted, inMaintenance, isDatabase, type Perm } from "../../api";
+import { api, canBackup, httpRouted, inMaintenance, isDatabase, type Perm, type Service } from "../../api";
 import { BackupNowDialog } from "@/features/backups/backup-now-dialog";
 import { ComposeDialog } from "@/features/projects/compose-dialog";
 import { TemplateDialog } from "@/features/projects/template-dialog";
 import { GitSource, useProjectGit } from "@/features/projects/git-source";
 import { Previews } from "@/features/projects/previews";
-import { SleepCard } from "@/features/projects/project-sleep";
+import { AsleepNotice, SleepCard, toWake } from "@/features/projects/project-sleep";
 import { MaintenanceCard, StartingCard } from "@/features/services/maintenance";
 import { needsAttention } from "@/features/map/topology";
 import { NewServiceDialog } from "@/features/projects/new-service-dialog";
@@ -63,7 +63,10 @@ export function Project() {
   const { hash } = useLocation();
   const settingsReady = tab === "settings" && !!project.data && !!services.data;
   useEffect(() => {
-    if (settingsReady && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+    if (!settingsReady || !hash) return;
+    // Next frame: coming from another tab, this one's content mounts a render later.
+    const frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
   }, [settingsReady, hash]);
   const memory = memoryOf(useUsage().data, (u) => u.projectId === id);
   const rename = useMutation({
@@ -82,6 +85,14 @@ export function Project() {
       qc.invalidateQueries({ queryKey: ["projects"] });
       qc.invalidateQueries({ queryKey: ["tags"] });
     },
+  });
+  const wake = useMutation({
+    meta: { error: "Couldn't wake the project" },
+    // In turn: each start also wakes what the service depends on.
+    mutationFn: async (services: Service[]) => {
+      for (const s of services) await api.serviceAction(s.id, "start");
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["services", id] }),
   });
   const filter = useTagFilter();
   const remove = useMutation({
@@ -117,6 +128,7 @@ export function Project() {
   const shownDbs = dbs.filter((s) => filter.matches(s.tags));
   const states = list.map(liveState);
   const closed = project.data ? list.filter((s) => inMaintenance(s, project.data)) : [];
+  const asleep = list.filter((s) => s.sleeping);
   const attention = list.filter(needsAttention).length;
   const startingPage = !!project.data?.sleepAfterSeconds && may("deploy") && list.some(httpRouted);
 
@@ -160,6 +172,16 @@ export function Project() {
               Settings
             </Link>
           </p>
+        )}
+        {project.data && asleep.length > 0 && (
+          <AsleepNotice
+            project={project.data}
+            services={asleep}
+            named={project.data.sleepScope === "apps"}
+            canSet={may("settings")}
+            onWake={may("deploy") ? () => wake.mutate(toWake(project.data, list)) : undefined}
+            waking={wake.isPending}
+          />
         )}
         {list.length > 0 && (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
