@@ -41,9 +41,12 @@ order: 3
   backups. A MongoDB user is the instance's root, so an app may use other
   databases than `app`. The [data browser](/docs/data) covers them all, and an
   app's SQLite files.
-- **Environment**: variables are readable, secrets write-only. A project holds shared
-  ones that services reference as `{{ project.NAME }}`. References resolve at deploy.
-  Values can also come from a password manager, see below.
+- **Environment**: variables are readable, secrets masked. The eye shows one secret,
+  or all of them in the text view, to people signed in with the *Env*
+  [permission](/docs/users), never to API tokens, and each time goes in the audit log.
+  In the text view, a value on several lines is in double quotes. A project holds shared variables and secrets
+  that services reference as `{{ project.NAME }}` (`{ }` inserts references). They
+  resolve at deploy. Values can also come from a password manager, see below.
 - Deleting a database or a project destroys data and must be confirmed by typing its name.
 - **Terminal** (service › Terminal): a shell in one of the service's running
   containers, `bash` when the image has it, else `sh`. *Infrastructure › Servers*

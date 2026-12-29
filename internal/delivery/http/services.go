@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -88,6 +89,19 @@ func (a *API) connection(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, conn)
+}
+
+// showSecret serves the value of the secret {key}, as get reads it.
+func (a *API) showSecret(get func(ctx context.Context, id, key string) (string, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		v, err := get(r.Context(), r.PathValue("id"), r.PathValue("key"))
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, http.StatusOK, map[string]string{"value": v})
+	}
 }
 
 func (a *API) serviceStats(w http.ResponseWriter, r *http.Request) {

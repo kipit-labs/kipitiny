@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@kipit-labs/kipitidy/alert-dialog";
 import { Button } from "@kipit-labs/kipitidy/button";
+import { TypeToConfirm } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@kipit-labs/kipitidy/dialog";
 import { cn } from "@/lib/utils";
 import type { ChangeResult } from "../../api";
@@ -223,19 +224,9 @@ export function ReviewDialog({
           )}
         </div>
         {confirmName !== undefined && (
-          <label className="block space-y-1.5 border-t px-4 py-3 text-sm">
-            <span className="text-muted-foreground">
-              Type <span className="font-mono text-foreground">{confirmName}</span> to confirm.
-            </span>
-            <input
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              aria-label={`Type ${confirmName} to confirm`}
-              className="h-8 w-full rounded-md border bg-background px-2 font-mono text-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-            />
-          </label>
+          <div className="border-t px-4 py-3">
+            <TypeToConfirm name={confirmName} value={typed} onChange={setTyped} />
+          </div>
         )}
         <DialogFooter className="m-0">
           <Button variant="outline" disabled={apply.isPending} onClick={() => onOpenChange(false)}>

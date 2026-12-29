@@ -294,6 +294,9 @@ export const routesA: Route[] = [
       return previewSettings(m[1]);
     },
   ],
+  ["GET", /^\/projects\/([^/]+)\/preview-settings\/secrets\/([^/]+)$/, () => ({ value: "sk_test_demo" })],
+  ["GET", /^\/projects\/([^/]+)\/secrets\/([^/]+)$/, ({ m }) => ({ value: projectOf(m[1]).env[m[2]] })],
+  ["GET", /^\/services\/([^/]+)\/secrets\/([^/]+)$/, ({ m }) => ({ value: serviceOf(m[1]).env[m[2]] })],
   ["GET", /^\/projects\/([^/]+)\/preview-seed$/, ({ m }) => previewSeed(m[1])],
   [
     "PUT",

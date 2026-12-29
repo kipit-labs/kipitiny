@@ -241,6 +241,9 @@ func mergeEnv(in map[string]string, secrets []string, old map[string]string, old
 				return nil, nil, fmt.Errorf("%w: enter a new value to turn secret %s into a variable", ErrInvalid, k)
 			}
 			v = prev
+		} else if v == identity.SecretMask && prev != v {
+			// A secret renamed without its value: the mask would replace it.
+			return nil, nil, fmt.Errorf("%w: enter the value of %s", ErrInvalid, k)
 		}
 		env[k] = v
 		if secret && !managerRef(v) {

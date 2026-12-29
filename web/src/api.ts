@@ -39,6 +39,9 @@ const rowParams = (q: RowQuery, database: string) => {
 const composePath = (id: string, service?: string) =>
   `/projects/${id}/compose${service ? `?service=${encodeURIComponent(service)}` : ""}`;
 
+/** A secret's value, masked everywhere else; asking for one is written to the audit log. */
+const secret = async (path: string) => (await request<{ value: string }>(path)).value;
+
 export const api = {
   authState: () => request<AuthState>("/auth/state"),
   setup: (setupToken: string, username: string, password: string) =>
@@ -102,6 +105,9 @@ export const api = {
   previews: (id: string) => request<PreviewView[]>(`/projects/${id}/previews`),
   closePreview: (id: string, name: string) =>
     request<void>(`/projects/${id}/previews/${encodeURIComponent(name)}`, { method: "DELETE" }),
+  serviceSecret: (id: string, key: string) => secret(`/services/${id}/secrets/${encodeURIComponent(key)}`),
+  projectSecret: (id: string, key: string) => secret(`/projects/${id}/secrets/${encodeURIComponent(key)}`),
+  previewSecret: (id: string, key: string) => secret(`/projects/${id}/preview-settings/secrets/${encodeURIComponent(key)}`),
   previewSettings: (id: string) => request<PreviewSettings>(`/projects/${id}/preview-settings`),
   setPreviewSettings: (id: string, s: PreviewSettings) => request<PreviewSettings>(`/projects/${id}/preview-settings`, json("PUT", s)),
   compose: (id: string, service?: string) => request<string>(composePath(id, service)),

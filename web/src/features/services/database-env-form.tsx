@@ -1,4 +1,3 @@
-import { ChevronLeft } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { databaseLabels } from "@/components/brand-icons";
 import { ServiceIcon } from "@/components/service-icon";
@@ -58,12 +57,12 @@ const dbShapes: Record<DatabaseKind, { url: DbShape; split: DbShape }> = {
 export function DatabaseForm({
   databases,
   taken,
-  onBack,
+  onCancel,
   onDone,
 }: {
   databases: DatabaseRef[];
   taken: string[];
-  onBack: () => void;
+  onCancel: () => void;
   onDone: (rows: EnvRow[]) => void;
 }) {
   const [name, setName] = useState(databases[0].name);
@@ -89,7 +88,7 @@ export function DatabaseForm({
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2 [&>svg]:size-5">
           <ServiceIcon service={db} />
-          Connect a database
+          Database credentials
         </DialogTitle>
         <DialogDescription>Added as secrets that follow the database&apos;s credentials.</DialogDescription>
       </DialogHeader>
@@ -124,11 +123,10 @@ export function DatabaseForm({
         </ul>
       </div>
       <DialogFooter>
-        <Button type="button" variant="ghost" onClick={onBack}>
-          <ChevronLeft data-icon="inline-start" />
-          Back
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          Cancel
         </Button>
-        <Button type="submit">Connect</Button>
+        <Button type="submit">Add</Button>
       </DialogFooter>
     </form>
   );

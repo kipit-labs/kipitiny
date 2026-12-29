@@ -55,6 +55,12 @@ describe("formatEnvRows", () => {
     expect(formatEnvRows([])).toBe("");
   });
 
+  it("quotes a value on several lines, and keeps other quotes as they are", () => {
+    const rows = [row("Q", '"a b"'), row("OPEN", '"x'), row("ESC", '"\\"y"'), row("END", 'z"'), row("KEY", '-----BEGIN-----\nab=\n# "c\\"\n', true), row("LAST", "1", true)];
+    expect(formatEnvRows([row("A", 'x\ny"')])).toBe('A="x\ny\\""');
+    expect(parseEnvRows(formatEnvRows(rows))).toEqual(rows);
+  });
+
   it("round-trips through parseEnvRows", () => {
     const rows = [row("A", "1"), row("URL", "x=y"), row("S", "secret", true)];
     expect(parseEnvRows(formatEnvRows(rows))).toEqual(rows);

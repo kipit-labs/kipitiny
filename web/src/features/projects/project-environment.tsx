@@ -34,8 +34,7 @@ export function SharedVariables({ project, canEdit }: { project: ProjectT; canEd
       title="Shared variables & secrets"
       description={
         <>
-          Available to every service of the project as <Mono>{"{{ project.NAME }}"}</Mono>. Values can be password
-          manager secrets, e.g. <Mono>{"{{ pass://Vault/Item/field }}"}</Mono>.
+          Every service of the project can use them as <Mono>{"{{ project.NAME }}"}</Mono>.
         </>
       }
     >
@@ -45,8 +44,8 @@ export function SharedVariables({ project, canEdit }: { project: ProjectT; canEd
           rows={rows}
           onChange={setRows}
           passwordManagers
-          description="An entry used by a service can't be removed."
           readOnly={!canEdit}
+          reveal={canEdit ? (key) => api.projectSecret(project.id, key) : undefined}
         />
       </form>
       {canEdit && (
@@ -62,7 +61,7 @@ export function DatabaseReferences({ dbs }: { dbs: DatabaseRef[] }) {
   return (
     <Section
       title="Databases"
-      description="Credentials a service can use in its environment, e.g. under Secrets → Connect database."
+      description="Credentials a service can use in its environment: Add → Database credentials."
     >
       {dbs.map((db) => (
         <div key={db.name} className="space-y-1.5">

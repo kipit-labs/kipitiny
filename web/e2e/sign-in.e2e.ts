@@ -263,8 +263,8 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   await toast(page, `${id} is the only way in`);
   await page.getByRole("tab", { name: "Environment" }).click();
   await expect(main.getByText("Set by sign-in")).toHaveCount(3);
-  await expect(main.getByRole("button", { name: "Edit KIPITCHAT_LOCAL_LOGIN" })).toBeVisible();
-  await expect(main.getByRole("button", { name: "Edit KIPITCHAT_OIDC_ISSUER" })).toHaveCount(0);
+  await expect(main.getByRole("textbox", { name: "Name of KIPITCHAT_LOCAL_LOGIN" })).toBeVisible();
+  await expect(main.getByRole("textbox", { name: "Name of KIPITCHAT_OIDC_ISSUER" })).toHaveCount(0);
 
   // The provider lists it, and leads back to it.
   await page.goto(`/services/${provider.id}`);
