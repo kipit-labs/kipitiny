@@ -12,8 +12,12 @@ import { Button } from "@kipit-labs/kipitidy/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@kipit-labs/kipitidy/dialog";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@kipit-labs/kipitidy/sheet";
+import { cn } from "@/lib/utils";
 import { api, type Tracker, type TrackerKind } from "@/api";
 import { Mono } from "@kipit-labs/kipitidy/mono";
+
+// One grid for the header row and the entries: on phones, the URL and the actions go under the name and its count.
+const cols = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_5.5rem_6rem]";
 
 const utmKeys = ["utm_source", "utm_medium", "utm_campaign"] as const;
 
@@ -55,62 +59,58 @@ export function Trackers() {
       ) : trackers.data.length === 0 ? (
         <Empty>No pixel or link yet.</Empty>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-xs text-muted-foreground">
-              <tr className="text-left">
-                <th className="pb-1.5 font-normal">Name</th>
-                <th className="pb-1.5 font-normal">URL</th>
-                <th className="pb-1.5 text-right font-normal whitespace-nowrap">30 days</th>
-                <th className="pb-1.5" />
-              </tr>
-            </thead>
-            <tbody>
-              {trackers.data.map((t) => (
-                <tr key={t.id} className="border-t align-top">
-                  <td className="py-2 pr-3">
-                    <span className="flex items-center gap-1.5 font-medium [&>svg]:size-3.5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground">
-                      {t.kind === "link" ? <Link2 /> : <Image />}
-                      {t.name}
-                    </span>
-                    {t.target && <p className="max-w-72 truncate text-xs text-muted-foreground" title={t.target}>→ {t.target}</p>}
-                  </td>
-                  <td className="py-2 pr-3">
-                    <span className="flex items-center gap-1">
-                      <Mono>{t.url}</Mono>
-                      <CopyButton value={t.kind === "pixel" ? `<img src="${t.url}" width="1" height="1" alt="">` : t.url} />
-                    </span>
-                  </td>
-                  <td className="py-2 text-right tabular-nums">
-                    {t.hits} {t.kind === "link" ? "click" : "view"}
-                    {t.hits === 1 ? "" : "s"}
-                  </td>
-                  <td className="py-1 pl-2 text-right whitespace-nowrap">
-                    <Button variant="ghost" size="icon-sm" aria-label={`Stats of ${t.name}`} onClick={() => setStats(t)}>
-                      <BarChart3 />
-                    </Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Edit ${t.name}`} onClick={() => setEditing(t)}>
-                      <Pencil />
-                    </Button>
-                    <ConfirmDialog
-                      trigger={
-                        <Button variant="ghost" size="icon-sm" aria-label={`Delete ${t.name}`}>
-                          <Trash2 />
-                        </Button>
-                      }
-                      title={`Delete ${t.name}?`}
-                      description={
-                        t.kind === "link"
-                          ? "Its URL stops redirecting (404) and its counted clicks are deleted."
-                          : "Its image stops counting and its counted views are deleted."
-                      }
-                      onConfirm={() => remove.mutate(t)}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div>
+          <div className={cn(cols, "pb-1.5 text-xs text-muted-foreground max-sm:hidden")}>
+            <span>Name</span>
+            <span>URL</span>
+            <span className="text-right">30 days</span>
+          </div>
+          <ul className="text-sm">
+            {trackers.data.map((t) => (
+              <li key={t.id} className={cn(cols, "border-t py-2")}>
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 font-medium [&>svg]:size-3.5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground">
+                    {t.kind === "link" ? <Link2 /> : <Image />}
+                    <span className="truncate">{t.name}</span>
+                  </p>
+                  {t.target && <p className="truncate text-xs text-muted-foreground" title={t.target}>→ {t.target}</p>}
+                </div>
+                <div className="flex min-w-0 items-center gap-1 max-sm:order-1">
+                  <span className="truncate" title={t.url}>
+                    <Mono>{t.url}</Mono>
+                  </span>
+                  <CopyButton value={t.kind === "pixel" ? `<img src="${t.url}" width="1" height="1" alt="">` : t.url} />
+                </div>
+                <span className="text-right whitespace-nowrap tabular-nums">
+                  {t.hits} {t.kind === "link" ? "click" : "view"}
+                  {t.hits === 1 ? "" : "s"}
+                  <span className="block text-xs text-muted-foreground sm:hidden">30 days</span>
+                </span>
+                <div className="text-right whitespace-nowrap max-sm:order-1">
+                  <Button variant="ghost" size="icon-sm" aria-label={`Stats of ${t.name}`} onClick={() => setStats(t)}>
+                    <BarChart3 />
+                  </Button>
+                  <Button variant="ghost" size="icon-sm" aria-label={`Edit ${t.name}`} onClick={() => setEditing(t)}>
+                    <Pencil />
+                  </Button>
+                  <ConfirmDialog
+                    trigger={
+                      <Button variant="ghost" size="icon-sm" aria-label={`Delete ${t.name}`}>
+                        <Trash2 />
+                      </Button>
+                    }
+                    title={`Delete ${t.name}?`}
+                    description={
+                      t.kind === "link"
+                        ? "Its URL stops redirecting (404) and its counted clicks are deleted."
+                        : "Its image stops counting and its counted views are deleted."
+                    }
+                    onConfirm={() => remove.mutate(t)}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {editing && <TrackerDialog initial={editing} onClose={() => setEditing(null)} />}

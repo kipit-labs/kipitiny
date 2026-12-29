@@ -136,14 +136,14 @@ function UserRow({ user: u, me, onEdit, remove }: { user: UserView; me: boolean;
         // Seeded by username like the sidebar's, so a person has one avatar.
         person={{ id: u.username, name: me ? `${u.username} (you)` : u.username }}
         meta={
-          <>
+          <span className="max-sm:whitespace-normal">
             {u.role !== "admin" && `${plural(projects, "project")}, ${plural(u.features.length, "server feature")} · `}
             Joined {timeAgo(u.createdAt)}
-          </>
+          </span>
         }
         action={
           <div className="flex items-center gap-3">
-            {u.totpEnabled ? <Tag className="hidden sm:inline">2FA</Tag> : <Tag className="hidden bg-transparent sm:inline">No 2FA</Tag>}
+            {u.totpEnabled ? <Tag>2FA</Tag> : <Tag className="bg-transparent">No 2FA</Tag>}
             <div className="flex gap-1">
               <Tip content="Edit access">
                 <Button variant="ghost" size="icon-sm" aria-label="Edit access" onClick={onEdit}>
