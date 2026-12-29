@@ -17,9 +17,11 @@ import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { linkRefusal, oidcOf, serviceLabel } from "@/features/sign-in/link";
 import { LinkForm, useSignInOptions, type LinkableApp } from "@/features/sign-in/link-form";
 import { unlinkWarning } from "@/features/sign-in/sign-in-card";
+import { useAccess } from "@/lib/access";
 import { dbRef } from "@/lib/format";
-import { api, databaseUrlKey, isDatabase, type ServerTopology, type SignInProvider, type TemplateOIDC, type TopoProject, type TopoService } from "@/api";
+import { api, databaseUrlKey, isDatabase, type Perm, type ServerTopology, type SignInProvider, type TemplateOIDC, type TopoProject, type TopoService } from "@/api";
 import { Mono } from "@kipit-labs/kipitidy/mono";
+import type { EdgeKind } from "./build";
 
 /*
  * What the canvas can change by drawing and deleting lines:
@@ -32,10 +34,18 @@ import { Mono } from "@kipit-labs/kipitidy/mono";
 
 type Found = { svc: TopoService; project: TopoProject; server: ServerTopology };
 
+/** Whether the user may draw or delete a line of that kind from a service of the project, as the server checks it. */
+export function mayChange(can: (projectId: string, p: Perm) => boolean, projectId: string, kind: EdgeKind) {
+  if (kind === "net") return can(projectId, "settings");
+  if (kind === "signin") return can(projectId, "env");
+  return kind === "db" && can(projectId, "settings") && can(projectId, "env");
+}
+
 const envRefRe = (db: string) => new RegExp(`\\{\\{\\s*db\\.${db.replace(/[-]/g, "\\-")}\\.`);
 
 export function useCanvasEdits(servers: ServerTopology[]) {
   const qc = useQueryClient();
+  const { can } = useAccess();
   const [link, setLink] = useState<{ app: Found; db: Found } | null>(null);
   const { providers, templates } = useSignInOptions();
   const [signIn, setSignIn] = useState<{ app: LinkableApp; provider: SignInProvider; known?: TemplateOIDC } | null>(null);
@@ -77,21 +87,31 @@ export function useCanvasEdits(servers: ServerTopology[]) {
   const refusal = (c: Connection | Edge): string => {
     const from = find(c.source);
     if (!from) return "Lines start at a service";
+    const may = (kind: EdgeKind) => mayChange(can, from.project.id, kind);
+    const denied = `You don't have the permission to change ${from.svc.name}`;
     const net = network(c.target);
     if (net) {
+      if (!may("net")) return denied;
       if (net.server.id !== from.server.id) return "The network is on another server";
       if (from.svc.hostNetwork) return "An app in the host network can't join other networks";
       if (from.svc.networks.includes(net.net.customId!)) return "Already on this network";
       return "";
     }
     const to = find(c.target);
-    if (providers.some((p) => p.id === to?.svc.id)) return linkRefusal(from.svc, from.project);
+    if (providers.some((p) => p.id === to?.svc.id)) return may("signin") ? linkRefusal(from.svc, from.project) : denied;
     if (!to || !isDatabase(to.svc.kind)) return "Draw lines to a database, a network or a sign-in provider";
     if (isDatabase(from.svc.kind)) return "Only apps use databases";
+    if (!may("db")) return denied;
     if (to.project.id !== from.project.id) return "Apps only reference databases of their own project; put both on a network instead";
     if (from.project.gitPath) return `${from.project.name} follows ${from.project.gitPath} in git: add the reference to ${from.svc.name}'s environment there`;
     if (from.svc.uses.includes(to.svc.id)) return "It already uses this database";
     return "";
+  };
+
+  /** The lines the user may delete can be selected, the others are read-only. */
+  const withAccess = (e: Edge): Edge => {
+    const from = e.deletable && find(e.source);
+    return !from || mayChange(can, from.project.id, e.data?.kind as EdgeKind) ? e : { ...e, selectable: false, deletable: false, focusable: false };
   };
 
   const isValidConnection: IsValidConnection = (c) => refusal(c) === "";
@@ -230,7 +250,7 @@ export function useCanvasEdits(servers: ServerTopology[]) {
     </>
   );
 
-  return { isValidConnection, onConnect, onConnectEnd, onBeforeDelete, dialogs };
+  return { withAccess, isValidConnection, onConnect, onConnectEnd, onBeforeDelete, dialogs };
 }
 
 /** Adds an env variable referencing a database to an app, as a secret. */

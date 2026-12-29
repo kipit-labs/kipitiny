@@ -58,7 +58,8 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
   const [view3d, setView3d] = useState(auth.data?.user?.preferences?.mapView === "3d");
   const saved = layout.data?.positions;
   const edits = useCanvasEdits(servers);
-  const { admin, has } = useAccess();
+  const { admin, has, canAnywhere } = useAccess();
+  const canDraw = canAnywhere("settings") || canAnywhere("env");
   const canAddProject = !projectId && has("create-projects");
 
   const save = useMutation({
@@ -110,7 +111,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
     save.mutate(positions);
   };
 
-  const lines = shownEdges(edges, selected, hidden);
+  const lines = shownEdges(edges, selected, hidden).map(edits.withAccess);
   const opened = panel && nodes.find((n) => n.id === selected);
   const dark = resolvedTheme === "dark";
 
@@ -189,6 +190,8 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
           onConnectEnd={edits.onConnectEnd}
           onBeforeDelete={edits.onBeforeDelete}
           deleteKeyCode={["Backspace", "Delete"]}
+          // The dots lines are drawn from.
+          className={cn(!canDraw && "[&_.react-flow__handle]:pointer-events-none! [&_.react-flow__handle]:opacity-0!")}
           connectionLineStyle={{ strokeWidth: 2, strokeDasharray: "4 4" }}
           colorMode={dark ? "dark" : "light"}
           fitView
@@ -207,11 +210,13 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
           <Background gap={20} size={1.5} />
           {!view3d && <Controls showInteractive={false} />}
           {!view3d && <Overview />}
-          <Panel position="bottom-center" className="w-max max-w-[calc(100%-8rem)] rounded-md bg-card/80 px-2 py-1 text-center text-[11px] text-muted-foreground backdrop-blur max-sm:hidden">
-            {view3d
-              ? "Drag to pan, right-drag to turn, scroll to zoom · click an object for its details · 3D again to edit"
-              : "Drag a bottom dot onto a database or network, a pink dot onto a sign-in provider · Delete removes the selected line"}
-          </Panel>
+          {(view3d || canDraw) && (
+            <Panel position="bottom-center" className="w-max max-w-[calc(100%-8rem)] rounded-md bg-card/80 px-2 py-1 text-center text-[11px] text-muted-foreground backdrop-blur max-sm:hidden">
+              {view3d
+                ? "Drag to pan, right-drag to turn, scroll to zoom · click an object for its details · 3D again to edit"
+                : "Drag a bottom dot onto a database or network, a pink dot onto a sign-in provider · Delete removes the selected line"}
+            </Panel>
+          )}
         </ReactFlow>
         {opened && <NodePanel node={opened} servers={servers} onClose={() => setPanel(false)} />}
       </div>

@@ -11,7 +11,9 @@ import { Input } from "@kipit-labs/kipitidy/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kipit-labs/kipitidy/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kipit-labs/kipitidy/tabs";
 import { useTab } from "@/hooks/use-tab";
+import { useAccess } from "@/lib/access";
 import { formatBytes, timeAgo } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { api, type Backup, type BackupTarget } from "../../api";
 import { BackupList } from "./BackupList";
 import { BackupNowDialog } from "@/features/backups/backup-now-dialog";
@@ -21,26 +23,29 @@ import { Schedules } from "./Schedules";
 
 
 export function Backups() {
-  const targets = useQuery({ queryKey: ["storage"], queryFn: api.backupTargets });
+  const { admin, has } = useAccess();
+  const targets = useQuery({ queryKey: ["storage"], queryFn: api.backupTargets, enabled: has("storage") });
   const backups = useQuery({
     queryKey: ["backups", "all"],
     queryFn: () => api.backups(),
     refetchInterval: (q) => (q.state.data?.some((b) => b.status === "running") ? 1_000 : 15_000),
   });
 
-  const [tab, setTab] = useTab(["backups", "manager"], "backups");
+  const [tab, setTab] = useTab(admin ? ["backups", "manager"] : ["backups"], "backups");
   const all = backups.data ?? [];
 
   return (
     <>
       <PageHeader crumbs={[{ label: "Backups" }]} />
       <PageBody>
-        <BackupStats backups={backups.data} targets={targets.data?.length} />
+        <BackupStats backups={backups.data} targets={has("storage") ? targets.data?.length : null} />
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList variant="line">
-            <TabsTrigger value="backups">Backups</TabsTrigger>
-            <TabsTrigger value="manager">Manager state</TabsTrigger>
-          </TabsList>
+          {admin && (
+            <TabsList variant="line">
+              <TabsTrigger value="backups">Backups</TabsTrigger>
+              <TabsTrigger value="manager">Manager state</TabsTrigger>
+            </TabsList>
+          )}
           <TabsContent value="backups" className="space-y-6">
             <ErrorText error={backups.error} />
             <FilteredBackups backups={all.filter((b) => b.kind !== "manager")} targets={targets.data ?? []} />
@@ -124,17 +129,17 @@ function FilteredBackups({ backups, targets }: { backups: Backup[]; targets: Bac
   );
 }
 
-function BackupStats({ backups, targets }: { backups?: Backup[]; targets?: number }) {
+function BackupStats({ backups, targets }: { backups?: Backup[]; /** null for someone who may not see them. */ targets?: number | null }) {
   if (!backups) return null;
   const done = backups.filter((b) => b.status === "succeeded");
   const failed = backups.filter(backupFailed).length;
   const last = done[0];
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+    <div className={cn("grid gap-4", targets === null ? "sm:grid-cols-3" : "grid-cols-2 md:grid-cols-4")}>
       <StatCard icon={History} label="Last backup" value={last ? timeAgo(last.createdAt) : "never"} hint={last && (last.serviceName || "manager")} />
       <StatCard icon={HardDrive} label="Stored" value={formatBytes(done.reduce((n, b) => n + b.sizeBytes, 0))} hint={`${done.length} backups`} />
       <StatCard icon={TriangleAlert} label="Failed" value={failed} tone={failed ? "bad" : undefined} />
-      <StatCard icon={Cloud} label="Targets" value={targets ?? <Spinner className="size-5 text-muted-foreground" />} />
+      {targets !== null && <StatCard icon={Cloud} label="Targets" value={targets ?? <Spinner className="size-5 text-muted-foreground" />} />}
     </div>
   );
 }
