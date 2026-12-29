@@ -109,7 +109,7 @@ export function Service() {
   const crumbs = [
     { label: "Projects", to: "/projects" },
     { label: project.data?.name ?? <Spinner className="size-3.5" />, to: svc && `/projects/${svc.projectId}` },
-    { label: svc?.name ?? <Spinner className="size-3.5" /> },
+    { label: svc?.name ?? <Spinner className="size-3.5" />, icon: svc && <ServiceIcon service={svc} fallback={null} className="size-4 shrink-0" /> },
   ];
   if (!svc)
     return (
