@@ -1,5 +1,8 @@
 /** Where the site is published; canonical URLs, the sitemap and social cards use it. */
-export const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://kipitiny.mathieuhoyer.fr").replace(/\/$/, "");
+export const SITE_URL = (import.meta.env.VITE_SITE_URL || "https://kipit-labs.github.io/kipitiny").replace(/\/$/, "");
+
+/** The path the site is served under, for the links React Router doesn't resolve itself. */
+export const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 /** The kipitiny version the site is built from ("" if unknown). */
 export const VERSION: string = __KIPITINY_VERSION__;

@@ -37,6 +37,9 @@ dev-site: site-demo
 site: site-demo
 	site/scripts/versions.sh
 	cd site && pnpm install --frozen-lockfile && pnpm typecheck && pnpm build
+	@# GitHub Pages adds the /kipitiny prefix itself: lift the pages out of it. It has no per-path
+	@# fallback either: unknown paths get the 404 page (the client-only shell, at the root's index.html).
+	cd site/build/client && mv index.html 404.html && cp -r kipitiny/. . && rm -r kipitiny
 
 # The manager's UI in demo mode, which the site serves at /demo.
 site-demo:

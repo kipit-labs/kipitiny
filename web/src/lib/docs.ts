@@ -4,7 +4,7 @@ import { useParams } from "react-router";
 import { api } from "@/api";
 
 /** The documentation lives on the website (site/ in the repo), not in the manager. */
-const SITE_URL = "https://kipitiny.mathieuhoyer.fr";
+const SITE_URL = "https://kipit-labs.github.io/kipitiny";
 
 /** The docs of a manager version: its minor release's copy (/docs/0.10), or the latest for a dev build. */
 export function docsUrl(version?: string) {

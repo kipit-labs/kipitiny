@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://kipitiny.mathieuhoyer.fr/demo">Live demo</a> ·
-  <a href="https://kipitiny.mathieuhoyer.fr/docs">Documentation</a> ·
+  <a href="https://kipit-labs.github.io/kipitiny/demo">Live demo</a> ·
+  <a href="https://kipit-labs.github.io/kipitiny/docs">Documentation</a> ·
   <a href="#run">Install</a> ·
   <a href="docs/design.md">Design</a>
 </p>
@@ -71,7 +71,7 @@
   <img alt="The MCP endpoint and API tokens, full or restricted" src="docs/screenshots/mcp-light.png">
 </picture>
 
-Try it without installing anything: the [demo](https://kipitiny.mathieuhoyer.fr/demo) is the real interface,
+Try it without installing anything: the [demo](https://kipit-labs.github.io/kipitiny/demo) is the real interface,
 running in your browser.
 
 ## Run
@@ -87,7 +87,7 @@ docker compose logs manager | grep setup_token
 The UI asks for that one-time setup token to create the admin account. To set
 up a fresh server (firewall, SSH hardening, Docker, kipitiny), use the Ansible
 playbook in [`deploy/ansible`](deploy/ansible/README.md). Everything else is in
-the [documentation](https://kipitiny.mathieuhoyer.fr/docs) (sources in [`site/docs`](site/docs)).
+the [documentation](https://kipit-labs.github.io/kipitiny/docs) (sources in [`site/docs`](site/docs)).
 
 To let an agent drive it, create a token under **API tokens & MCP** and add the endpoint:
 
@@ -98,7 +98,7 @@ claude mcp add --transport http kipitiny https://your-server/mcp --header "Autho
 ### Deploy from CI
 
 Push the image in CI, then deploy that tag with a token restricted to *deploy*
-([more](https://kipitiny.mathieuhoyer.fr/docs/deploys#deploy-from-ci)):
+([more](https://kipit-labs.github.io/kipitiny/docs/deploys#deploy-from-ci)):
 
 ```yaml
 - uses: kipit-labs/kipitiny/deploy@0.46.0

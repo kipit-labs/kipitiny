@@ -10,7 +10,7 @@ x-template:
   category: security
   tags: [vpn, wireguard, mesh, zero-trust, network]
   notes: |
-    Set [`KIPITINY_TRAEFIK_READ_TIMEOUT=0`](https://kipitiny.mathieuhoyer.fr/docs/configuration) on the manager first: clients keep gRPC streams open, which Traefik otherwise cuts every 60 s.
+    Set [`KIPITINY_TRAEFIK_READ_TIMEOUT=0`](https://kipit-labs.github.io/kipitiny/docs/configuration) on the manager first: clients keep gRPC streams open, which Traefik otherwise cuts every 60 s.
 
     - Open **UDP 3478** (STUN) on the server's firewall. The domain then points straight at the server: no Cloudflare proxy or tunnel.
     - The first visit to the domain creates the admin account. Then add peers with `netbird up --management-url https://your.domain`, or setup keys from the dashboard.

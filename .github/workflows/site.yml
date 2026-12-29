@@ -1,5 +1,5 @@
 # Publishes the website (site/: landing page and docs) to GitHub Pages at
-# kipitiny.mathieuhoyer.fr: started by release.yml on each release tag, so the
+# https://kipit-labs.github.io/kipitiny/: started by release.yml on each release tag, so the
 # docs match the latest release, or by hand for a site-only fix. Each minor release since 0.10 also
 # keeps its own docs at /docs/<minor>, taken from its last patch tag.
 name: site
@@ -32,8 +32,6 @@ jobs:
       - run: corepack enable
       - name: Build
         run: KIPITINY_VERSION="$(cat VERSION)" make site
-      # Pages has no per-path fallback: unknown paths get the site's 404 page.
-      - run: cp site/build/client/__spa-fallback.html site/build/client/404.html
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site/build/client

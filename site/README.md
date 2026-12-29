@@ -1,7 +1,7 @@
 # site
 
 The kipitiny website: landing page and documentation, published to GitHub
-Pages at kipitiny.mathieuhoyer.fr (custom domain set in the repo's Pages settings). React Router in framework
+Pages at https://kipit-labs.github.io/kipitiny/ (so everything is under `/kipitiny/`). React Router in framework
 mode with `ssr: false`: every page is prerendered to static HTML at build time.
 It is not part of the manager image.
 
@@ -25,7 +25,7 @@ minor release since 0.10 into `versions/`, so `/docs/0.10/compose` describes
 manager (UI links, MCP instructions) points to its own version.
 
 ```sh
-make dev-site    # from the repo root: http://localhost:5173
+make dev-site    # from the repo root: http://localhost:5173/kipitiny/
 make site        # typecheck + static build in site/build/client
 ```
 

@@ -1,9 +1,10 @@
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import type { Route } from "./+types/root";
 import { Footer, Header } from "./components/chrome";
+import { BASE } from "./lib/site";
 import "./styles/site.css";
 
-export const links: Route.LinksFunction = () => [{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }];
+export const links: Route.LinksFunction = () => [{ rel: "icon", href: `${BASE}/favicon.svg`, type: "image/svg+xml" }];
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -13,10 +14,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
-        {/* Only the 404 page is ever served under /demo/: hand the path to the demo app (GitHub Pages has no per-folder fallback). */}
+        {/* Only the 404 page is ever served under demo/: hand the path to the demo app (GitHub Pages has no per-folder fallback). */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `if(location.pathname.startsWith("/demo/"))location.replace("/demo/?r="+encodeURIComponent(location.pathname+location.search+location.hash))`,
+            __html: `if(location.pathname.startsWith("${BASE}/demo/"))location.replace("${BASE}/demo/?r="+encodeURIComponent(location.pathname+location.search+location.hash))`,
           }}
         />
       </head>
@@ -42,7 +43,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
         <h1>{notFound ? "This page doesn't exist." : "Something went wrong."}</h1>
         <p>
           {notFound ? "The link may be old. " : ""}
-          Go to the <a href="/">home page</a> or the <a href="/docs">documentation</a>.
+          Go to the <a href={`${BASE}/`}>home page</a> or the <a href={`${BASE}/docs`}>documentation</a>.
         </p>
       </main>
       <Footer />

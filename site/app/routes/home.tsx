@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { Footer, Header } from "~/components/chrome";
-import { GITHUB, SITE_URL, VERSION, seo } from "~/lib/site";
+import { BASE, GITHUB, SITE_URL, VERSION, seo } from "~/lib/site";
 import type { Route } from "./+types/home";
 
 const DESCRIPTION =
@@ -42,10 +42,10 @@ const at = (mb: number) => ({ "--at": mb }) as CSSProperties;
 
 /** Screens of the demo app the window can jump to. */
 const DEMO_VIEWS = [
-  { label: "Map", path: "/demo" },
-  { label: "Database", path: "/demo/services/db?tab=data" },
-  { label: "Redis", path: "/demo/services/cache?tab=data" },
-  { label: "Service", path: "/demo/services/api" },
+  { label: "Map", path: `${BASE}/demo/` },
+  { label: "Database", path: `${BASE}/demo/services/db?tab=data` },
+  { label: "Redis", path: `${BASE}/demo/services/cache?tab=data` },
+  { label: "Service", path: `${BASE}/demo/services/api` },
 ];
 
 /**

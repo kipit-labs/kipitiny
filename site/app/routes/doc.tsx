@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
 import { docSetFor, findDoc, latest, render } from "~/lib/docs.server";
-import { seo } from "~/lib/site";
+import { BASE, seo } from "~/lib/site";
 import type { Route } from "./+types/doc";
 
 export function loader({ request, params }: Route.LoaderArgs) {
@@ -38,7 +38,7 @@ export default function DocPage({ loaderData: d }: Route.ComponentProps) {
         <h1 className="doc-title">{d.title}</h1>
         <p className="doc-lede">{d.description}.</p>
         <p className="doc-raw">
-          <a href={`${d.base}/${d.slug}/llms.txt`}>Markdown for LLMs</a>
+          <a href={`${BASE}${d.base}/${d.slug}/llms.txt`}>Markdown for LLMs</a>
         </p>
         <div className="prose" dangerouslySetInnerHTML={{ __html: d.html }} />
         <nav className="pager" aria-label="Previous and next">
