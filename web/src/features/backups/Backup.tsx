@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArchiveRestore, Clock, DatabaseBackup, Download, HardDrive, ShieldCheck, Trash2 } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { ErrorText, StateBadge, Tag } from "@/components/common";
@@ -45,13 +45,6 @@ export function Backup() {
     enabled: isService && !!b.serviceId,
     retry: false,
   });
-  const restores = useQuery({
-    queryKey: ["restores", b?.serviceId],
-    queryFn: () => api.restores(b!.serviceId),
-    enabled: isService && !!service.data,
-    refetchInterval: (q) => (q.state.data?.some((r) => r.status === "running") ? 1_000 : 15_000),
-  });
-
   const invalidate = () => {
     qc.invalidateQueries({ queryKey: ["backups"] });
     qc.invalidateQueries({ queryKey: ["restores"] });
@@ -60,10 +53,20 @@ export function Backup() {
   const restore = useMutation({
     meta: { error: "Couldn't restore the backup" },
     mutationFn: ({ confirm, serviceId }: { confirm: string; serviceId?: string }) => api.restore(id, confirm, serviceId),
-    onSuccess: () => {
+    onSuccess: (r) => {
+      // Shown at once, so its steps are followed from the first.
+      qc.setQueryData<Restore[]>(["restores", r.serviceId], (rs = []) => [r, ...rs]);
       invalidate();
       toast.success("Restore started");
     },
+  });
+  // Restored into another service: that one's.
+  const restoredId = restore.data?.serviceId ?? (service.data && b?.serviceId);
+  const restores = useQuery({
+    queryKey: ["restores", restoredId],
+    queryFn: () => api.restores(restoredId!),
+    enabled: !!restoredId,
+    refetchInterval: (q) => (q.state.data?.some((r) => r.status === "running") ? 1_000 : 15_000),
   });
   const remove = useMutation({
     meta: { error: "Couldn't delete the backup" },
@@ -109,12 +112,8 @@ export function Backup() {
                       Restore
                     </Button>
                   }
-                  title={`Restore into ${b.serviceName}?`}
-                  description={
-                    b.kind === "volume"
-                      ? "The content of its volumes is replaced by this backup; the service is stopped meanwhile."
-                      : "Its current data is replaced by this backup; apps using the database are stopped meanwhile."
-                  }
+                  title={`Restore the backup of ${takenAt(b)}?`}
+                  description={`Anything newer is lost. ${b.kind === "volume" ? "The service is" : "Apps using the database are"} stopped meanwhile.`}
                   confirmLabel="Restore"
                   typeToConfirm={b.serviceName}
                   onConfirm={(name) => restore.mutate({ confirm: name })}
@@ -144,6 +143,7 @@ export function Backup() {
             </p>
           </div>
         </div>
+        {ownRestores[0] && <RestoreProgress key={ownRestores[0].id} restore={ownRestores[0]} backup={b} />}
         {b.error && (
           <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
             {b.error}
@@ -226,7 +226,7 @@ export function Backup() {
             {ownRestores.length > 0 && (
               <ul className="-my-2 divide-y">
                 {ownRestores.map((r) => (
-                  <RestoreRow key={r.id} restore={r} backup={b} />
+                  <RestoreRow key={r.id} restore={r} />
                 ))}
               </ul>
             )}
@@ -334,9 +334,29 @@ function BackupProgress({ backup: b }: { backup: BackupT }) {
   );
 }
 
-/** A restore of this backup; one running here keeps its steps once it ends. */
-function RestoreRow({ restore: r, backup: b }: { restore: Restore; backup: BackupT }) {
-  const seen = useLastStep(r.status === "running", r.step);
+/** A running restore's steps, kept with the outcome once it ends here. */
+function RestoreProgress({ restore: r, backup: b }: { restore: Restore; backup: BackupT }) {
+  const running = r.status === "running";
+  const seen = useLastStep(running, r.step);
+  const ref = useRef<HTMLDivElement>(null);
+  // Started from further down the page: brought into view.
+  useEffect(() => {
+    if (running) ref.current?.scrollIntoView({ block: "nearest" });
+  }, [running]);
+  if (!running && !seen) return null;
+  return (
+    <div ref={ref} className="scroll-mt-20">
+      <Section aria-label="Restore progress" role="region" title={running ? "Restoring" : r.status === "succeeded" ? "Restored" : "Restore failed"}>
+        <div className="grid gap-3">
+          <RestoreSteps restore={r} backup={b} step={seen?.step} />
+          {r.error && <p className="text-sm text-destructive animate-in fade-in">{r.error}</p>}
+        </div>
+      </Section>
+    </div>
+  );
+}
+
+function RestoreRow({ restore: r }: { restore: Restore }) {
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-sm">
       <StateBadge state={r.status} />
@@ -345,11 +365,6 @@ function RestoreRow({ restore: r, backup: b }: { restore: Restore; backup: Backu
         <span className="text-muted-foreground">took {formatDuration(new Date(r.finishedAt).getTime() - new Date(r.createdAt).getTime())}</span>
       )}
       {r.error && <span className="w-full text-xs text-destructive">{r.error}</span>}
-      {(r.status === "running" || seen) && (
-        <div className="w-full pt-2">
-          <RestoreSteps restore={r} backup={b} step={seen?.step} />
-        </div>
-      )}
     </li>
   );
 }
@@ -374,6 +389,9 @@ function CopyValue({ value }: { value: string }) {
   );
 }
 
+
+/** The moment a backup brings back. */
+const takenAt = (b: BackupT) => formatDateTime(b.asOf ?? b.createdAt);
 
 /** Whether a backup restores into svc; the server checks volumes and the rest. */
 function fits(b: BackupT, svc: Service) {
@@ -415,7 +433,7 @@ function RestoreInto({ backup: b, pending, onRestore }: { backup: BackupT; pendi
       <DialogContent className="sm:max-w-lg">
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <DialogHeader>
-            <DialogTitle>Restore into another service</DialogTitle>
+            <DialogTitle>Restore the backup of {takenAt(b)} into another service</DialogTitle>
             <DialogDescription>
               {b.projectName}/{b.serviceName} isn't here. Its data replaces the picked service's;
               {b.kind === "volume" ? " the service is stopped meanwhile." : " apps using the database are stopped meanwhile."}

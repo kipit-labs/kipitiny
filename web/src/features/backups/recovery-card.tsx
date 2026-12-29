@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, HardDrive, History, Pencil, Power, TriangleAlert, Upload } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Empty } from "@/components/common";
+import { defaultTarget } from "@/features/backups/schedule";
 import { storageIcon } from "@/features/backups/storage";
 import { formatBytes, formatDateTime, timeAgo } from "@/lib/format";
 import type { BackupTarget, PgDatabase } from "@/api";
@@ -162,8 +163,7 @@ function SettingsDialog({ serviceId, targets, recovery, children }: { serviceId:
   });
   const onOpenChange = (next: boolean) => {
     if (next) {
-      // Off the server when possible: a copy beside the database is lost with it.
-      setTargetId(recovery?.targetId ?? (targets.find((t) => t.kind !== "local") ?? targets[0])?.id ?? "");
+      setTargetId(recovery?.targetId ?? defaultTarget(targets)?.id ?? "");
       setKeep(String(recovery?.days ?? 7));
     }
     setOpen(next);
