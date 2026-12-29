@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { StatusLine, SwitchTitle } from "@/components/card-parts";
+import { Help } from "@/components/help";
 import { Empty, ErrorText } from "@/components/common";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
@@ -55,19 +57,27 @@ export function StatusPage() {
       }
     >
       <form id={formId} onSubmit={onSubmit} className="space-y-6">
-        <Section title="Public page" description="A public page that shows whether the apps you pick are up. Visitors see only the names and messages you write.">
-          <CheckboxField label="Publish the page" checked={form.enabled} onCheckedChange={(enabled) => set({ enabled })} />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <DomainField
-              value={form.domain}
-              onChange={(domain) => set({ domain })}
-              emptyLabel="Pick a domain"
-              emptyText="Serves the status page, and nothing else."
-              note="Point its DNS at this server, unless Cloudflare is connected."
-              className="sm:col-span-2"
-            />
-            <FloatingInput label="Title" maxLength={60} value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="Status" />
-          </div>
+        <Section
+          title={
+            <SwitchTitle label="Publish the page" checked={form.enabled} onCheckedChange={(enabled) => set({ enabled })}>
+              Public page
+              <Help label="More on the public page">Shows whether the apps you pick are up. Visitors see only the names and messages you write.</Help>
+            </SwitchTitle>
+          }
+          description={saved.enabled && <StatusLine color="bg-emerald-500">Online at {saved.domain}</StatusLine>}
+        >
+          {form.enabled && (
+            <>
+              <DomainField
+                value={form.domain}
+                onChange={(domain) => set({ domain })}
+                emptyLabel="Pick a domain"
+                emptyText="Serves the status page, and nothing else."
+                note="Point its DNS at this server, unless Cloudflare is connected."
+              />
+              <FloatingInput label="Title" maxLength={60} value={form.title} onChange={(e) => set({ title: e.target.value })} placeholder="Status" />
+            </>
+          )}
         </Section>
         <Section title="Apps" description="Any app with an uptime check, set on its Overview.">
           {checks.length === 0 ? (
