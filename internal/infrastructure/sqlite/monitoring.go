@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/uptrace/bun"
@@ -113,16 +114,40 @@ func (s *Store) PruneUptime(ctx context.Context, before time.Time) error {
 	return mapErr(err)
 }
 
+// likeEscaper makes LIKE's wildcards match themselves, with ESCAPE '\'.
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
 func (s *Store) AddAudit(ctx context.Context, e domain.AuditEntry) error {
 	e.ID, e.CreatedAt = ids.New(), now()
 	_, err := s.db.NewInsert().Model(&e).Exec(ctx)
 	return mapErr(err)
 }
 
-func (s *Store) ListAudit(ctx context.Context, limit int) ([]domain.AuditEntry, error) {
+func (s *Store) ListAudit(ctx context.Context, f domain.AuditFilter) ([]domain.AuditEntry, error) {
 	es := []domain.AuditEntry{}
-	err := s.db.NewSelect().Model(&es).Order("created_at DESC").Limit(limit).Scan(ctx)
-	return es, mapErr(err)
+	q := s.db.NewSelect().Model(&es).Order("id DESC").Limit(f.Limit)
+	if f.Query != "" {
+		q = q.Where(`LOWER(action || ' ' || target || ' ' || error) LIKE LOWER(?) ESCAPE '\'`, "%"+likeEscaper.Replace(f.Query)+"%")
+	}
+	if f.Actor != "" {
+		q = q.Where("actor = ?", f.Actor)
+	}
+	switch f.Result {
+	case domain.AuditOK:
+		q = q.Where("status < 400")
+	case domain.AuditFailed:
+		q = q.Where("status >= 400")
+	}
+	if f.Before != "" {
+		q = q.Where("id < ?", f.Before)
+	}
+	return es, mapErr(q.Scan(ctx))
+}
+
+func (s *Store) ListAuditActors(ctx context.Context) ([]string, error) {
+	actors := []string{}
+	err := s.db.NewSelect().Model((*domain.AuditEntry)(nil)).Distinct().Column("actor").Order("actor").Scan(ctx, &actors)
+	return actors, mapErr(err)
 }
 
 func (s *Store) PruneAudit(ctx context.Context, before time.Time) error {

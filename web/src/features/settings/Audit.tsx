@@ -1,63 +1,57 @@
-import { useQuery } from "@tanstack/react-query";
-import { Search } from "lucide-react";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ErrorText } from "@/components/common";
-import { Input } from "@kipit-labs/kipitidy/input";
+import { SearchBox } from "@/components/search-box";
+import { Button } from "@kipit-labs/kipitidy/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kipit-labs/kipitidy/select";
 import { formatDateTime, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { api, type AuditEntry } from "@/api";
+import { api, type AuditEntry, type AuditFilter } from "@/api";
 import { SettingsPage } from "./page";
 
-type Result = "all" | "ok" | "failed";
+const PAGE = 100;
 
 // One grid for the header row and the entries: on phones, who and when fold under the action.
 const cols = "grid grid-cols-[1fr_auto] items-baseline gap-x-4 sm:grid-cols-[6rem_10rem_1fr_4.5rem]";
 
 export function Audit() {
-  const audit = useQuery({ queryKey: ["audit"], queryFn: api.audit, refetchInterval: 15_000 });
   const [q, setQ] = useState("");
   const [actor, setActor] = useState("all");
-  const [result, setResult] = useState<Result>("all");
-  const actors = [...new Set(audit.data?.map((e) => e.actor))].sort();
-  const needle = q.trim().toLowerCase();
-  const rows = audit.data?.filter(
-    (e) =>
-      (actor === "all" || e.actor === actor) &&
-      (result === "all" || (result === "failed") === e.status >= 400) &&
-      (!needle || `${e.action} ${e.target} ${e.error ?? ""}`.toLowerCase().includes(needle)),
-  );
+  const [result, setResult] = useState("all");
+  const filter: AuditFilter = { q: q.trim(), actor: actor === "all" ? "" : actor, result: result === "all" ? "" : (result as "ok" | "failed") };
+  const actors = useQuery({ queryKey: ["audit-actors"], queryFn: api.auditActors });
+  const audit = useInfiniteQuery({
+    queryKey: ["audit", filter],
+    queryFn: ({ pageParam }) => api.audit({ ...filter, before: pageParam, limit: String(PAGE) }),
+    initialPageParam: "",
+    getNextPageParam: (last) => (last.length === PAGE ? last[last.length - 1].id : undefined),
+    placeholderData: keepPreviousData,
+    // Someone reading older pages doesn't need them fetched again and again.
+    refetchInterval: (query) => ((query.state.data?.pages.length ?? 0) > 1 ? false : 15_000),
+  });
+  const rows = audit.data?.pages.flat();
 
   return (
     <SettingsPage>
       {/* Sticks under the page header; bleeds to the page edges. */}
       <div className="sticky top-14 z-10 -mx-4 -mt-6 border-b bg-background/95 px-4 pt-4 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-48 flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search actions, targets and errors"
-              aria-label="Search"
-              className="pl-9"
-            />
-          </div>
+          <SearchBox value={q} onChange={setQ} placeholder="Search actions, targets and errors" className="w-full sm:w-auto sm:flex-1" />
           <Select value={actor} onValueChange={setActor}>
-            <SelectTrigger aria-label="Who" className="min-w-36">
+            <SelectTrigger size="sm" aria-label="Who" className="min-w-36 max-sm:flex-1">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Everyone</SelectItem>
-              {actors.map((a) => (
+              {actors.data?.map((a) => (
                 <SelectItem key={a} value={a}>
                   {a}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-          <Select value={result} onValueChange={(v) => setResult(v as Result)}>
-            <SelectTrigger aria-label="Result" className="min-w-32">
+          <Select value={result} onValueChange={setResult}>
+            <SelectTrigger size="sm" aria-label="Result" className="min-w-32 max-sm:flex-1">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -72,9 +66,10 @@ export function Audit() {
           <span className="max-sm:hidden">Who</span>
           <span>
             Action
-            {rows && audit.data && (
+            {rows && (
               <span className="ml-2 font-normal">
-                {rows.length === audit.data.length ? `${rows.length} entries` : `${rows.length} of ${audit.data.length}`}
+                {rows.length}
+                {audit.hasNextPage && "+"} {rows.length === 1 ? "entry" : "entries"}
               </span>
             )}
           </span>
@@ -85,7 +80,7 @@ export function Audit() {
       <ErrorText error={audit.error} />
       {rows?.length === 0 ? (
         <p className="py-12 text-center text-sm text-muted-foreground">
-          {audit.data?.length ? "Nothing matches these filters." : "Nothing yet."}
+          {filter.q || filter.actor || filter.result ? "Nothing matches these filters." : "Nothing yet."}
         </p>
       ) : (
         <ul className="-mt-6 divide-y text-sm">
@@ -94,8 +89,12 @@ export function Audit() {
           ))}
         </ul>
       )}
-      {audit.data && audit.data.length > 0 && (
-        <p className="text-center text-xs text-muted-foreground">The last {audit.data.length} changes are kept here.</p>
+      {audit.hasNextPage ? (
+        <Button variant="outline" size="sm" loading={audit.isFetchingNextPage} onClick={() => audit.fetchNextPage()}>
+          Load more
+        </Button>
+      ) : (
+        !!rows?.length && <p className="text-center text-xs text-muted-foreground">Kept for 90 days.</p>
       )}
     </SettingsPage>
   );

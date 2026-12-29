@@ -331,7 +331,7 @@ func TestDataConsoleDockerPostgres(t *testing.T) {
 		t.Errorf("after writes: %s", got)
 	}
 
-	audit, err := c.store.ListAudit(ctx, 10)
+	audit, err := c.store.ListAudit(ctx, domain.AuditFilter{Limit: 10})
 	if err != nil {
 		t.Fatal(err)
 	}

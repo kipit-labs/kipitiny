@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/kipit-labs/kipitiny/internal/domain"
 	"github.com/kipit-labs/kipitiny/internal/usecase/identity"
 )
 
@@ -62,11 +63,23 @@ func (a *API) deleteToken(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) listAudit(w http.ResponseWriter, r *http.Request) {
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	es, err := a.core.ListAudit(r.Context(), limit)
+	q := r.URL.Query()
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	es, err := a.core.ListAudit(r.Context(), domain.AuditFilter{
+		Query: q.Get("q"), Actor: q.Get("actor"), Result: q.Get("result"), Before: q.Get("before"), Limit: limit,
+	})
 	if err != nil {
 		a.fail(w, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, es)
+}
+
+func (a *API) listAuditActors(w http.ResponseWriter, r *http.Request) {
+	actors, err := a.core.ListAuditActors(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, actors)
 }

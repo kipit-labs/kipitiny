@@ -263,6 +263,7 @@ var routeAccess = map[string]access{
 	"POST /api/invites":                          admin,
 	"DELETE /api/invites/{id}":                   admin,
 	"GET /api/audit":                             admin,
+	"GET /api/audit/actors":                      admin,
 
 	"GET /api/services/{id}/analytics/visits":         onService(identity.PermView),
 	"GET /api/services/{id}/errors":                   onService(identity.PermView),

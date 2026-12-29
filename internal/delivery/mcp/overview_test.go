@@ -61,4 +61,10 @@ func TestOverviewTools(t *testing.T) {
 	if out, isErr := e.call(admin, "get_audit_log", map[string]any{"limit": 5}); isErr || !strings.Contains(out, `"action":"mcp delete_project"`) || !strings.Contains(out, `"status":403`) {
 		t.Errorf("get_audit_log: %s", out)
 	}
+	if out, isErr := e.call(admin, "get_audit_log", map[string]any{"query": "DELETE_project", "result": "failed"}); isErr || !strings.Contains(out, `"action":"mcp delete_project"`) {
+		t.Errorf("get_audit_log with filters: %s", out)
+	}
+	if out, isErr := e.call(admin, "get_audit_log", map[string]any{"query": "delete_project", "result": "ok"}); isErr || !strings.Contains(out, `"entries":[]`) {
+		t.Errorf("get_audit_log of what succeeded: %s", out)
+	}
 }

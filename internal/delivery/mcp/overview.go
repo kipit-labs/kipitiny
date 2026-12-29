@@ -146,7 +146,11 @@ func (t *tools) getManagerStatus(ctx context.Context, _ *mcp.CallToolRequest, _ 
 }
 
 type getAuditLogIn struct {
-	Limit int `json:"limit,omitempty" jsonschema:"newest first, default 50, max 1000"`
+	Limit  int    `json:"limit,omitempty" jsonschema:"newest first, default 50, max 1000"`
+	Query  string `json:"query,omitempty" jsonschema:"text to find in the action, target or error, in any case"`
+	Actor  string `json:"actor,omitempty" jsonschema:"user:<name> or token:<name>"`
+	Result string `json:"result,omitempty" jsonschema:"ok or failed"`
+	Before string `json:"before,omitempty" jsonschema:"id of the last entry of the previous page, to read older ones"`
 }
 
 type getAuditLogOut struct {
@@ -162,6 +166,8 @@ func (t *tools) getAuditLog(ctx context.Context, _ *mcp.CallToolRequest, in getA
 	if n <= 0 {
 		n = 50
 	}
-	es, err := t.c.ListAudit(ctx, min(n, 1000))
+	es, err := t.c.ListAudit(ctx, domain.AuditFilter{
+		Query: in.Query, Actor: in.Actor, Result: in.Result, Before: in.Before, Limit: min(n, 1000),
+	})
 	return nil, getAuditLogOut{Entries: es}, err
 }

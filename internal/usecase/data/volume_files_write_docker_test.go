@@ -140,7 +140,7 @@ ln -s .. up`)
 		t.Errorf("after delete: %q %v", names, err)
 	}
 
-	audit, err := c.store.ListAudit(ctx, 50)
+	audit, err := c.store.ListAudit(ctx, domain.AuditFilter{Limit: 50})
 	if err != nil {
 		t.Fatal(err)
 	}
