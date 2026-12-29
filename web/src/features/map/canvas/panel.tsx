@@ -8,6 +8,7 @@ import { ServiceIcon } from "@/components/service-icon";
 import { providerPath, serviceLabel } from "@/features/sign-in/link";
 import { issueText, projectProblems, Replicas, serviceIssue, serviceState } from "@/features/map/topology";
 import { Button } from "@kipit-labs/kipitidy/button";
+import { useAccess } from "@/lib/access";
 import { cn } from "@/lib/utils";
 import { api, type ServerTopology, type TopoProject, type TopoService } from "@/api";
 import { portLabel, publicPorts } from "@/features/services/reach";
@@ -104,7 +105,7 @@ export function NodePanel({ node, servers, onClose }: { node: MapNode; servers: 
               <Replicas nodes={svc.containers} networks={networks} />
             </Field>
           )}
-          <ServiceActions svc={svc} />
+          <ServiceActions svc={svc} projectId={project.id} />
           <Button asChild size="sm" variant="outline" className="w-full">
             <Link to={`/services/${svc.id}`}>
               Open service
@@ -251,7 +252,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Deploy, restart, stop or start the service, like on its page. */
-function ServiceActions({ svc }: { svc: TopoService }) {
+function ServiceActions({ svc, projectId }: { svc: TopoService; projectId: string }) {
+  const { can } = useAccess();
   const qc = useQueryClient();
   const run = useMutation({
     meta: { error: "Couldn't do that" },
@@ -264,6 +266,7 @@ function ServiceActions({ svc }: { svc: TopoService }) {
   });
   const deployed = svc.containers.length > 0;
   if (svc.preview === "only") return <p className="text-sm text-muted-foreground">Runs in previews only.</p>;
+  if (!can(projectId, "deploy")) return null;
   return (
     <div className="flex flex-wrap gap-2">
       <Button size="sm" loading={run.isPending && run.variables === "deploy"} onClick={() => run.mutate("deploy")}>

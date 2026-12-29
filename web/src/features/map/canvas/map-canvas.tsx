@@ -11,6 +11,7 @@ import { Dialog, DialogContent } from "@kipit-labs/kipitidy/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@kipit-labs/kipitidy/dropdown-menu";
 import { NewProjectDialog } from "@/features/projects/Projects";
 import { CreateNetworkForm } from "@/features/settings/Networks";
+import { useAccess } from "@/lib/access";
 import { cn } from "@/lib/utils";
 import { api, type CanvasPoint, type ServerTopology } from "@/api";
 import { buildGraph, nodeKey, shownEdges, untangle, type EdgeKind, type MapNode } from "./build";
@@ -57,6 +58,8 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
   const [view3d, setView3d] = useState(auth.data?.user?.preferences?.mapView === "3d");
   const saved = layout.data?.positions;
   const edits = useCanvasEdits(servers);
+  const { admin, has } = useAccess();
+  const canAddProject = !projectId && has("create-projects");
 
   const save = useMutation({
     meta: { error: "Couldn't save the layout" },
@@ -97,6 +100,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
       (n) => (latest.has(n.id) ? 0 : 1),
     );
     setNodes(fitted);
+    if (!admin) return; // the layout is everyone's: a member's moves last until they leave
     const byId = new Map(fitted.map((n) => [n.id, n]));
     const positions: Record<string, CanvasPoint> = {};
     for (const id of [...dragged.map((n) => n.id), ...moved]) {
@@ -164,7 +168,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
             <Box data-icon="inline-start" />
             3D
           </Button>
-          {Object.keys(saved).length > 0 && (
+          {admin && Object.keys(saved).length > 0 && (
             <ConfirmDialog
               trigger={
                 <Button variant="ghost" size="sm" className="h-6 px-1.5 text-xs text-muted-foreground">
@@ -180,26 +184,30 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
           )}
         </Panel>
         <Panel position="top-right" className={cn(opened && "invisible")}>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm">
-                <Plus data-icon="inline-start" />
-                Add
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {!projectId && (
-                <DropdownMenuItem onSelect={() => setAdding("project")}>
-                  <FolderPlus />
-                  Project
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem onSelect={() => setAdding("network")}>
-                <Network />
-                Network
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {(admin || canAddProject) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm">
+                  <Plus data-icon="inline-start" />
+                  Add
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {canAddProject && (
+                  <DropdownMenuItem onSelect={() => setAdding("project")}>
+                    <FolderPlus />
+                    Project
+                  </DropdownMenuItem>
+                )}
+                {admin && (
+                  <DropdownMenuItem onSelect={() => setAdding("network")}>
+                    <Network />
+                    Network
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           <NewProjectDialog stay open={adding === "project"} onOpenChange={(o) => !o && setAdding(null)} />
         </Panel>
         <Panel position="bottom-center" className="rounded-md bg-card/80 px-2 py-1 text-[11px] text-muted-foreground backdrop-blur max-sm:hidden">

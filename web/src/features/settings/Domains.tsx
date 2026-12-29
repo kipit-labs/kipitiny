@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Globe, Plus, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useContext, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CloudflareIcon } from "@/components/brand-icons";
 import { ErrorText, Tag } from "@/components/common";
@@ -23,25 +23,26 @@ import {
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { timeAgo } from "@/lib/format";
 import { api, type Domain } from "@/api";
-import { SettingsPage } from "./page";
+import { SettingsPage, SettingsReadOnly } from "./page";
 import { Mono } from "@kipit-labs/kipitidy/mono";
 
 const cloudflareIcon = <CloudflareIcon className="text-[#F38020]" />;
 
 /** Base domains for service addresses, and the Cloudflare token that keeps their DNS in sync. */
 export function DomainsPage() {
+  const readOnly = useContext(SettingsReadOnly);
   const domains = useQuery({ queryKey: ["domains"], queryFn: api.domains });
 
   return (
     <SettingsPage actions={!!domains.data?.length && <AddDomainDialog />}>
-      <CloudflareCard />
+      {!readOnly && <CloudflareCard />}
       <ErrorText error={domains.error} />
       {domains.data?.length === 0 ? (
         <EmptyState
           icon={Globe}
           title="No domains yet"
           description="Add a domain you own to give services public addresses on it."
-          action={<AddDomainDialog />}
+          action={!readOnly && <AddDomainDialog />}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -55,6 +56,7 @@ export function DomainsPage() {
 }
 
 function DomainCard({ domain: d }: { domain: Domain }) {
+  const readOnly = useContext(SettingsReadOnly);
   const qc = useQueryClient();
   const refresh = () => qc.invalidateQueries({ queryKey: ["domains"] });
   const remove = useMutation({ meta: { error: "Couldn't remove the domain" }, mutationFn: api.deleteDomain, onSuccess: refresh });
@@ -80,7 +82,7 @@ function DomainCard({ domain: d }: { domain: Domain }) {
         </div>
         {d.cloudflare && d.proxied && <Tag>proxied</Tag>}
       </div>
-      {d.cloudflare && (
+      {d.cloudflare && !readOnly && (
         <>
           <CheckboxField
             label="Proxied"
@@ -109,17 +111,19 @@ function DomainCard({ domain: d }: { domain: Domain }) {
       )}
       <div className="mt-auto flex items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">Added {timeAgo(d.createdAt)}</p>
-        <ConfirmDialog
-          trigger={
-            <Button variant="ghost" size="icon-sm" title="Remove" aria-label="Remove" className="text-muted-foreground hover:text-destructive">
-              <Trash2 />
-            </Button>
-          }
-          title={`Remove ${d.name}?`}
-          description="It's only removed from this list: services using it keep their domain."
-          confirmLabel="Remove"
-          onConfirm={() => remove.mutate(d.id)}
-        />
+        {!readOnly && (
+          <ConfirmDialog
+            trigger={
+              <Button variant="ghost" size="icon-sm" title="Remove" aria-label="Remove" className="text-muted-foreground hover:text-destructive">
+                <Trash2 />
+              </Button>
+            }
+            title={`Remove ${d.name}?`}
+            description="It's only removed from this list: services using it keep their domain."
+            confirmLabel="Remove"
+            onConfirm={() => remove.mutate(d.id)}
+          />
+        )}
       </div>
     </Card>
   );

@@ -47,6 +47,14 @@ test("invite a member to view one project: they see only it, read-only", async (
     await member.getByRole("tab", { name: "Jobs" }).click();
     await expect(member.getByRole("tabpanel", { name: "Jobs" })).toBeVisible();
     await expect(member.getByRole("button", { name: "New job" })).toHaveCount(0);
+
+    // The map shows the project and its service, without what changes them.
+    await member.goto("/map");
+    await main.getByText("web", { exact: true }).click();
+    const details = main.getByRole("complementary", { name: "Details" });
+    await expect(details.getByRole("link", { name: "Open service" })).toBeVisible();
+    await expect(details.getByRole("button", { name: /^(Deploy|Restart|Stop)$/ })).toHaveCount(0);
+    await expect(main.getByRole("button", { name: `Add a service to ${shop}` })).toHaveCount(0);
   } finally {
     await member.context().close();
     const api = await adminAPI(baseURL);
@@ -102,21 +110,31 @@ test("a member who may only see the settings finds nothing to press the server w
   const member = await otherPage(browser, errors);
   try {
     await add("/api/networks", { name });
+    const domain = `${name}.example.com`;
+    await add("/api/domains", { name: domain });
     await add("/api/git-providers", { kind: "gitlab", name, clientId: "app", clientSecret: "secret" });
     await add("/api/notifications/channels", { kind: "discord", name, config: { webhookUrl: "https://discord.com/api/webhooks/1/x" }, events: [], enabled: true });
-    const features = ["storage", "registries", "git-providers", "secret-providers", "servers", "networks", "notifications", "sign-in-providers"];
+    const features = ["storage", "registries", "git-providers", "secret-providers", "servers", "networks", "domains", "notifications", "sign-in-providers"];
     const { token } = await (await api.post("/api/invites", { data: { role: "member", features, grants: {} } })).json();
     const joined = await member.request.post("/api/auth/invite/accept", { data: { token, username, password: PASSWORD } });
     expect(joined.ok(), `accept invite: ${await joined.text()}`).toBeTruthy();
 
+    // As in a zone of Cloudflare, whose proxy an admin turns on and off.
+    await member.route("**/api/domains", async (route) => {
+      const domains: { name: string }[] = await (await route.fetch()).json();
+      await route.fulfill({ json: domains.map((d) => (d.name === domain ? { ...d, cloudflare: true, proxied: true } : d)) });
+    });
+
     const main = member.getByRole("main");
     const actions = main.getByRole("button", {
-      name: /^(Add|Authorize|Check|Connect|Create|Delete|Disconnect|Edit|Encrypt|Find backups|Link|Remove|Save|Send|Show key|Terminal|Test)/,
+      name: /^(Add|Authorize|Check|Connect|Create|Delete|Disconnect|Edit|Encrypt|Find backups|Link|Remove|Save|Send|Show key|Sync|Terminal|Test)/,
     });
-    // What each page shows once loaded, then none of its actions. Domains & DNS still shows its own (#691).
+    // What each page shows once loaded, then none of its actions, nor an error for what only admins read.
     const pages: [string, string][] = [
       ["/servers", "the manager's own Docker"],
       ["/networks", name],
+      ["/domains", domain],
+      ["/map", "3D"],
       ["/storage", "Local disk"],
       ["/git-providers", name],
       ["/registries", "No private registries"],
@@ -132,6 +150,8 @@ test("a member who may only see the settings finds nothing to press the server w
       await expect(main.getByRole("status", { name: "Loading" })).toHaveCount(0);
       if (shown) await expect(main.getByText(shown, { exact: true }).first()).toBeVisible();
       await expect(actions, path).toHaveCount(0);
+      await expect(main.getByText(/forbidden|admins only/i), path).toHaveCount(0);
+      if (path === "/domains") await expect(main.getByRole("checkbox")).toHaveCount(0);
     }
     // Its settings are fields, saved by a bar that shows once they change.
     await expect(main.getByLabel("Cloudflare tunnel token")).toHaveCount(0);
