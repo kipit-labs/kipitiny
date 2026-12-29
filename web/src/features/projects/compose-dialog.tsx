@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FloatingTextarea } from "@kipit-labs/kipitidy/floating-textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kipit-labs/kipitidy/tabs";
 import { useDocsUrl } from "@/lib/docs";
+import { cn } from "@/lib/utils";
 import { api, type ComposePlan } from "../../api";
 
 /** Shows a project (or one service) as a docker-compose file, and exports it
@@ -25,7 +26,8 @@ export function ComposeDialog({ projectId, service, canImport = false }: { proje
       <DialogTrigger asChild>
         <Button size="sm" variant="outline">
           <FileCode data-icon="inline-start" />
-          Compose
+          {/* An app has three more buttons next to it: on phones they fill the line. */}
+          <span className={cn(service && "max-sm:sr-only")}>Compose</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-3xl">
