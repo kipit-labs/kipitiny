@@ -11,6 +11,7 @@ import {
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { toast } from "sonner";
+import { UnsavedGuard } from "@/features/layout/unsaved-guard";
 import { UpdateNotice, UpdateProvider } from "@/features/layout/update";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@kipit-labs/kipitidy/dropdown-menu";
 import {
@@ -117,6 +118,7 @@ function App({ username }: { username: string }) {
         {import.meta.env.MODE === "demo" && <DemoBanner />}
         <SaveBarHost>
           <Outlet />
+          <UnsavedGuard />
         </SaveBarHost>
       </SidebarInset>
     </SidebarProvider>

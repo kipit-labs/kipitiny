@@ -9,9 +9,11 @@ import { Notice } from "@/components/notice";
 import { DangerZone } from "@kipit-labs/kipitidy/danger-zone";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
+import { useUnsaved } from "@kipit-labs/kipitidy/save-bar";
 import { StatCard } from "@kipit-labs/kipitidy/stat-card";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { DataTab } from "@/features/data/data-tab";
+import { deleted } from "@/features/layout/leaves-forms";
 import { PageBody, PageHeader } from "@/features/layout/page-header";
 import { JobsTab } from "@/features/services/jobs";
 import { LiveLogs } from "@/features/services/logs";
@@ -63,6 +65,8 @@ export function Service() {
   });
   const deploying = deployments.data?.some((d) => d.status === "running") ?? false;
   const [selected, setSelected] = useState<string | null>(null);
+  const unsaved = useUnsaved();
+  const [deployingSaved, setDeployingSaved] = useState(false);
   const [tab, setTab] = useTab(["overview", "deployments", "logs", "terminal", "data", "files", "objects", "environment", "jobs", "backups", "analytics", "errors", "settings"], "overview");
   const git = useProjectGit(service.data?.projectId ?? "");
   const gitManaged = !!git.data;
@@ -85,10 +89,11 @@ export function Service() {
     mutationFn: () => api.deploy(id),
     onSuccess: (d) => {
       setSelected(d.id);
-      setTab("deployments");
+      if (!unsaved) setTab("deployments"); // the edits stay on screen
       refresh();
     },
   });
+  const askDeploy = () => (unsaved ? setDeployingSaved(true) : deploy.mutate());
   const action = useMutation({
     meta: { error: "Couldn't change the service state" },
     mutationFn: (a: "start" | "stop" | "restart") => api.serviceAction(id, a),
@@ -97,7 +102,7 @@ export function Service() {
   const remove = useMutation({
     meta: { error: "Couldn't delete the service" },
     mutationFn: (confirm: string) => api.deleteService(id, confirm),
-    onSuccess: () => navigate(`/projects/${service.data?.projectId}`),
+    onSuccess: () => navigate(`/projects/${service.data?.projectId}`, deleted),
   });
 
   const svc = service.data;
@@ -168,11 +173,19 @@ export function Service() {
               </>
             )}
             {svc.preview !== "only" && may("deploy") && (
-              <Button size="sm" loading={deploying} disabled={busy} onClick={() => deploy.mutate()}>
+              <Button size="sm" loading={deploying} disabled={busy} onClick={askDeploy}>
                 <Rocket data-icon="inline-start" />
                 {deploying ? "Deploying" : "Deploy"}
               </Button>
             )}
+            <ConfirmDialog
+              open={deployingSaved}
+              onOpenChange={setDeployingSaved}
+              title="Deploy without your unsaved changes?"
+              confirmLabel="Deploy"
+              destructive={false}
+              onConfirm={() => deploy.mutate()}
+            />
           </>
         }
       />
@@ -206,7 +219,7 @@ export function Service() {
               <span>{problem.short === problem.text ? problem.text : `${problem.short}: ${problem.text}`}</span>
             </p>
             {svc.routePending && may("deploy") && (
-              <Button size="xs" variant="outline" loading={deploying} disabled={busy} onClick={() => deploy.mutate()} className="shrink-0">
+              <Button size="xs" variant="outline" loading={deploying} disabled={busy} onClick={askDeploy} className="shrink-0">
                 <Rocket data-icon="inline-start" />
                 Deploy now
               </Button>
@@ -216,7 +229,7 @@ export function Service() {
         {svc.deployPending && !svc.routePending && !deploying && (
           <Notice icon={Clock} tone="warn" text="Changes waiting for a deploy">
             {may("deploy") && (
-              <Button size="xs" variant="outline" disabled={busy} onClick={() => deploy.mutate()}>
+              <Button size="xs" variant="outline" disabled={busy} onClick={askDeploy}>
                 <Rocket data-icon="inline-start" />
                 Deploy now
               </Button>

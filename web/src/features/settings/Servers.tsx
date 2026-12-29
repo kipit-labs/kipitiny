@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, ChevronRight, Cloud, FolderKanban, Globe, HardDrive, Server as ServerIcon, Trash2 } from "lucide-react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { deleted } from "@/features/layout/leaves-forms";
 import { ErrorText, StateBadge, Tag } from "@/components/common";
 import { DangerZone } from "@kipit-labs/kipitidy/danger-zone";
 import { IconTile } from "@kipit-labs/kipitidy/icon-tile";
@@ -81,13 +82,13 @@ export function ServerPage() {
     mutationFn: api.deleteServer,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["servers"] });
-      navigate("/servers");
+      navigate("/servers", deleted);
     },
   });
   const s = servers.data?.find((x) => x.id === id);
   const crumbs = [{ label: "Servers", to: "/servers" }, { label: s?.name ?? <Spinner className="size-3.5" /> }];
 
-  if (servers.data && !s) return <Navigate to="/servers" replace />;
+  if (servers.data && !s) return <Navigate to="/servers" replace {...deleted} />;
   if (!s)
     return (
       <>

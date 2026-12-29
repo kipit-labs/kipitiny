@@ -44,7 +44,10 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     const id = setInterval(async () => {
       try {
         const s = await api.status();
-        if (s.version !== version) return window.location.reload();
+        if (s.version !== version) {
+          clearInterval(id); // asked once when the page has unsaved changes
+          return window.location.reload();
+        }
         qc.setQueryData(["status"], s); // moves the download bar
         if (wentDown) stop("The update failed; the previous version was restored");
         else if (!s.update.updating && s.update.error) setWaiting(false);

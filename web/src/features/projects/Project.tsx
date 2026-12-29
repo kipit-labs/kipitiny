@@ -12,6 +12,7 @@ import { StatCard } from "@kipit-labs/kipitidy/stat-card";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { RenameCard } from "@/features/services/rename-card";
 import { TagFilter, TagsCard, useTagFilter } from "@/components/tags";
+import { deleted } from "@/features/layout/leaves-forms";
 import { PageBody, PageHeader } from "@/features/layout/page-header";
 import { memoryOf, useUsage } from "@/features/services/usage";
 import { Button } from "@kipit-labs/kipitidy/button";
@@ -100,7 +101,7 @@ export function Project() {
     mutationFn: (confirm: string) => api.deleteProject(id, confirm),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["projects"] });
-      navigate("/projects");
+      navigate("/projects", deleted);
     },
   });
 
