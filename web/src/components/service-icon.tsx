@@ -32,11 +32,11 @@ export type Logos = { logos: Record<string, Logo>; aliases: Record<string, strin
 
 const builtins: Logos = { logos: serviceLogos, aliases: builtinAliases };
 
-/** A template's logo, drawn as an image: an SVG in <img> never runs scripts. */
+/** A template's logo, drawn as an image: an SVG in <img> never runs scripts. Sized here: parents that size their icons do so for <svg> only. */
 function imageLogo(l: TemplateLogo): Logo {
   const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(l.svg)}`;
   const Icon = ({ className, "aria-label": label }: SVGProps<SVGSVGElement>) => (
-    <img src={src} alt={label ?? ""} className={cn("object-contain", className)} draggable={false} />
+    <img src={src} alt={label ?? ""} className={cn("size-4 shrink-0 object-contain", className)} draggable={false} />
   );
   return { label: l.label, color: l.color, Icon };
 }
