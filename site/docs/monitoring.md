@@ -75,7 +75,8 @@ a project synced from git can only set it there.
 
 - **Path** (default `/`), **interval** 30 s to 1 h (default 60 s), **timeout**
   1 to 60 s (default 10 s, shorter than the interval).
-- **Expected status**: a given HTTP status, or by default anything below 400.
+- **Expected status**: a given HTTP status, or by default anything below 400. Redirects
+  are not followed.
 - The service is **down** after 3 failed checks in a row, and **up** again after
   2 successful ones, so one slow answer doesn't flood the channels
   (`uptime.down`, `uptime.up`).

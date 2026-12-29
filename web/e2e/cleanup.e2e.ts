@@ -54,3 +54,46 @@ test("a cleanup that includes named volumes asks first, the safe ones don't", as
   await expect.poll(() => runs).toBe(2);
   await expect(dialog).toBeHidden();
 });
+
+test("set when the cleanup runs and what it removes", async ({ page, account: _ }) => {
+  // Stubbed: the settings are the whole manager's.
+  let settings: Record<string, unknown> = {
+    enabled: false, cron: "0 5 * * 0", minAgeHours: 24, images: "dangling", volumes: "off",
+    buildCache: false, containers: false, networks: false, keepDeployments: 0,
+  };
+  await page.route("**/api/cleanup", async (route) => {
+    if (route.request().method() === "PUT") settings = route.request().postDataJSON();
+    await route.fulfill({ json: { settings, running: false } });
+  });
+
+  await sidebar(page, "Cleanup");
+  const main = page.getByRole("main");
+  const when = main.getByRole("combobox", { name: "When" });
+  await expect(when).toHaveCount(0);
+  // The switch saves at once.
+  await main.getByRole("switch", { name: "Run on a schedule" }).click();
+  await expect(when).toContainText("weekly, Sunday 05:00 UTC");
+  expect(settings.enabled).toBe(true);
+
+  await when.click();
+  await page.getByRole("option", { name: "on a custom schedule" }).click();
+  await main.getByRole("textbox", { name: "Cron expression" }).fill("30 4 * * *");
+  await main.getByRole("spinbutton", { name: "Only older than (hours)" }).fill("48");
+  const kept = main.getByRole("spinbutton", { name: "Deployments kept per service" });
+  // None trimmed: it says so rather than 0.
+  await expect(kept).toHaveAttribute("placeholder", "all");
+  await kept.fill("20");
+  await main.getByRole("switch", { name: "Build cache" }).click();
+  await main.getByRole("radiogroup", { name: "Unused volumes" }).getByRole("radio", { name: /^Remove unnamed/ }).click();
+  const unsaved = page.getByRole("region", { name: "Unsaved changes" });
+  await unsaved.getByRole("button", { name: "Save" }).click();
+  await expect(unsaved).toHaveCount(0);
+  expect(settings).toMatchObject({ enabled: true, cron: "30 4 * * *", minAgeHours: 48, keepDeployments: 20, buildCache: true, volumes: "anonymous" });
+
+  // A reset puts the saved schedule back, preset or not.
+  await when.click();
+  await page.getByRole("option", { name: /^weekly/ }).click();
+  await expect(main.getByRole("textbox", { name: "Cron expression" })).toHaveCount(0);
+  await unsaved.getByRole("button", { name: "Reset" }).click();
+  await expect(main.getByRole("textbox", { name: "Cron expression" })).toHaveValue("30 4 * * *");
+});

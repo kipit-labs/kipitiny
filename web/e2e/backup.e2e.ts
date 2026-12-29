@@ -97,3 +97,42 @@ test("go back to the moment before a row was lost", async ({ page, account }) =>
   await page.getByRole("definition").getByRole("link", { name: "db", exact: true }).click();
   await expect((await sql(page, "select item from entries;")).getByRole("cell", { name: "rent" })).toBeVisible();
 });
+
+test("schedule backups with a preset, then on a cron of one's own", async ({ page, account }) => {
+  await newProject(page, account.project("shop"));
+  await page.getByRole("main").getByRole("button", { name: "New service" }).first().click();
+  await page.getByRole("button", { name: /^PostgreSQL/ }).click();
+  const form = page.getByRole("dialog", { name: "New PostgreSQL database" });
+  await form.getByLabel("Name").fill("db");
+  await form.getByRole("button", { name: "Create & deploy" }).click();
+  await expect(page.getByRole("main").getByText("healthy", { exact: true })).toBeVisible({ timeout: 90_000 });
+  await page.getByRole("tab", { name: "Backups" }).click();
+  const backups = page.getByRole("tabpanel", { name: "Backups" });
+
+  await backups.getByRole("button", { name: "Add schedule" }).click();
+  const create = page.getByRole("dialog", { name: "New backup schedule" });
+  await expect(create.getByRole("combobox", { name: "Storage" })).toContainText("Local disk");
+  await create.getByRole("combobox", { name: "When" }).click();
+  await page.getByRole("option", { name: "every 6 hours" }).click();
+  await expect(create.getByRole("textbox", { name: "Cron expression" })).toHaveCount(0);
+  await create.getByRole("button", { name: "Add schedule" }).click();
+  await expect(create).toBeHidden();
+  await expect(backups.getByText("Every 6 hours")).toBeVisible();
+
+  await backups.getByRole("button", { name: "Edit" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit backup schedule" });
+  await edit.getByRole("combobox", { name: "When" }).click();
+  await page.getByRole("option", { name: "on a custom schedule" }).click();
+  await edit.getByRole("textbox", { name: "Cron expression" }).fill("15 2 * * 1");
+  await edit.getByRole("spinbutton", { name: "Daily" }).fill("14");
+  await edit.getByRole("switch", { name: "Test every backup" }).click();
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(edit).toBeHidden();
+  await expect(backups.getByText("keep 14 daily, 4 weekly, 6 monthly")).toBeVisible();
+  await expect(backups.getByText("restore-tested")).toHaveCount(0);
+
+  // Reopened, a cron that is no preset's shows as it is.
+  await backups.getByRole("button", { name: "Edit" }).click();
+  await expect(edit.getByRole("combobox", { name: "When" })).toContainText("on a custom schedule");
+  await expect(edit.getByRole("textbox", { name: "Cron expression" })).toHaveValue("15 2 * * 1");
+});

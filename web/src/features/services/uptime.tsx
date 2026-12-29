@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, HeartPulse, Pencil, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { SettingRows, SwitchRow } from "@/components/card-parts";
 import { Empty, StateBadge } from "@/components/common";
-import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
+import { Sentence, SentenceInput } from "@kipit-labs/kipitidy/sentence";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Sparkline } from "@/features/services/usage";
@@ -180,32 +181,48 @@ function UptimeDialog({ svc, uptime }: { svc: Service; uptime: Uptime }) {
         <form onSubmit={onSubmit} className="contents">
           <DialogHeader>
             <DialogTitle>Uptime check</DialogTitle>
-            <DialogDescription>
-              kipitiny requests https://{svc.domain || "…"}
-              {form.path || "/"} on an interval. After 3 failures in a row, the channels of uptime events are notified.
-            </DialogDescription>
+            <DialogDescription>3 failures in a row mark it down and notify.</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FloatingInput label="Path" required value={form.path} onChange={set("path")} className="font-mono sm:col-span-2" />
-            <FloatingInput label="Interval (seconds)" type="number" min={30} max={3600} required value={form.interval} onChange={set("interval")} />
-            <FloatingInput label="Timeout (seconds)" type="number" min={1} max={60} required value={form.timeout} onChange={set("timeout")} />
-            <FloatingInput
-              label="Expected status"
+          <FloatingInput label={`Path on ${svc.domain || "the app"}`} required value={form.path} onChange={set("path")} inputClassName="font-mono" />
+          <Sentence>
+            Check every{" "}
+            <SentenceInput
               type="number"
-              min={100}
-              max={599}
-              value={form.status}
-              onChange={set("status")}
-              description="Empty accepts any status below 400. Redirects are not followed."
-              className="sm:col-span-2"
+              aria-label="Interval (seconds)"
+              suffix="seconds"
+              required
+              min={30}
+              max={3600}
+              value={form.interval}
+              error={form.interval && (Number(form.interval) < 30 || Number(form.interval) > 3600) && "From 30 to 3600 seconds."}
+              onChange={set("interval")}
             />
-            <CheckboxField
-              label="Enabled"
-              checked={form.enabled}
-              onCheckedChange={(enabled) => setForm({ ...form, enabled })}
-              className="sm:col-span-2"
+            , fail after{" "}
+            <SentenceInput
+              type="number"
+              aria-label="Timeout (seconds)"
+              suffix="seconds"
+              required
+              min={1}
+              max={60}
+              value={form.timeout}
+              error={form.timeout && (Number(form.timeout) < 1 || Number(form.timeout) > 60) && "From 1 to 60 seconds."}
+              onChange={set("timeout")}
             />
-          </div>
+            .
+          </Sentence>
+          <FloatingInput
+            label="Expected status"
+            type="number"
+            min={100}
+            max={599}
+            value={form.status}
+            onChange={set("status")}
+            description="Empty: any below 400."
+          />
+          <SettingRows label="Options">
+            <SwitchRow title="Enabled" checked={form.enabled} onCheckedChange={(enabled) => setForm({ ...form, enabled })} />
+          </SettingRows>
           <DialogFooter className="sm:justify-between">
             {uptime.check ? (
               <ConfirmDialog
