@@ -30,7 +30,7 @@
   it counts. Local disk or any S3-compatible bucket, optional encryption, cron schedules with retention.
 - **MCP server** built in: Claude Code, Cursor or any MCP client can check on apps, read logs, deploy, back up
   and query a database, with scoped tokens and every call in the audit log.
-- **Small**: one static Go binary with the UI embedded and SQLite for state. About 15&nbsp;MB of memory and
+- **Small**: one static Go binary with the UI embedded and SQLite for state. A small memory footprint and
   no CPU at rest; remote Docker hosts over SSH.
 
 ## Screenshots
