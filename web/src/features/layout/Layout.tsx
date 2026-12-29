@@ -3,18 +3,15 @@ import {
   DatabaseBackup,
   ExternalLink,
   FolderKanban,
-  LoaderCircle,
   LogOut,
   SlidersHorizontal,
   UserRound,
   Waypoints,
-  TriangleAlert,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { toast } from "sonner";
-import { UpdateDialog } from "@/features/layout/update-dialog";
-import { Button } from "@kipit-labs/kipitidy/button";
+import { UpdateNotice, UpdateProvider } from "@/features/layout/update";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@kipit-labs/kipitidy/dropdown-menu";
 import {
   Sidebar,
@@ -37,7 +34,7 @@ import { Tip } from "@kipit-labs/kipitidy/tooltip";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "@/features/layout/logo";
 import { DemoBanner } from "@/demo/banner";
-import { api, type Branding, type Status } from "../../api";
+import { api, type Branding } from "../../api";
 import { useAccess } from "@/lib/access";
 import { friendlyError } from "@/lib/errors";
 import { BrandingPreview, defaultBrandName, useApplyBranding, useBranding } from "@/lib/branding";
@@ -63,7 +60,9 @@ export function Layout() {
   if (!auth.data.user) return <Login sso={auth.data.sso} ssoOnly={auth.data.ssoRequired} />;
   return (
     <BrandingPreview.Provider value={setPreview}>
-      <App username={auth.data.user.username} />
+      <UpdateProvider>
+        <App username={auth.data.user.username} />
+      </UpdateProvider>
     </BrandingPreview.Provider>
   );
 }
@@ -182,131 +181,6 @@ function SettingsNav() {
       </SidebarGroup>
     );
   });
-}
-
-function DownloadBar({ version, bytes, totalBytes }: { version?: string; bytes: number; totalBytes: number }) {
-  const percent = Math.floor((100 * bytes) / totalBytes);
-  return (
-    <>
-      <div className="flex items-center gap-2">
-        <LoaderCircle className="size-3.5 shrink-0 animate-spin" />
-        <span>Downloading {version}</span>
-        <span className="ml-auto text-muted-foreground tabular-nums">{percent}%</span>
-      </div>
-      <div
-        role="progressbar"
-        aria-label="Image download"
-        aria-valuenow={percent}
-        className="mt-2 h-1 overflow-hidden rounded-full bg-border"
-      >
-        <div className="h-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
-      </div>
-    </>
-  );
-}
-
-const UPDATE_GIVE_UP_MS = 10 * 60_000;
-
-/** Offers a newer published version and follows the manager's restart. */
-function UpdateNotice() {
-  const qc = useQueryClient();
-  const status = useQuery({ queryKey: ["status"], queryFn: api.status, refetchInterval: 15_000 });
-  const update = status.data?.update;
-  const [waiting, setWaiting] = useState(false);
-  const from = useRef("");
-  const apply = useMutation({
-    meta: { error: "Couldn't start the update" },
-    mutationFn: api.applyUpdate,
-    onSuccess: (u) => {
-      from.current = u.current;
-      setWaiting(true);
-    },
-  });
-  const updating = waiting || !!update?.updating;
-
-  // The manager goes away while it's replaced: reload once another version
-  // answers. The same version answering after an outage means the new one
-  // failed its health check and the previous one was restored.
-  useEffect(() => {
-    if (!updating) return;
-    const start = Date.now();
-    const version = from.current || update?.current;
-    let wentDown = false;
-    const stop = (message: string) => {
-      setWaiting(false);
-      toast.error(message, { description: "The manager's log has the details." });
-    };
-    const id = setInterval(async () => {
-      try {
-        const s = await api.status();
-        if (s.version !== version) return window.location.reload();
-        qc.setQueryData(["status"], s); // moves the download bar
-        if (wentDown) stop("The update failed; the previous version was restored");
-        else if (!s.update.updating && s.update.error) setWaiting(false);
-      } catch {
-        wentDown = true;
-        // The restart can begin before a status without the download was read.
-        qc.setQueryData<Status>(["status"], (s) => s && { ...s, update: { ...s.update, download: undefined } });
-      }
-      if (Date.now() - start > UPDATE_GIVE_UP_MS) stop("The update is taking too long");
-    }, 1000);
-    return () => clearInterval(id);
-  }, [updating]); // runs per update attempt, not per status refresh
-
-  if (!update || (!update.available && !updating)) return null;
-  return (
-    <div className="mx-2 rounded-lg border bg-sidebar-accent/50 p-3 text-xs">
-      {update.download ? (
-        <DownloadBar version={update.latest} {...update.download} />
-      ) : updating ? (
-        <div className="flex items-center gap-2">
-          <LoaderCircle className="size-3.5 shrink-0 animate-spin" />
-          <span>Updating to {update.latest}. The page reloads when it's done.</span>
-        </div>
-      ) : (
-        <>
-          <div className="text-sm font-medium">Update available</div>
-          <div className="text-muted-foreground">
-            {update.current} → {update.latest} ·{" "}
-            <a
-              className="underline underline-offset-2"
-              href={`https://github.com/kipit-labs/kipitiny/releases/tag/${update.latest}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              notes
-            </a>
-          </div>
-          {update.notices?.some((n) => n.level === "warning") && (
-            <div className="mt-1 flex items-start gap-1 text-amber-600 dark:text-amber-400">
-              <TriangleAlert className="mt-px size-3.5 shrink-0" />
-              <span>
-                {update.notices.filter((n) => n.level === "warning").length === 1
-                  ? "1 warning"
-                  : `${update.notices.filter((n) => n.level === "warning").length} warnings`}
-                : read them before updating
-              </span>
-            </div>
-          )}
-          {update.canApply ? (
-            <UpdateDialog
-              trigger={
-                <Button size="sm" className="mt-2 w-full" disabled={apply.isPending}>
-                  Update now
-                </Button>
-              }
-              latest={update.latest!}
-              notices={update.notices}
-              onUpdate={() => apply.mutate()}
-            />
-          ) : (
-            <div className="mt-1 text-muted-foreground">{update.reason}</div>
-          )}
-          {update.error && <div className="mt-1 text-destructive">{update.error}</div>}
-        </>
-      )}
-    </div>
-  );
 }
 
 /** The manager's name and logo, an admin's own if set, and the running version. */

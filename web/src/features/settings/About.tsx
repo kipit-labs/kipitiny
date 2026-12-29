@@ -7,6 +7,7 @@ import { Loading } from "@kipit-labs/kipitidy/loading";
 import { StatCard } from "@kipit-labs/kipitidy/stat-card";
 import { Card } from "@kipit-labs/kipitidy/card";
 import { Help } from "@/components/help";
+import { UpdateButton, UpdateProgress } from "@/features/layout/update";
 import { useAccess } from "@/lib/access";
 import { formatBytes, timeAgo } from "@/lib/format";
 import { api, type Status } from "@/api";
@@ -85,16 +86,20 @@ export function Version() {
                     <span className="font-mono">{update.latest}</span> is available
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {update.canApply ? "Update from the banner in the sidebar; apps and databases keep running." : update.reason}
+                    {update.canApply ? "Apps and databases keep running." : update.reason}
                   </p>
                 </div>
-                <Button variant="outline" size="sm" asChild>
-                  <a href={`https://github.com/kipit-labs/kipitiny/releases/tag/${update.latest}`} target="_blank" rel="noreferrer">
-                    Release notes
-                    <ExternalLink data-icon="inline-end" />
-                  </a>
-                </Button>
+                <div className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
+                  <Button variant="outline" size="sm" asChild>
+                    <a href={`https://github.com/kipit-labs/kipitiny/releases/tag/${update.latest}`} target="_blank" rel="noreferrer">
+                      Release notes
+                      <ExternalLink data-icon="inline-end" />
+                    </a>
+                  </Button>
+                  <UpdateButton />
+                </div>
               </div>
+              <UpdateProgress />
             </Card>
           )}
           {update.error && <p className="text-sm text-destructive">{update.error}</p>}
