@@ -32,6 +32,10 @@ gets ready, the new containers are removed and the old version keeps serving.
   (passwords stored bcrypt-hashed, or password manager references fetched at
   each deploy), an IP allowlist, a per-IP rate limit and custom response headers
   (e.g. `X-Robots-Tag: noindex` for staging). They apply from the next deploy.
+- Saved settings that only apply at the next deploy show on the service's page
+  as **Changes waiting for a deploy**, with a button that deploys them
+  (`deployPending` in the API and `get_app_status`). Changes to the project's
+  shared variables don't.
 
 A **reconciler** keeps Docker matching the store every 30 s, shortly after any
 change, and whenever a managed container dies or is removed: missing replicas

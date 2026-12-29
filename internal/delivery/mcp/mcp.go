@@ -122,7 +122,7 @@ func newServer(c *app.App, version string, dryRun bool) *mcp.Server {
 	addTool(s, &mcp.Tool{Name: "get_deployment_log", Annotations: readOnly,
 		Description: "The log of a deployment (pull, readiness, errors): a service's latest one, or one by ID from get_app_status."}, t.getDeploymentLog)
 	addTool(s, &mcp.Tool{Name: "get_app_status", Annotations: readOnly,
-		Description: "Status of one service: containers and health, settings (secrets masked), the last deployments with errors, current CPU/memory/network use, uptime check results."}, t.getAppStatus)
+		Description: "Status of one service: containers and health, settings (secrets masked; deployPending: some saved ones wait for a deploy), the last deployments with errors, current CPU/memory/network use, uptime check results."}, t.getAppStatus)
 	addTool(s, &mcp.Tool{Name: "get_logs", Annotations: readOnly,
 		Description: "Recent log lines of a service's running containers, optionally filtered by a case-insensitive substring."}, t.getLogs)
 	addTool(s, &mcp.Tool{Name: "deploy",

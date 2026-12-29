@@ -209,12 +209,7 @@ func (a *applier) prepareService(ctx context.Context, name string, in ServiceInp
 		return nil
 	}
 	if len(fields) > 0 {
-		// Scaling, the icon, analytics, sleep mode and the start order apply without a
-		// deploy.
-		needsDeploy := slices.ContainsFunc(fields, func(f string) bool {
-			return f != "replicas" && f != "icon" && f != "tags" && f != "anonymize" && f != "analytics" && f != "sleepAfter" && f != "dependsOn" && f != "networks" &&
-				(f != "files" || !old.Kind.IsDatabase()) // init scripts run on an empty database only
-		})
+		needsDeploy := slices.ContainsFunc(fields, func(f string) bool { return !appliesLive(f, old.Kind) })
 		a.updates = append(a.updates, pendingUpdate{id: old.ID, name: name, patch: patch, deploy: needsDeploy})
 	}
 	if uptimeChanged {

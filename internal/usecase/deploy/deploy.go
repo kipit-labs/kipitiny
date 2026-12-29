@@ -174,16 +174,20 @@ func (c *Deployer) startDeploy(ctx context.Context, serviceID string, req deploy
 		unlock()
 		return domain.Deployment{}, err
 	}
+	setting := svc.Image
 	if req.image != "" {
 		svc.Image = req.image
 	}
-	image := svc.Image
+	if req.keep {
+		setting = req.image
+	}
 	d := domain.Deployment{
-		ServiceID: svc.ID,
-		Status:    domain.DeploymentRunning,
-		Image:     image,
-		GitCommit: req.commit,
-		Config:    svc,
+		ServiceID:    svc.ID,
+		Status:       domain.DeploymentRunning,
+		Image:        svc.Image,
+		ServiceImage: setting,
+		GitCommit:    req.commit,
+		Config:       svc,
 	}
 	if a, ok := identity.ActorFrom(ctx); ok {
 		d.TriggeredBy = a.String()
@@ -236,14 +240,15 @@ func (c *Deployer) runDeploy(project domain.Project, svc domain.Service, dep dom
 		logf("Deployment succeeded in %s", time.Since(start).Round(time.Millisecond))
 		log.Info("deployment succeeded")
 	}
-	// The deploy context may be cancelled; recording the outcome must not be.
-	if err := c.store.FinishDeployment(context.WithoutCancel(ctx), dep.ID, status, msg); err != nil && !errors.Is(err, domain.ErrNotFound) {
-		log.Error("cannot record deployment result", "err", err)
-	}
+	// Before the outcome: once deployed, no setting waits for a deploy.
 	if err == nil && req.keep {
 		if err := c.store.SetServiceImage(context.WithoutCancel(ctx), svc.ID, req.image); err != nil && !errors.Is(err, domain.ErrNotFound) {
 			log.Error("cannot record the deployed image", "err", err)
 		}
+	}
+	// The deploy context may be cancelled; recording the outcome must not be.
+	if err := c.store.FinishDeployment(context.WithoutCancel(ctx), dep.ID, status, msg); err != nil && !errors.Is(err, domain.ErrNotFound) {
+		log.Error("cannot record deployment result", "err", err)
 	}
 
 	e := notify.Event{

@@ -40,6 +40,9 @@ type Deployment struct {
 	// TriggeredBy is who started it: user:<name> or token:<name>; empty
 	// for older deployments.
 	TriggeredBy string `bun:"triggered_by" json:"triggeredBy,omitempty"`
+	// ServiceImage is the image the service was set to when deployed: Image
+	// is pinned, and another one after a rollback. Empty for older deployments.
+	ServiceImage string `bun:"service_image" json:"-"`
 	// Config is the service as deployed (image included).
 	Config     Service    `bun:"config,type:text" json:"-"`
 	CreatedAt  time.Time  `bun:"created_at" json:"createdAt"`

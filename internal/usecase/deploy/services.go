@@ -82,6 +82,9 @@ type ServiceView struct {
 	// RoutePending is set when the domain or port changed since the running
 	// deployment: Traefik only routes the new one after a deploy.
 	RoutePending bool `json:"routePending,omitempty"`
+	// DeployPending is set when a setting changed since the running
+	// deployment and only applies at the next one.
+	DeployPending bool `json:"deployPending,omitempty"`
 	// NetworkIssues are the networks its running containers miss, e.g. one
 	// removed outside kipitiny; the reconciler attaches them again.
 	NetworkIssues []string `json:"networkIssues,omitempty"`
@@ -280,7 +283,8 @@ func (c *Deployer) ListServices(ctx context.Context, projectID string) ([]Servic
 	}
 	views := make([]ServiceView, len(svcs))
 	for i, s := range svcs {
-		views[i] = ServiceView{Service: masked(s), Containers: sortedContainers(byService[s.ID]), RoutePending: c.routePending(ctx, s)}
+		views[i] = ServiceView{Service: masked(s), Containers: sortedContainers(byService[s.ID])}
+		views[i].RoutePending, views[i].DeployPending = c.pending(ctx, s)
 		if s.Domain != "" {
 			views[i].DNS = c.mgr.DNSStatusOf(ctx, s.Domain)
 		}
@@ -301,24 +305,11 @@ func (c *Deployer) view(ctx context.Context, svc domain.Service) (ServiceView, e
 	if svc.Domain != "" {
 		v.DNS = c.mgr.DNSStatusOf(ctx, svc.Domain)
 	}
-	v.RoutePending = c.routePending(ctx, svc)
+	v.RoutePending, v.DeployPending = c.pending(ctx, svc)
 	if p, err := c.store.GetProject(ctx, svc.ProjectID); err == nil {
 		v.NetworkIssues = networkIssues(p, svc, cts)
 	}
 	return v, nil
-}
-
-// routePending reports whether svc's domain or port differ from what its
-// running deployment routes.
-func (c *Deployer) routePending(ctx context.Context, svc domain.Service) bool {
-	if svc.Kind != domain.ServiceKindApp || svc.Stopped || svc.CurrentDeploymentID == "" {
-		return false
-	}
-	d, err := c.store.GetDeployment(ctx, svc.CurrentDeploymentID)
-	if err != nil || d.Config.ID == "" { // older deployments didn't keep their config
-		return false
-	}
-	return d.Config.Domain != svc.Domain || d.Config.Port != svc.Port || !network.SameRoutes(d.Config.Routes, svc.Routes)
 }
 
 func masked(s domain.Service) domain.Service {

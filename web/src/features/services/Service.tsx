@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Construction, ExternalLink, Globe, Layers, Play, Rocket, RotateCcw, Square, Trash2, TriangleAlert } from "lucide-react";
+import { Activity, Clock, Construction, ExternalLink, Globe, Layers, Play, Rocket, RotateCcw, Square, Trash2, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { portLabel } from "@/features/services/reach";
 import { ServiceIcon } from "@/components/service-icon";
 import { Empty, ErrorText, StateBadge } from "@/components/common";
+import { Notice } from "@/components/notice";
 import { DangerZone } from "@kipit-labs/kipitidy/danger-zone";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
@@ -211,6 +212,16 @@ export function Service() {
               </Button>
             )}
           </div>
+        )}
+        {svc.deployPending && !svc.routePending && !deploying && (
+          <Notice icon={Clock} tone="warn" text="Changes waiting for a deploy">
+            {may("deploy") && (
+              <Button size="xs" variant="outline" disabled={busy} onClick={() => deploy.mutate()}>
+                <Rocket data-icon="inline-start" />
+                Deploy now
+              </Button>
+            )}
+          </Notice>
         )}
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <Card size="sm" className="gap-1.5 px-3">
