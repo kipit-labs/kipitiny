@@ -77,3 +77,40 @@ test("the sidebar follows the download of an update", async ({ page, phone, acco
   await expect(page.getByText("no space left on device")).toBeVisible();
   await expect(page.getByRole("button", { name: "Update now" })).toBeVisible();
 });
+
+test("the About page updates the manager and follows it, like the sidebar", async ({ page, phone, account: _ }) => {
+  let update: object = {};
+  await page.route("**/api/status", async (route) => {
+    const response = await route.fetch();
+    const status = await response.json();
+    await route.fulfill({ response, json: { ...status, update: { ...status.update, latest: "99.0.0", available: true, canApply: true, ...update } } });
+  });
+  await page.route("**/api/update/preflight", (route) => route.fulfill({ json: { ready: true, checks: [{ id: "docker", state: "ok", detail: "It answers" }] } }));
+  let started = 0;
+  await page.route("**/api/update", (route) => {
+    started++;
+    update = { updating: true, download: { bytes: 4 * 1024 ** 2, totalBytes: 16 * 1024 ** 2 } };
+    return route.fulfill({ status: 202, json: { current: "dev", available: true, canApply: true, ...update } });
+  });
+
+  await page.goto("/about");
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: "Update now" }).click();
+  await page.getByRole("dialog", { name: "Update to 99.0.0?" }).getByRole("button", { name: "Update now" }).click();
+  const bar = page.getByRole("progressbar", { name: "Image download" });
+  await expect(main.getByRole("progressbar", { name: "Image download" })).toHaveAttribute("aria-valuenow", "25");
+  await expect(main.getByRole("button", { name: "Update now" })).toHaveCount(0);
+  expect(started).toBe(1);
+
+  // The sidebar shows the same download; on a phone it's closed, and the page follows on its own.
+  update = { updating: true, download: { bytes: 12 * 1024 ** 2, totalBytes: 16 * 1024 ** 2 } };
+  if (phone) await expect(bar).toHaveAttribute("aria-valuenow", "75");
+  else {
+    await expect(bar).toHaveCount(2);
+    for (const b of await bar.all()) await expect(b).toHaveAttribute("aria-valuenow", "75");
+  }
+
+  update = { updating: false, error: "update to 99.0.0 failed: no space left on device" };
+  await expect(main.getByText("no space left on device")).toBeVisible();
+  await expect(main.getByRole("button", { name: "Update now" })).toBeVisible();
+});

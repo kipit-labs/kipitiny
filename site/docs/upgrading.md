@@ -4,7 +4,7 @@ description: Update the manager from the UI or the shell, without stopping apps
 order: 2
 ---
 
-The sidebar shows **Update available** when a newer version is published
+The sidebar and the **About** page tell you when a newer version is published
 (checked every 6 hours); **Update now** checks first that it's a good time,
 then installs it:
 
@@ -27,7 +27,7 @@ Running deploys and backups finish first (up to 5 minutes), and before database
 migrations the manager keeps a copy of its state as
 `/data/kipitiny.db.pre-migrate-<version>` (last 3 kept).
 
-The UI update pulls the new image, with a progress bar in the sidebar, and starts a short-lived `kipitiny-updater`
+The UI update pulls the new image, with a progress bar, and starts a short-lived `kipitiny-updater`
 container that swaps the manager's container, keeping its configuration,
 volumes and networks. If the new version isn't healthy within 3 minutes, the
 previous one is restored; the updater's output ends up in the manager's log.
