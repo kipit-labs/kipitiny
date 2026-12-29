@@ -7,6 +7,19 @@ test("invite a member to view one project: they see only it, read-only", async (
   const shop = account.project("shop");
   await newProject(page, shop);
   await deployImage(page, "web", "traefik/whoami:v1.10");
+  // An app and the database it uses: a line of the map.
+  const web = new URL(page.url()).pathname.split("/").pop()!;
+  const { projectId } = await (await page.request.get(`/api/services/${web}`)).json();
+  const created = await page.request.post(`/api/projects/${projectId}/services`, { data: { name: "db", kind: "postgres" } });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const db = (await created.json()).id;
+  expect((await page.request.patch(`/api/services/${web}`, { data: { env: { DATABASE_URL: "{{ db.db.URL }}" } } })).ok()).toBeTruthy();
+  const line = `Edge from svc:${web} to svc:${db}`;
+  // A line that can be removed takes the focus.
+  await page.goto("/map");
+  await expect(page.getByRole("main").getByRole("group", { name: line })).toBeAttached();
+  await page.goto("/backups");
+  await expect(page.getByRole("main").getByRole("tab", { name: "Manager state" })).toBeVisible();
 
   await sidebar(page, "Users");
   await page.getByRole("main").getByRole("button", { name: "Invite user" }).click();
@@ -55,6 +68,15 @@ test("invite a member to view one project: they see only it, read-only", async (
     await expect(details.getByRole("link", { name: "Open service" })).toBeVisible();
     await expect(details.getByRole("button", { name: /^(Deploy|Restart|Stop)$/ })).toHaveCount(0);
     await expect(main.getByRole("button", { name: `Add a service to ${shop}` })).toHaveCount(0);
+    await expect(main.getByRole("img", { name: line })).toBeAttached();
+    await expect(main.getByText(/^Drag a bottom dot/)).toHaveCount(0);
+
+    // The manager's own backups are for admins, and the storages for those who may see them.
+    await member.goto("/backups?tab=manager");
+    await expect(main.getByText("Last backup")).toBeVisible();
+    await expect(main.getByRole("tab", { name: "Manager state" })).toHaveCount(0);
+    await expect(main.getByRole("status", { name: "Loading" })).toHaveCount(0);
+    await expect(main.getByText("Targets")).toHaveCount(0);
   } finally {
     await member.context().close();
     const api = await adminAPI(baseURL);
