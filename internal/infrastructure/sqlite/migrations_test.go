@@ -244,11 +244,11 @@ func TestImageOnlyMigration(t *testing.T) {
 		return svc
 	}
 	built := newService("api")
-	d, err := old.CreateDeployment(ctx, domain.Deployment{ServiceID: built.ID, Status: domain.DeploymentSucceeded, Image: "kipitiny/api:abc"})
-	if err != nil {
+	if _, err := db.ExecContext(ctx, `INSERT INTO deployments (id, service_id, status, image, created_at)
+		VALUES ('d1', ?, 'succeeded', 'kipitiny/api:abc', '2026-01-01 00:00:00+00:00')`, built.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := old.SetCurrentDeployment(ctx, built.ID, d.ID); err != nil {
+	if err := old.SetCurrentDeployment(ctx, built.ID, "d1"); err != nil {
 		t.Fatal(err)
 	}
 	never := newService("worker")

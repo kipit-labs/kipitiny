@@ -11,8 +11,6 @@ import (
 	"testing"
 
 	"github.com/pressly/goose/v3"
-	"github.com/uptrace/bun"
-	"github.com/uptrace/bun/dialect/sqlitedialect"
 
 	"github.com/kipit-labs/kipitiny/internal/domain"
 )
@@ -33,7 +31,6 @@ func TestRedisMigration(t *testing.T) {
 	if _, err := p.UpTo(ctx, 26); err != nil {
 		t.Fatal(err)
 	}
-	old := &Store{db: bun.NewDB(db, sqlitedialect.New())}
 	// Raw SQL: the current models have columns added after this version.
 	pr := domain.Project{ID: "p1"}
 	if _, err := db.ExecContext(ctx, `INSERT INTO projects (id, name, server_id, created_at, updated_at)
@@ -45,8 +42,9 @@ func TestRedisMigration(t *testing.T) {
 		VALUES ('pg1', ?, 'db', 'postgres', 'postgres:17', 1, '2026-01-01 00:00:00+00:00', '2026-01-01 00:00:00+00:00', '{"A":"1"}', 512, '["A"]', 0.5)`, pr.ID); err != nil {
 		t.Fatal(err)
 	}
-	d, err := old.CreateDeployment(ctx, domain.Deployment{ServiceID: pg.ID, Status: domain.DeploymentSucceeded, Image: "postgres:17"})
-	if err != nil {
+	d := domain.Deployment{ID: "d1"}
+	if _, err := db.ExecContext(ctx, `INSERT INTO deployments (id, service_id, status, image, created_at)
+		VALUES ('d1', ?, 'succeeded', 'postgres:17', '2026-01-01 00:00:00+00:00')`, pg.ID); err != nil {
 		t.Fatal(err)
 	}
 	db.Close()

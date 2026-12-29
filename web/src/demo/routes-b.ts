@@ -57,6 +57,7 @@ export const routesB: Route[] = [
       s.stopped = false;
       s.sleeping = false;
       s.routePending = false;
+      s.deployPending = false;
       save();
       return d;
     },

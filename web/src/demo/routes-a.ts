@@ -426,6 +426,8 @@ export const routesA: Route[] = [
       const routed = `${s.domain}:${s.port}`;
       Object.assign(s, patch, { updatedAt: now() });
       if (`${s.domain}:${s.port}` !== routed && s.currentDeploymentId && !s.stopped) s.routePending = true;
+      const live = ["icon", "tags", "replicas", "analytics", "analyticsScript", "analyticsHit", "access", "preview", "preBackup", "dependsOn"];
+      if (Object.keys(body).some((k) => !live.includes(k)) && s.currentDeploymentId) s.deployPending = true;
       save();
       return view(s);
     },

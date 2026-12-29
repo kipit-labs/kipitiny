@@ -114,6 +114,8 @@ export type Service = {
   dns?: DNSStatus;
   /** The domain or port changed since the running deployment: Traefik routes the new one after a deploy. */
   routePending?: boolean;
+  /** A setting changed since the running deployment and only applies at the next one. */
+  deployPending?: boolean;
   /** The networks its running containers miss, e.g. one removed outside kipitiny; the reconciler attaches them again. */
   networkIssues?: string[];
 };

@@ -115,6 +115,9 @@ func (c *Deployer) RenameService(ctx context.Context, id, name string) (ServiceV
 			// The URL stays the same: nothing to redeploy.
 			if env := renameAppRefs(s.Env, old, name); !maps.Equal(env, s.Env) {
 				s.Env, changed = env, true
+				if err := c.renameDeployedRefs(ctx, s, old, name); err != nil {
+					return ServiceView{}, fmt.Errorf("update references in %s's deployment: %w", s.Name, err)
+				}
 			}
 		case domain.UsesDatabase(s.Env, old):
 			s.Env, changed = renameDatabaseRefs(s.Env, old, name), true
@@ -199,6 +202,20 @@ func (c *Deployer) renameOnNetworks(ctx context.Context, project domain.Project,
 func onNetwork(ct domain.Container, name string) bool {
 	_, ok := ct.Networks[name]
 	return ok
+}
+
+// renameDeployedRefs is renameAppRefs for svc's running deployment, which
+// replicas are recreated from.
+func (c *Deployer) renameDeployedRefs(ctx context.Context, svc domain.Service, from, to string) error {
+	if svc.CurrentDeploymentID == "" {
+		return nil
+	}
+	d, err := c.store.GetDeployment(ctx, svc.CurrentDeploymentID)
+	if err != nil || d.Config.ID == "" {
+		return err
+	}
+	d.Config.Env = renameAppRefs(d.Config.Env, from, to)
+	return c.store.SetDeploymentImage(ctx, d.ID, d.Image, d.Config)
 }
 
 // renameAppRefs points the {{ app.<from>.FIELD }} references of env to <to>.
