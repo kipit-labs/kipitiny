@@ -25,7 +25,7 @@ export function Header() {
           Install
         </a>
         <NavLink to="/docs">Docs</NavLink>
-        <a href={GITHUB}>GitHub</a>
+        <a href={GITHUB}>Source code</a>
       </nav>
     </header>
   );
@@ -37,7 +37,7 @@ export function Footer() {
       <span>{VERSION ? `kipitiny ${VERSION}` : "kipitiny"}</span>
       <nav>
         <Link to="/docs">Docs</Link>
-        <a href={GITHUB}>GitHub</a>
+        <a href={GITHUB}>Source code</a>
         <a href={`${GITHUB}/releases`}>Releases</a>
         <a href={`${BASE}/llms.txt`}>llms.txt</a>
       </nav>
