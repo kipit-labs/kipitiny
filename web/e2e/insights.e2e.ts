@@ -124,7 +124,14 @@ test("publish a status page that shows an app under its public name only", async
   await expect(page.getByText("Domain saved")).toBeVisible();
   await page.getByRole("tab", { name: "Overview" }).click();
   await page.getByRole("button", { name: "Add check" }).click();
-  await page.getByRole("dialog", { name: "Uptime check" }).getByRole("button", { name: "Save" }).click();
+  const check = page.getByRole("dialog", { name: "Uptime check" });
+  await check.getByRole("spinbutton", { name: "Interval (seconds)" }).fill("120");
+  await check.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(check.getByRole("spinbutton", { name: "Interval (seconds)" })).toHaveValue("120");
+  await expect(check.getByRole("switch", { name: "Enabled" })).toBeChecked();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await sidebar(page, "Status page");

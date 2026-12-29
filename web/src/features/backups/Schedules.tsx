@@ -2,16 +2,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, CalendarClock, HardDrive, Pause, Pencil, Play, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Empty } from "@/components/common";
-import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
+import { SettingRows, SwitchRow } from "@/components/card-parts";
 import { Meta, MetaItem } from "@kipit-labs/kipitidy/meta";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
-import { backupPresets, CronField } from "@/components/cron-field";
+import { backupPresets, useSentenceCron } from "@/components/cron-field";
 import { describeCron } from "@kipit-labs/kipitidy/cron-field";
 import { Button } from "@kipit-labs/kipitidy/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -19,6 +18,7 @@ import {
 } from "@kipit-labs/kipitidy/dialog";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
+import { Sentence, SentenceSelect } from "@kipit-labs/kipitidy/sentence";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { storageIcon } from "@/features/backups/storage";
@@ -137,6 +137,8 @@ function ScheduleDialog({
   const [database, setDatabase] = useState(schedule?.database ?? "");
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
+  const when = useSentenceCron(cron, setCron, backupPresets);
+
   const save = useMutation({
     meta: { error: schedule ? "Couldn't update the schedule" : "Couldn't create the schedule" },
     mutationFn: () => {
@@ -193,52 +195,53 @@ function ScheduleDialog({
         <form onSubmit={onSubmit} className="contents">
           <DialogHeader>
             <DialogTitle>{schedule ? "Edit backup schedule" : "New backup schedule"}</DialogTitle>
-            <DialogDescription>
-              After each run, this schedule's older backups are deleted unless a rule keeps them. All zeros keeps everything.
-            </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <CronField value={cron} onChange={setCron} inputClassName="sm:col-span-2 sm:order-last" />
-            <FloatingSelect
-              label="Storage"
+          <Sentence>
+            Back up {when.select} to{" "}
+            <SentenceSelect
+              aria-label="Storage"
               value={form.targetId}
-              onValueChange={(v) => setForm({ ...form, targetId: v })}
+              onValueChange={(targetId) => setForm({ ...form, targetId })}
               options={targets.map((t) => ({
                 value: t.id,
                 label: (
-                  <span className="flex items-center gap-2 [&>svg]:size-4">
+                  <span className="flex items-center gap-1.5 [&>svg]:size-4 [&>svg]:shrink-0">
                     {storageIcon(t)}
                     {t.name}
                   </span>
                 ),
               }))}
             />
-            {databases.length > 1 && (
-              <FloatingSelect
-                label="Database"
-                value={database || "-"}
-                onValueChange={(v) => setDatabase(v === "-" ? "" : v)}
-                className="sm:col-span-2"
-                options={[
-                  { value: "-", label: `The service's own (${databases.find((d) => d.main)?.name ?? "main"})` },
-                  ...databases.filter((d) => !d.main).map((d) => ({ value: d.name, label: <span className="font-mono">{d.name}</span> })),
-                ]}
-              />
-            )}
-          </div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <FloatingInput label="Keep last" type="number" min={0} value={form.keepLast} onChange={set("keepLast")} />
-            <FloatingInput label="Daily" type="number" min={0} value={form.keepDaily} onChange={set("keepDaily")} />
-            <FloatingInput label="Weekly" type="number" min={0} value={form.keepWeekly} onChange={set("keepWeekly")} />
-            <FloatingInput label="Monthly" type="number" min={0} value={form.keepMonthly} onChange={set("keepMonthly")} />
+            .
+          </Sentence>
+          {when.input}
+          {databases.length > 1 && (
+            <FloatingSelect
+              label="Database"
+              value={database || "-"}
+              onValueChange={(v) => setDatabase(v === "-" ? "" : v)}
+              options={[
+                { value: "-", label: `The service's own (${databases.find((d) => d.main)?.name ?? "main"})` },
+                ...databases.filter((d) => !d.main).map((d) => ({ value: d.name, label: <span className="font-mono">{d.name}</span> })),
+              ]}
+            />
+          )}
+          <div className="space-y-2">
+            <div>
+              <p className="text-sm font-medium">Backups to keep</p>
+              <p className="text-xs text-muted-foreground">Older ones are deleted. All zeros keeps everything.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <FloatingInput label="Keep last" type="number" min={0} value={form.keepLast} onChange={set("keepLast")} />
+              <FloatingInput label="Daily" type="number" min={0} value={form.keepDaily} onChange={set("keepDaily")} />
+              <FloatingInput label="Weekly" type="number" min={0} value={form.keepWeekly} onChange={set("keepWeekly")} />
+              <FloatingInput label="Monthly" type="number" min={0} value={form.keepMonthly} onChange={set("keepMonthly")} />
+            </div>
           </div>
           {serviceId && (
-            <CheckboxField
-              label="Restore-test every backup"
-              description="Restores it into a throwaway container and checks the result."
-              checked={verify}
-              onCheckedChange={setVerify}
-            />
+            <SettingRows label="Options">
+              <SwitchRow title="Test every backup" description="Restores it into a throwaway container" checked={verify} onCheckedChange={setVerify} />
+            </SettingRows>
           )}
           <DialogFooter>
             <Button type="submit" disabled={save.isPending}>

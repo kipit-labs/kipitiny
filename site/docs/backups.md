@@ -86,7 +86,7 @@ and `POST /api/services/{id}/recovery/backups` with `at` (RFC 3339) and `databas
 
 ## Restore tests
 
-A backup nobody restored is a hope. *Verify* (or a schedule with restore tests on,
+A backup nobody restored is a hope. *Verify* (or a schedule with **Test every backup** on,
 the default) restores a backup into an empty database of a throwaway PostgreSQL
 container with no network: the service's image when it still runs the backup's
 major version, else the image that made the backup (PostGIS…), else the

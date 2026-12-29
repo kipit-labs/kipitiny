@@ -1,19 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, HardDrive, History, Play, Server, Trash2 } from "lucide-react";
+import { Box, CalendarClock, Hammer, HardDrive, History, Layers, Network as NetworkIcon, Play, Server, Trash2 } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { ErrorText } from "@/components/common";
-import { CheckboxField } from "@kipit-labs/kipitidy/checkbox-field";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kipit-labs/kipitidy/select";
+import { Sentence, SentenceInput } from "@kipit-labs/kipitidy/sentence";
 import { StatCard } from "@kipit-labs/kipitidy/stat-card";
-import { CronField, cleanupPresets } from "@/components/cron-field";
+import { ChoiceTiles, SettingRow, SettingRows, SwitchRow, SwitchTitle } from "@/components/card-parts";
+import { cleanupPresets, useSentenceCron } from "@/components/cron-field";
 import { useLastStep } from "@/components/op-steps";
 import { Button } from "@kipit-labs/kipitidy/button";
-import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
-import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { Stepper, type Step } from "@kipit-labs/kipitidy/stepper";
-import { Switch } from "@kipit-labs/kipitidy/switch";
 import { formatBytes, formatDateTime, timeAgo } from "@/lib/format";
 import { api, type Cleanup as CleanupState, type CleanupResult, type CleanupSettings } from "@/api";
 import { SettingsPage } from "./page";
@@ -21,14 +20,8 @@ import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
 const imageModes = [
   { value: "off", label: "Keep all" },
-  { value: "dangling", label: "Dangling (untagged layers)" },
+  { value: "dangling", label: "Untagged only" },
   { value: "unused", label: "All unused" },
-];
-
-const volumeModes = [
-  { value: "off", label: "Keep all" },
-  { value: "anonymous", label: "Unused anonymous" },
-  { value: "unused", label: "All unused, named too" },
 ];
 
 export function Cleanup() {
@@ -61,6 +54,7 @@ export function Cleanup() {
   });
   const run = useMutation({ meta: { error: "Couldn't run the cleanup" }, mutationFn: api.runCleanup, onSuccess: (v) => qc.setQueryData(["cleanup"], v) });
 
+  const cron = useSentenceCron(form?.cron ?? "", (v) => setForm((f) => f && { ...f, cron: v }), cleanupPresets);
   const formId = useId();
   const dirty = !!form && JSON.stringify(form) !== JSON.stringify(cleanup.data?.settings);
   const running = cleanup.data?.running || run.isPending;
@@ -104,77 +98,79 @@ export function Cleanup() {
 
   return (
     <SettingsPage actions={actions}>
-      <CleanupStats state={cleanup.data!} toggling={toggle.isPending} onToggle={(on) => toggle.mutate(on)} />
+      <CleanupStats state={cleanup.data!} />
       <CleanupProgress state={cleanup.data!} />
       <form id={formId} onSubmit={onSubmit} className="space-y-6">
-        <Section title="Schedule" description="On every server, while the schedule is on.">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <CronField value={form.cron} onChange={(v) => set("cron", v)} presets={cleanupPresets} inputClassName="sm:order-last" />
-            <FloatingInput
-              label="Only older than (hours)"
-              type="number"
-              min={1}
-              required
-              value={String(form.minAgeHours)}
-              onChange={(e) => set("minAgeHours", Number(e.target.value) || 0)}
-              description="Leaves recent leftovers alone, e.g. an image a deploy just built."
-            />
-          </div>
-        </Section>
         <Section
-          title="What to remove"
-          description="Database volumes and the images of your services and recent deployments are always kept."
+          title={
+            <SwitchTitle label="Run on a schedule" checked={form.enabled} disabled={toggle.isPending} onCheckedChange={(on) => toggle.mutate(on)}>
+              Schedule
+            </SwitchTitle>
+          }
+          description={form.enabled ? undefined : "Off: runs only on demand."}
         >
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FloatingSelect
-              label="Images"
-              value={form.images}
-              onValueChange={(v) => set("images", v as CleanupSettings["images"])}
-              options={imageModes}
-              description="Unused images are pulled again if needed."
-            />
-            <FloatingSelect
-              label="Volumes"
-              value={form.volumes}
-              onValueChange={(v) => set("volumes", v as CleanupSettings["volumes"])}
-              options={volumeModes}
-              description={
-                form.volumes === "unused" ? (
-                  <span className="text-destructive">
-                    Deletes the data of any stopped stack on the host that isn't managed by kipitiny.
-                  </span>
-                ) : (
-                  "Volumes no container mounts."
-                )
-              }
-            />
-            <FloatingInput
-              label="Deployments kept per service"
+          {form.enabled && (
+            <>
+              <Sentence>Clean up every server {cron.select}.</Sentence>
+              {cron.input}
+            </>
+          )}
+        </Section>
+        <Section title="What to remove" description="What your services use is always kept, databases included.">
+          <Sentence>
+            Remove what is older than{" "}
+            <SentenceInput
               type="number"
-              min={0}
-              value={String(form.keepDeployments)}
+              aria-label="Only older than (hours)"
+              suffix="hours"
+              required
+              min={1}
+              value={form.minAgeHours || ""}
+              onChange={(e) => set("minAgeHours", Number(e.target.value) || 0)}
+            />
+            , and keep the last{" "}
+            <SentenceInput
+              type="number"
+              aria-label="Deployments kept per service"
+              suffix="deployments"
+              min={10}
+              placeholder="all"
+              value={form.keepDeployments || ""}
+              error={form.keepDeployments > 0 && form.keepDeployments < 10 && "10 at least, or empty to keep all."}
               onChange={(e) => set("keepDeployments", Number(e.target.value) || 0)}
-              description="Older history and build logs are deleted. 0 keeps all, otherwise at least 10."
-            />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <CheckboxField
-              label="Build cache"
-              description="Layers cached by Git builds."
-              checked={form.buildCache}
-              onCheckedChange={(v) => set("buildCache", v)}
-            />
-            <CheckboxField
-              label="Stopped containers"
-              description="Only ones kipitiny didn't create."
-              checked={form.containers}
-              onCheckedChange={(v) => set("containers", v)}
-            />
-            <CheckboxField
-              label="Unused networks"
-              description="Only ones kipitiny didn't create."
-              checked={form.networks}
-              onCheckedChange={(v) => set("networks", v)}
+            />{" "}
+            of each service.
+          </Sentence>
+          <SettingRows label="What to remove">
+            <SettingRow icon={<Layers />} title="Images" description="Pulled again if needed">
+              <Select value={form.images} onValueChange={(v) => set("images", v as CleanupSettings["images"])}>
+                <SelectTrigger aria-label="Images" className="w-36 shrink-0">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {imageModes.map((m) => (
+                    <SelectItem key={m.value} value={m.value}>
+                      {m.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </SettingRow>
+            <SwitchRow icon={<Hammer />} title="Build cache" description="From Git builds" checked={form.buildCache} onCheckedChange={(v) => set("buildCache", v)} />
+            <SwitchRow icon={<Box />} title="Stopped containers" description="Not made by kipitiny" checked={form.containers} onCheckedChange={(v) => set("containers", v)} />
+            <SwitchRow icon={<NetworkIcon />} title="Unused networks" description="Not made by kipitiny" checked={form.networks} onCheckedChange={(v) => set("networks", v)} />
+          </SettingRows>
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Unused volumes</p>
+            <ChoiceTiles
+              label="Unused volumes"
+              value={form.volumes}
+              onValueChange={(v) => set("volumes", v)}
+              options={[
+                { value: "off", title: "Keep all" },
+                { value: "anonymous", title: "Remove unnamed", description: "Leftovers of containers" },
+                { value: "unused", title: "Remove named too", description: <span className="text-destructive">Deletes data of stopped stacks</span> },
+              ]}
             />
           </div>
         </Section>
@@ -185,7 +181,7 @@ export function Cleanup() {
   );
 }
 
-function CleanupStats({ state, toggling, onToggle }: { state: CleanupState; toggling: boolean; onToggle: (on: boolean) => void }) {
+function CleanupStats({ state }: { state: CleanupState }) {
   const run = state.lastRun;
   const freed = run?.servers.reduce((n, s) => n + s.reclaimed, 0) ?? 0;
   const removed = run?.servers.reduce((n, s) => n + s.images + s.volumes + s.containers + s.networks + s.buildCache, 0) ?? 0;
@@ -195,12 +191,7 @@ function CleanupStats({ state, toggling, onToggle }: { state: CleanupState; togg
       <StatCard
         icon={CalendarClock}
         label="Schedule"
-        value={
-          <span className="flex items-center justify-between gap-2">
-            {state.settings.enabled ? "On" : "Off"}
-            <Switch checked={state.settings.enabled} disabled={toggling} onCheckedChange={onToggle} aria-label="Run on a schedule" />
-          </span>
-        }
+        value={state.settings.enabled ? "On" : "Off"}
         hint={state.settings.enabled && state.nextRun ? `Next ${formatDateTime(state.nextRun)}` : "Runs only on demand"}
       />
       <StatCard
