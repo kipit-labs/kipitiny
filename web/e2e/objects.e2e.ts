@@ -80,6 +80,8 @@ test("upload an object to an S3 app, look at it, download it, replace it, delete
   const replace = objects.getByRole("button", { name: "Replace", exact: true });
   await expect(replace).toBeVisible();
   await holds("first");
+  // The first upload's toast says the same: gone before the second's, or it would pass for it.
+  await expect(page.getByRole("region", { name: /^Notifications/ }).getByRole("listitem").filter({ hasText: "Object uploaded" })).toHaveCount(0);
   await replace.click();
   await toast(page, "Object uploaded");
   await holds("second");
