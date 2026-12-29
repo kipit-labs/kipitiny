@@ -176,10 +176,18 @@ export function ServicesTable({
           <Play data-icon="inline-start" />
           Start
         </Button>
-        <Button size="sm" variant="outline" disabled={bulk.isPending} onClick={() => act("Stop", "stop")}>
-          <Square data-icon="inline-start" />
-          Stop
-        </Button>
+        <ConfirmDialog
+          trigger={
+            <Button size="sm" variant="outline" disabled={bulk.isPending}>
+              <Square data-icon="inline-start" />
+              Stop
+            </Button>
+          }
+          title={`Stop ${n} service${n === 1 ? "" : "s"}?`}
+          description={`Offline until started again: ${sel.chosen.map((s) => s.name).join(", ")}.`}
+          confirmLabel="Stop"
+          onConfirm={() => act("Stop", "stop")}
+        />
         <Button size="sm" variant="outline" disabled={bulk.isPending} onClick={() => act("Restart", "restart")}>
           <RotateCw data-icon="inline-start" />
           Restart
