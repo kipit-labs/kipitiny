@@ -3,7 +3,7 @@ import { defaultBrandName, useBranding } from "@/lib/branding";
 import { cn } from "@/lib/utils";
 
 // Same mark and wordmark as the landing page (kipitiny-homepage repo), unless
-// an admin set the manager's own name and logo (Settings › Appearance).
+// an admin set the manager's own name and logo (System › Appearance).
 export function Logo({ className, branding }: { className?: string; /** Shown instead of the saved one, e.g. a preview. */ branding?: Branding }) {
   const saved = useBranding();
   const b = branding ?? saved;

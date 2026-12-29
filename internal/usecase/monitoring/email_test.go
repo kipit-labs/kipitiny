@@ -109,7 +109,7 @@ func TestEmailPasswordMasked(t *testing.T) {
 func TestEmailChannel(t *testing.T) {
 	ctx := context.Background()
 	c := newTestMonitoring(t, config.Config{})
-	if _, err := c.CreateChannel(ctx, ChannelInput{Name: "ops", Kind: "email", Config: map[string]string{"to": "ops@example.com", "provider": "nope"}, Enabled: true}); !errors.Is(err, domain.ErrInvalid) || !strings.Contains(err.Error(), "Settings › Email") {
+	if _, err := c.CreateChannel(ctx, ChannelInput{Name: "ops", Kind: "email", Config: map[string]string{"to": "ops@example.com", "provider": "nope"}, Enabled: true}); !errors.Is(err, domain.ErrInvalid) || !strings.Contains(err.Error(), "Integrations › Email") {
 		t.Errorf("unknown provider: %v", err)
 	}
 

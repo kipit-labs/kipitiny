@@ -168,7 +168,7 @@ services:
 | `pre_deploy` | shell command | apps | Runs once (`sh -c`) in a one-off container before a rollout, e.g. migrations. A failure aborts the deploy. |
 | `pre_backup` | shell command | apps | Runs in a running replica before each volume backup, e.g. to flush to disk. |
 | `icon` | name | all | Logo the UI shows (e.g. `ghost`, `n8n`). Default: from the kind or image. |
-| `analytics` | boolean | public apps | Count the domain's visits with [analytics](/docs/analytics), once they're on in Settings. Applies without a deploy; left out of previews. |
+| `analytics` | boolean | public apps | Count the domain's visits with [analytics](/docs/analytics), once they're on in Integrations › Analytics. Applies without a deploy; left out of previews. |
 | `errors` | boolean | apps | Take the errors of the app's Sentry SDK with [error tracking](/docs/errors): the next deploy sets `SENTRY_DSN`, `SENTRY_RELEASE` and `SENTRY_ENVIRONMENT`. Kept in previews, as their own environment. |
 | `preview` | `only` \| `skip` | all | `only`: the service runs in [previews](/docs/previews) alone, e.g. a mail catcher, never in the project itself (same as `profiles: [preview]`). `skip`: left out of previews, e.g. a scheduler emailing real customers. Without git, kept on the service (its **Previews** setting): an `only` service is created but never deployed in the project. |
 | `tags` | list of names | all | [Tags](/docs/services#tags) grouping the service in the UI (up to 10, lowercased). Without it, the service has none: applying the file removes the ones set in the UI. |
@@ -341,7 +341,7 @@ Project › **Git**: the repository, a branch (default `main`) and the file's pa
 
 ### Git providers
 
-Settings › **Git providers** gives the manager read access to private repositories, with no token to paste or rotate. A project then picks the provider, the repository and the branch from lists.
+**Integrations › Git providers** gives the manager read access to private repositories, with no token to paste or rotate. A project then picks the provider, the repository and the branch from lists.
 
 - **GitHub:** kipitiny creates a private GitHub App (on your account, or an organization's) that can only read repository contents, then you install it and choose its repositories. It reads them with tokens it mints for an hour at a time. When GitHub can reach the manager's address, the app also delivers push webhooks for every repository it reads. **Repositories** on the provider changes which ones it can read; GitHub Enterprise Server works too.
 - **GitLab** (gitlab.com or self-hosted) and **Gitea** (or Forgejo): create an OAuth application on the forge with the redirect URI shown in kipitiny (GitLab: scopes `read_api` and `read_repository`), paste its ID and secret, then authorize it. kipitiny keeps the token refreshed. Push webhooks are set up per project, as above.

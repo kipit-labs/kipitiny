@@ -5,7 +5,7 @@ order: 13
 ---
 
 The account created at setup is an **admin**: admins do everything. Invite
-other people from *Settings › Users* as admins too, or as **members**, who
+other people from *Access › Users* as admins too, or as **members**, who
 see only the projects you grant them and only do what each grant allows.
 
 ## Invites
@@ -23,7 +23,7 @@ sending fails, the invite exists anyway: copy the link and send it yourself.
 ## Single sign-on
 
 Users can sign in through an OpenID Connect provider: Google, Microsoft Entra
-ID, Authentik, Keycloak, Pocket ID, Zitadel, Okta… Add it in *Settings ›
+ID, Authentik, Keycloak, Pocket ID, Zitadel, Okta… Add it in *Access ›
 Single sign-on*:
 
 1. Register kipitiny as a confidential web client at the provider, with the

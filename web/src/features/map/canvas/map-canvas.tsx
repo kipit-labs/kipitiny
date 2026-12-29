@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Background, Controls, MiniMap, Panel, ReactFlow, ReactFlowProvider, useEdgesState, useNodesState, type Edge, type Node, type OnNodeDrag } from "@xyflow/react";
+import { Background, Controls, getNodesBounds, MiniMap, Panel, ReactFlow, ReactFlowProvider, useEdgesState, useNodesState, useStore, type Edge, type Node, type OnNodeDrag } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { Box, FolderPlus, Network, Plus, RotateCcw } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -116,54 +116,20 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
 
   if (!saved) return <div className={cn("rounded-xl border bg-muted/20", className)} />;
   return (
-    <div className={cn("relative overflow-hidden rounded-xl border", className)}>
-      <ReactFlow
-        nodes={nodes}
-        edges={lines}
-        nodeTypes={nodeTypes}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onNodeDragStop={onDragStop}
-        onNodeClick={(_, n) => select(n.id)}
-        onPaneClick={() => setSelected(null)}
-        isValidConnection={edits.isValidConnection}
-        onConnect={edits.onConnect}
-        onConnectEnd={edits.onConnectEnd}
-        onBeforeDelete={edits.onBeforeDelete}
-        deleteKeyCode={["Backspace", "Delete"]}
-        connectionLineStyle={{ strokeWidth: 2, strokeDasharray: "4 4" }}
-        colorMode={dark ? "dark" : "light"}
-        fitView
-        fitViewOptions={{ padding: { top: "64px", right: "32px", bottom: "32px", left: "32px" }, maxZoom: 1 }}
-        minZoom={0.1}
-        proOptions={{ hideAttribution: true }}
-      >
-        {view3d && (
-          // Over the flat map, under its panels.
-          <div className="absolute inset-0 z-[5] bg-background">
-            <Suspense fallback={<Spinner className="absolute top-1/2 left-1/2" />}>
-              <Map3D nodes={nodes} edges={lines} dark={dark} selected={selected} onSelect={select} />
-            </Suspense>
-          </div>
-        )}
-        <Background gap={20} size={1.5} />
-        {!view3d && <Controls showInteractive={false} />}
-        <MiniMap className={cn("max-sm:hidden", view3d && "hidden")} pannable zoomable nodeStrokeWidth={2} nodeColor={(n: Node) => (n.type === "project" || n.type === "server" ? "transparent" : "var(--muted-foreground)")} />
-        <Panel
-          position="top-left"
-          // On a phone the legend hides; the panel too, unless it holds Reset layout.
-          className="flex flex-wrap items-center gap-3 rounded-lg border bg-card/90 px-3 py-1.5 backdrop-blur max-sm:[&:not(:has(>button))]:hidden"
-        >
-          <div className="max-sm:hidden">
-            <Legend hidden={hidden} onToggle={(kind) => setHidden(hidden.includes(kind) ? hidden.filter((k) => k !== kind) : [...hidden, kind])} />
-          </div>
+    <div className={cn("flex flex-col overflow-hidden rounded-xl border", className)}>
+      {/* Above the canvas, not over it: whatever its width, it covers no node and no other button. */}
+      <div className="flex flex-wrap items-center gap-3 border-b bg-card px-3 py-2">
+        <div className="max-sm:hidden">
+          <Legend hidden={hidden} onToggle={(kind) => setHidden(hidden.includes(kind) ? hidden.filter((k) => k !== kind) : [...hidden, kind])} />
+        </div>
+        <div className="ml-auto flex items-center gap-1">
           <Button
             variant={view3d ? "secondary" : "ghost"}
             size="sm"
             aria-pressed={view3d}
             title={view3d ? "Back to the flat map" : "3D view (downloads its renderer the first time)"}
             onClick={() => setView3d(!view3d)}
-            className="h-6 px-1.5 text-xs text-muted-foreground"
+            className="text-muted-foreground"
           >
             <Box data-icon="inline-start" />
             3D
@@ -171,9 +137,8 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
           {admin && Object.keys(saved).length > 0 && (
             <ConfirmDialog
               trigger={
-                <Button variant="ghost" size="sm" className="h-6 px-1.5 text-xs text-muted-foreground">
-                  <RotateCcw data-icon="inline-start" />
-                  Reset layout
+                <Button variant="ghost" size="icon-sm" title="Reset layout" aria-label="Reset layout" className="text-muted-foreground">
+                  <RotateCcw />
                 </Button>
               }
               title="Reset the layout?"
@@ -182,12 +147,10 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
               onConfirm={() => reset.mutate()}
             />
           )}
-        </Panel>
-        <Panel position="top-right" className={cn(opened && "invisible")}>
           {(admin || canAddProject) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm">
+                <Button size="sm" className="ml-1">
                   <Plus data-icon="inline-start" />
                   Add
                 </Button>
@@ -209,19 +172,73 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
             </DropdownMenu>
           )}
           <NewProjectDialog stay open={adding === "project"} onOpenChange={(o) => !o && setAdding(null)} />
-        </Panel>
-        <Panel position="bottom-center" className="rounded-md bg-card/80 px-2 py-1 text-[11px] text-muted-foreground backdrop-blur max-sm:hidden">
-          {view3d
-            ? "Drag to pan, right-drag to turn, scroll to zoom · click an object for its details · 3D again to edit"
-            : "Drag a service's bottom dot onto a database or network, an app's pink dot onto a sign-in provider · select a line and press Delete to remove it"}
-        </Panel>
-      </ReactFlow>
+        </div>
+      </div>
+      <div className="relative min-h-0 flex-1">
+        <ReactFlow
+          nodes={nodes}
+          edges={lines}
+          nodeTypes={nodeTypes}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onNodeDragStop={onDragStop}
+          onNodeClick={(_, n) => select(n.id)}
+          onPaneClick={() => setSelected(null)}
+          isValidConnection={edits.isValidConnection}
+          onConnect={edits.onConnect}
+          onConnectEnd={edits.onConnectEnd}
+          onBeforeDelete={edits.onBeforeDelete}
+          deleteKeyCode={["Backspace", "Delete"]}
+          connectionLineStyle={{ strokeWidth: 2, strokeDasharray: "4 4" }}
+          colorMode={dark ? "dark" : "light"}
+          fitView
+          fitViewOptions={{ padding: { top: "32px", right: "32px", bottom: "56px", left: "32px" }, maxZoom: 1 }}
+          minZoom={0.1}
+          proOptions={{ hideAttribution: true }}
+        >
+          {view3d && (
+            // Over the flat map, under its panels.
+            <div className="absolute inset-0 z-[5] bg-background">
+              <Suspense fallback={<Spinner className="absolute top-1/2 left-1/2" />}>
+                <Map3D nodes={nodes} edges={lines} dark={dark} selected={selected} onSelect={select} />
+              </Suspense>
+            </div>
+          )}
+          <Background gap={20} size={1.5} />
+          {!view3d && <Controls showInteractive={false} />}
+          {!view3d && <Overview />}
+          <Panel position="bottom-center" className="w-max max-w-[calc(100%-8rem)] rounded-md bg-card/80 px-2 py-1 text-center text-[11px] text-muted-foreground backdrop-blur max-sm:hidden">
+            {view3d
+              ? "Drag to pan, right-drag to turn, scroll to zoom · click an object for its details · 3D again to edit"
+              : "Drag a bottom dot onto a database or network, a pink dot onto a sign-in provider · Delete removes the selected line"}
+          </Panel>
+        </ReactFlow>
+        {opened && <NodePanel node={opened} servers={servers} onClose={() => setPanel(false)} />}
+      </div>
       <Dialog open={adding === "network"} onOpenChange={(o) => !o && setAdding(null)}>
         <DialogContent>{adding === "network" && <CreateNetworkForm onDone={() => setAdding(null)} />}</DialogContent>
       </Dialog>
       {edits.dialogs}
-      {opened && <NodePanel node={opened} servers={servers} onClose={() => setPanel(false)} />}
     </div>
+  );
+}
+
+/** The whole map in small, once some of it is out of sight: until then it would only cover nodes. */
+function Overview() {
+  const hidden = useStore((s) => {
+    const [x, y, zoom] = s.transform;
+    const b = getNodesBounds(s.nodes, { nodeLookup: s.nodeLookup });
+    return b.x * zoom + x < 0 || b.y * zoom + y < 0 || (b.x + b.width) * zoom + x > s.width || (b.y + b.height) * zoom + y > s.height;
+  });
+  if (!hidden) return null;
+  return (
+    <MiniMap
+      className="max-sm:hidden"
+      pannable
+      zoomable
+      nodeStrokeWidth={2}
+      nodeColor={(n: Node) => (n.type === "project" || n.type === "server" ? "transparent" : "var(--muted-foreground)")}
+    />
   );
 }
 

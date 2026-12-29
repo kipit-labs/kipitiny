@@ -61,7 +61,7 @@ export function PushNotifications() {
           <span>
             No push channel yet: add one in{" "}
             <Link to="/notifications" className="underline">
-              Settings › Notifications
+              Notifications
             </Link>{" "}
             to pick the events sent.
           </span>

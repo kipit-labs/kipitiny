@@ -46,7 +46,7 @@ order: 3
   Values can also come from a password manager, see below.
 - Deleting a database or a project destroys data and must be confirmed by typing its name.
 - **Terminal** (service › Terminal): a shell in one of the service's running
-  containers, `bash` when the image has it, else `sh`. *Settings › Servers*
+  containers, `bash` when the image has it, else `sh`. *Infrastructure › Servers*
   opens a root shell on a server itself. Admin only; every session is recorded
   in the audit log.
 - **Map** (the home page for the whole install, and the first tab of each
@@ -146,7 +146,7 @@ The **Map** draws them with a line to each of their services.
 
 ## Private registries
 
-*Settings → Registries* stores credentials per registry host (Docker Hub, ghcr.io,
+*Integrations › Registries* stores credentials per registry host (Docker Hub, ghcr.io,
 registry.gitlab.com, or any other). The manager's Docker checks them on save, as
 `docker login` would; nothing is written to the hosts' Docker config. Every pull,
 on any server, sends the credential of the image's registry. Use read-only tokens.
