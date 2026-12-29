@@ -50,6 +50,8 @@ order: 8
   the newest of each of the last N days / ISO weeks / months. Manual backups are
   never pruned. A run that finds the service busy (deploy, restore) retries for
   15 minutes.
+  A database created in the UI gets a daily one (*Back up every day*, on by
+  default), to the first storage off the server, else to the local disk.
 
 ## Point-in-time recovery
 

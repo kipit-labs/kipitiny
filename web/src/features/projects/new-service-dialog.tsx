@@ -1,9 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Box, ChevronLeft, Plus } from "lucide-react";
+import { Box, ChevronLeft, DatabaseBackup, Plus } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
+import { toast } from "sonner";
+import { SettingRows, SwitchRow } from "@/components/card-parts";
 import { ServiceIcon } from "@/components/service-icon";
 import { ChoiceTile } from "@kipit-labs/kipitidy/choice-tile";
+import { defaultSchedule, defaultTarget } from "@/features/backups/schedule";
 import { DomainField } from "@/features/services/domain-field";
 import { EnvEditor } from "@/features/services/env-editor";
 import { Button } from "@kipit-labs/kipitidy/button";
@@ -18,6 +21,8 @@ import {
 } from "@kipit-labs/kipitidy/dialog";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
+import { useAccess } from "@/lib/access";
+import { friendlyError } from "@/lib/errors";
 import { envMap, envSecrets, type EnvRow } from "@/lib/format";
 import { api, isDatabase, type DatabaseKind, type DatabaseRef, type ServiceInput } from "../../api";
 
@@ -30,6 +35,7 @@ const emptyForm = {
   // Empty: the kind's default (its first version, its memory).
   version: "",
   memory: "",
+  backup: true,
 };
 
 type DatabaseChoice = {
@@ -131,7 +137,7 @@ const choiceGroups: { label: string; choices: { id: Choice; icon: ReactNode; tit
   {
     label: "Databases",
     choices: [
-      ...dbChoice("postgres", "Relational database, backed up on a schedule."),
+      ...dbChoice("postgres", "Relational database with rich types and extensions."),
       ...dbChoice("postgis", "PostgreSQL with geographic types and queries."),
       ...dbChoice("mysql", "The most common relational database for web apps."),
       ...dbChoice("mariadb", "MySQL-compatible relational database."),
@@ -163,6 +169,10 @@ export function NewServiceDialog({ projectId, trigger, stay }: { projectId: stri
   const db = !choice || choice === "image" ? null : databaseChoices[choice];
   const kind = db?.kind ?? "app";
   const [form, setForm] = useState(emptyForm);
+  const access = useAccess();
+  const canSchedule = !!db && access.can(projectId, "backups");
+  const storage = { queryKey: ["storage"], queryFn: api.backupTargets };
+  const targets = useQuery({ ...storage, enabled: open && canSchedule && access.has("storage") });
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
   const create = useMutation({
@@ -187,6 +197,15 @@ export function NewServiceDialog({ projectId, trigger, stay }: { projectId: stri
               secrets: envSecrets(env),
             };
       const svc = await api.createService(projectId, input);
+      if (canSchedule && form.backup)
+        try {
+          // Without access to the storages: the local disk.
+          const target = access.has("storage") ? defaultTarget(await qc.ensureQueryData(storage)) : undefined;
+          await api.createSchedule(svc.id, { ...defaultSchedule, targetId: target?.id ?? "local", enabled: true });
+        } catch (e) {
+          // The database is there all the same.
+          toast.error(`${svc.name} is created, but not its daily backup`, { description: friendlyError(e as Error), duration: 8000 });
+        }
       if (deploy) await api.deploy(svc.id);
       return svc;
     },
@@ -316,6 +335,17 @@ export function NewServiceDialog({ projectId, trigger, stay }: { projectId: stri
                 </>
               )}
             </div>
+            {canSchedule && (
+              <SettingRows label="Backups">
+                <SwitchRow
+                  icon={<DatabaseBackup className="text-muted-foreground" />}
+                  title="Back up every day"
+                  description={targets.data && `To ${defaultTarget(targets.data)?.name}`}
+                  checked={form.backup}
+                  onCheckedChange={(backup) => setForm({ ...form, backup })}
+                />
+              </SettingRows>
+            )}
             <DialogFooter>
               <Button type="button" variant="ghost" disabled={create.isPending} onClick={() => setChoice(null)}>
                 <ChevronLeft data-icon="inline-start" />

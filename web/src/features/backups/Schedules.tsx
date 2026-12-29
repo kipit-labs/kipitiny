@@ -21,6 +21,7 @@ import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { Sentence, SentenceSelect } from "@kipit-labs/kipitidy/sentence";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { defaultSchedule, defaultTarget } from "@/features/backups/schedule";
 import { storageIcon } from "@/features/backups/storage";
 import { api, type BackupTarget, type PgDatabase, type Schedule, type ScheduleInput } from "../../api";
 
@@ -108,13 +109,17 @@ export function Schedules({ serviceId, targets, databases = [] }: { serviceId?: 
   );
 }
 
-const defaultCron = "0 3 * * *";
-const emptyForm = { targetId: "local", keepLast: "0", keepDaily: "7", keepWeekly: "4", keepMonthly: "6" };
-
-const formOf = (s?: Schedule) =>
-  s
-    ? { targetId: s.targetId, keepLast: String(s.keepLast), keepDaily: String(s.keepDaily), keepWeekly: String(s.keepWeekly), keepMonthly: String(s.keepMonthly) }
-    : emptyForm;
+const formOf = (s?: Schedule) => {
+  const { keepLast, keepDaily, keepWeekly, keepMonthly } = s ?? defaultSchedule;
+  return {
+    // Empty until picked: the default one.
+    targetId: s?.targetId ?? "",
+    keepLast: String(keepLast),
+    keepDaily: String(keepDaily),
+    keepWeekly: String(keepWeekly),
+    keepMonthly: String(keepMonthly),
+  };
+};
 
 /** Creates a schedule, or edits `schedule` when given. */
 function ScheduleDialog({
@@ -130,20 +135,22 @@ function ScheduleDialog({
 }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [cron, setCron] = useState(schedule?.cron ?? defaultCron);
+  const [cron, setCron] = useState((schedule ?? defaultSchedule).cron);
   const [form, setForm] = useState(() => formOf(schedule));
-  const [verify, setVerify] = useState(schedule?.verify ?? true);
+  const [verify, setVerify] = useState((schedule ?? defaultSchedule).verify);
   // Empty follows the service's own database.
   const [database, setDatabase] = useState(schedule?.database ?? "");
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
+  // The manager's own backups hold every credential: only an encrypted storage takes them off the server.
+  const targetId = form.targetId || (defaultTarget(serviceId ? targets : targets.filter((t) => t.kind === "local" || t.ageRecipient))?.id ?? "local");
   const when = useSentenceCron(cron, setCron, backupPresets);
 
   const save = useMutation({
     meta: { error: schedule ? "Couldn't update the schedule" : "Couldn't create the schedule" },
     mutationFn: () => {
       const input = {
-        targetId: form.targetId,
+        targetId,
         database,
         cron,
         keepLast: Number(form.keepLast) || 0,
@@ -165,9 +172,9 @@ function ScheduleDialog({
     setOpen(next);
     // Opening an edit starts from the schedule as it is now; closing a new one clears it.
     if (next ? schedule : !schedule) {
-      setCron(schedule?.cron ?? defaultCron);
+      setCron((schedule ?? defaultSchedule).cron);
       setForm(formOf(schedule));
-      setVerify(schedule?.verify ?? true);
+      setVerify((schedule ?? defaultSchedule).verify);
       setDatabase(schedule?.database ?? "");
       save.reset();
     }
@@ -200,7 +207,7 @@ function ScheduleDialog({
             Back up {when.select} to{" "}
             <SentenceSelect
               aria-label="Storage"
-              value={form.targetId}
+              value={targetId}
               onValueChange={(targetId) => setForm({ ...form, targetId })}
               options={targets.map((t) => ({
                 value: t.id,
