@@ -8,6 +8,7 @@ import { portLabel, publicPorts, ReachIcon, reachOf } from "@/features/services/
 import { ServiceIcon } from "@/components/service-icon";
 import { issueRing, issueText, projectProblems, serviceIssue, serviceState } from "@/features/map/topology";
 import { Button } from "@kipit-labs/kipitidy/button";
+import { useAccess } from "@/lib/access";
 import { cn } from "@/lib/utils";
 import { NewServiceDialog } from "@/features/projects/new-service-dialog";
 import { serviceLabel } from "@/features/sign-in/link";
@@ -184,6 +185,7 @@ function SignInTag({ title, children }: { title: string; children: ReactNode }) 
 
 function ProjectFrame({ data: { project, net, previews }, selected }: Props<ProjectData>) {
   const problems = projectProblems(project);
+  const { can } = useAccess();
   return (
     <Stack depth={previews.length && previews.length + 1} className="rounded-2xl border-foreground/20" title={`${previews.length} previews: click for the list`}>
       <div className={cn("size-full rounded-2xl border-2 border-dashed bg-muted/20", selected && "border-primary/60", problems > 0 && "border-destructive/40")}>
@@ -213,15 +215,17 @@ function ProjectFrame({ data: { project, net, previews }, selected }: Props<Proj
                 {project.gitPath}
               </span>
             ) : (
-              <NewServiceDialog
-                projectId={project.id}
-                stay
-                trigger={
-                  <Button variant="ghost" size="icon-sm" title="Add a service" aria-label={`Add a service to ${project.name}`} className="nodrag size-6">
-                    <Plus />
-                  </Button>
-                }
-              />
+              can(project.id, "settings") && (
+                <NewServiceDialog
+                  projectId={project.id}
+                  stay
+                  trigger={
+                    <Button variant="ghost" size="icon-sm" title="Add a service" aria-label={`Add a service to ${project.name}`} className="nodrag size-6">
+                      <Plus />
+                    </Button>
+                  }
+                />
+              )
             )}
           </span>
         </header>
