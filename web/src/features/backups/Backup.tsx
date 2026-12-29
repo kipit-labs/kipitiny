@@ -10,11 +10,10 @@ import { Loading } from "@kipit-labs/kipitidy/loading";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { StatCard } from "@kipit-labs/kipitidy/stat-card";
 import { databaseLabels } from "@/components/brand-icons";
-import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
+import { ConfirmDialog, TypeToConfirm } from "@kipit-labs/kipitidy/confirm-dialog";
 import { PageBody, PageHeader } from "@/features/layout/page-header";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@kipit-labs/kipitidy/dialog";
-import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { Spinner } from "@kipit-labs/kipitidy/spinner";
 import { BackupSteps, RestoreSteps, VerifySteps, useLastStep } from "@/components/op-steps";
@@ -458,14 +457,7 @@ function RestoreInto({ backup: b, pending, onRestore }: { backup: BackupT; pendi
             options={options.map((s) => ({ value: s.id, label: s.name }))}
             description={projectId && services.data && options.length === 0 ? "No service of this project can take this backup." : undefined}
           />
-          {svc && (
-            <FloatingInput
-              label={`Type ${svc.name} to confirm`}
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              autoComplete="off"
-            />
-          )}
+          {svc && <TypeToConfirm name={svc.name} value={typed} onChange={setTyped} />}
           <DialogFooter>
             <Button type="submit" variant="destructive" disabled={!svc || typed !== svc.name}>
               Restore

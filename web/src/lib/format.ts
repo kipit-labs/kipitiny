@@ -3,28 +3,43 @@ import type { DatabaseKind, DatabaseRef } from "@/api";
 /** An env entry; a secret's saved value is write-only (it reads back masked). */
 export type EnvRow = { key: string; value: string; secret: boolean };
 
+/** A value in double quotes, " and \ escaped, up to the end of a line. */
+const quotedRe = /"((?:[^"\\]|\\[^])*)"[^\S\n]*(?=\n|$)/y;
+/** What reads back as something else unless quoted: several lines, an opening quote never closed or then escaped. */
+const quoteRe = /\n|^"(?:\\"|(?:[^"\\]|\\.)*\\?$)/;
+
 /**
  * Parses KEY=VALUE lines into rows; blank lines and other # comments are
  * ignored. Lines after a "# secrets" line are secrets ("# variables" switches
- * back).
+ * back). A value on several lines is in double quotes; quotes within one line
+ * are part of the value.
  */
 export function parseEnvRows(text: string): EnvRow[] {
   const rows: EnvRow[] = [];
   let secret = false;
-  for (const raw of text.split("\n")) {
-    const line = raw.trim();
+  for (let at = 0, end = 0; at < text.length; at = end + 1) {
+    end = text.indexOf("\n", at);
+    if (end === -1) end = text.length;
+    const line = text.slice(at, end).trim();
     if (/^#\s*secrets\s*$/i.test(line)) secret = true;
     else if (/^#\s*variables\s*$/i.test(line)) secret = false;
     if (!line || line.startsWith("#")) continue;
     const i = line.indexOf("=");
-    rows.push({ key: i === -1 ? line : line.slice(0, i).trim(), value: i === -1 ? "" : line.slice(i + 1), secret });
+    let value = i === -1 ? "" : line.slice(i + 1);
+    quotedRe.lastIndex = text.indexOf("=", at) + 1;
+    const quoted = value.startsWith('"') ? quotedRe.exec(text)?.[1] : undefined;
+    if (quoted && (quoted.includes("\n") || quoted.startsWith('\\"'))) {
+      value = quoted.replace(/\\(["\\])/g, "$1");
+      end = quotedRe.lastIndex;
+    }
+    rows.push({ key: i === -1 ? line : line.slice(0, i).trim(), value, secret });
   }
   return rows;
 }
 
 /** Variables, then secrets under a "# secrets" line. */
 export function formatEnvRows(rows: EnvRow[]): string {
-  const line = (r: EnvRow) => `${r.key}=${r.value}`;
+  const line = (r: EnvRow) => `${r.key}=${quoteRe.test(r.value) ? `"${r.value.replace(/["\\]/g, "\\$&")}"` : r.value}`;
   const kept = rows.filter((r) => r.key || r.value);
   const vars = kept.filter((r) => !r.secret).map(line);
   const secrets = kept.filter((r) => r.secret).map(line);

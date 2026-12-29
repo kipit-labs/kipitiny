@@ -41,7 +41,8 @@ using it keeps working with the new access, the token itself stays the same.
 Roll it (the arrows) if it leaked: it gets a new secret with the same access, and
 the old one stops working immediately.
 
-Secrets are masked in every response, except what `get_connection` reveals. Every
+Secrets are masked in every response, except what `get_connection` reveals; only
+someone signed in can show the others. Every
 mutation, from the UI, a token or an agent (including refused attempts), lands
 in the audit log (kept 90 days).
 

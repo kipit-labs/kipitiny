@@ -331,7 +331,7 @@ export function NewServiceDialog({ projectId, trigger, stay }: { projectId: stri
                   <EnvEditor
                     rows={env}
                     onChange={setEnv}
-                    vars={Object.keys(project.data?.env ?? {}).sort()}
+                    vars={project.data?.env ?? {}}
                     secretVars={project.data?.secrets}
                     databases={databases}
                     className="sm:col-span-2"

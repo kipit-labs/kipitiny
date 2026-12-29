@@ -267,6 +267,7 @@ function PreviewSettingsForm({ project, saved, canEdit }: { project: Project; sa
             onChange={setRows}
             passwordManagers
             readOnly={!canEdit}
+            reveal={canEdit ? (key) => api.previewSecret(project.id, key) : undefined}
             description={
               <>
                 Replace the project's. A service's secret needs one of the same name here.

@@ -46,7 +46,8 @@ var publicRoutes = map[string]bool{
 // sessionOnly routes can't be used with an API token (a token must not mint
 // tokens or act as a signed-in user).
 func sessionOnly(pattern string) bool {
-	return strings.Contains(pattern, "/api/auth/") || strings.Contains(pattern, "/api/account") ||
+	return strings.Contains(pattern, "/secrets/{key}") ||
+		strings.Contains(pattern, "/api/auth/") || strings.Contains(pattern, "/api/account") ||
 		strings.Contains(pattern, "/api/tokens") ||
 		pattern == "POST /api/projects/{id}/export" || // every secret of a project
 		pattern == "POST /api/update" ||
