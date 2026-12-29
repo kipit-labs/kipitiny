@@ -37,12 +37,12 @@ export function useBulk<T extends Item>(onDone?: () => void) {
   const qc = useQueryClient();
   return useMutation({
     meta: { error: false },
-    mutationFn: async ({ items, run }: { label: string; items: T[]; run: (i: T) => Promise<unknown> }) =>
+    mutationFn: async ({ items, run }: { label: string; items: T[]; run: (i: T) => Promise<unknown>; /** Said once all succeeded, instead of how many. */ done?: string }) =>
       (await Promise.allSettled(items.map(run))).flatMap((r, n) => (r.status === "rejected" ? [`${items[n].name}: ${friendlyError(r.reason)}`] : [])),
-    onSuccess: (failed, { label, items }) => {
+    onSuccess: (failed, { label, items, done }) => {
       // Lists, pages and the map all show what changed.
       qc.invalidateQueries();
-      if (!failed.length) toast.success(`${label}: ${items.length} done`);
+      if (!failed.length) toast.success(done ?? `${label}: ${items.length} done`);
       else
         toast.error(`${label}: ${failed.length} of ${items.length} failed`, {
           description: failed.join("\n"),

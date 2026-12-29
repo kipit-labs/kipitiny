@@ -9,7 +9,7 @@ import { ServiceStates } from "@/features/services/service-states";
 import { ServicesTable } from "@/features/projects/services-table";
 import { TagChips, TagFilter, useTagFilter } from "@/components/tags";
 import { TemplateDialog } from "@/features/projects/template-dialog";
-import { ErrorText, Tag } from "@/components/common";
+import { ErrorText, MaintenanceTag, Tag } from "@/components/common";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { IconTile } from "@kipit-labs/kipitidy/icon-tile";
 import { Loading } from "@kipit-labs/kipitidy/loading";
@@ -37,7 +37,7 @@ import { formatBytes, liveState, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useAccess } from "@/lib/access";
 import { useTab } from "@/hooks/use-tab";
-import { api, isDatabase, type Project as ProjectT, type Service } from "../../api";
+import { api, httpRouted, inMaintenance, isDatabase, type Project as ProjectT, type Service } from "../../api";
 
 export function Projects() {
   const projects = useQuery({
@@ -109,12 +109,16 @@ export function Projects() {
   const servicesOf = (id: string) => shown.find((x) => x.p.id === id)?.svcs ?? [];
   const act = (label: string, a: "start" | "stop") =>
     bulk.mutate({ label, items: sel.chosen, run: (p) => Promise.all(servicesOf(p.id).map((s) => api.serviceAction(s.id, a))) });
-  const maintenance = (enabled: boolean) =>
+  const maintenance = (enabled: boolean) => {
+    const label = `Maintenance ${enabled ? "on" : "off"}`;
+    const own = sel.chosen.flatMap((p) => servicesOf(p.id)).filter((s) => httpRouted(s) && inMaintenance(s, { maintenance: { enabled } }) !== enabled).length;
     bulk.mutate({
-      label: `Maintenance ${enabled ? "on" : "off"}`,
+      label,
       items: sel.chosen,
       run: (p) => api.setMaintenance(p.id, { ...saved(p.maintenance), enabled }),
+      done: own ? `${label}. ${own === 1 ? "1 app keeps its" : `${own} apps keep their`} own setting.` : undefined,
     });
+  };
 
   return (
     <>
@@ -281,7 +285,12 @@ function ProjectCard({
             </div>
             <span className="size-4 shrink-0" />
           </div>
-          {services && <ServiceStates services={services} />}
+          {services && (
+            <div className="flex flex-wrap items-center gap-2">
+              <ServiceStates services={services} />
+              {services.some((s) => inMaintenance(s, p)) && <MaintenanceTag />}
+            </div>
+          )}
           {issue && (
             <p title={issue.i!.text} className={cn("flex items-center gap-1.5 text-xs", issueText.error)}>
               <TriangleAlert className="size-3.5 shrink-0" />

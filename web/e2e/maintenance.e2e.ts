@@ -75,3 +75,44 @@ test("put one app of a project in maintenance while another answers, then let ea
   await main.getByRole("link", { name: /^web/ }).click();
   await expect(main.getByText("Maintenance mode: visitors of this app get the maintenance page.")).toBeVisible();
 });
+
+test("the projects list shows maintenance, and says which apps its bulk switch leaves alone", async ({ page, account }) => {
+  const project = account.project("shop");
+  await newProject(page, project);
+  const id = new URL(page.url()).pathname.split("/").pop()!;
+  const apps: string[] = [];
+  for (const name of ["web", "api", "docs"]) {
+    const data = { kind: "app", image: "traefik/whoami:v1.10", replicas: 1, name, port: 80, domain: `${account.username}-${name}.localhost` };
+    const res = await page.request.post(`/api/projects/${id}/services`, { data });
+    expect(res.ok(), await res.text()).toBeTruthy();
+    apps.push((await res.json()).id);
+  }
+  const mode = async (app: string, mode: string) =>
+    expect((await page.request.put(`/api/services/${app}/maintenance`, { data: { mode } })).ok()).toBeTruthy();
+  const main = page.getByRole("main");
+  const card = main.getByRole("link", { name: project, exact: true });
+  const bulk = async (action: string, said: string) => {
+    await page.goto("/projects");
+    await expect(card.getByText("3 services")).toBeVisible();
+    await main.getByRole("checkbox", { name: `Select ${project}` }).click();
+    await main.getByRole("button", { name: action }).click();
+    await expect(page.getByText(said, { exact: true })).toBeVisible();
+  };
+
+  await mode(apps[0], "off");
+  await page.goto("/projects");
+  await expect(card.getByText("3 services")).toBeVisible();
+  await expect(card.getByText("Maintenance")).toHaveCount(0);
+  await bulk("Maintenance on", "Maintenance on. 1 app keeps its own setting.");
+  await expect(card.getByText("Maintenance")).toBeVisible();
+
+  await mode(apps[0], "on");
+  await mode(apps[1], "on");
+  await bulk("Maintenance off", "Maintenance off. 2 apps keep their own setting.");
+  await expect(card.getByText("Maintenance")).toBeVisible();
+
+  await mode(apps[0], "inherit");
+  await mode(apps[1], "inherit");
+  await bulk("Maintenance off", "Maintenance off: 1 done");
+  await expect(card.getByText("Maintenance")).toHaveCount(0);
+});
