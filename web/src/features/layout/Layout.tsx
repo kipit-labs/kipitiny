@@ -45,6 +45,7 @@ import { takeSSOParam } from "@/lib/sso";
 import { AcceptInvite, Login, Setup } from "../auth/Auth";
 import { settingsGroups, settingsPages, useSettingsAccess } from "../settings";
 import { invitePath } from "../settings/Users";
+import { usePageTitle } from "@kipit-labs/kipitidy/page-title";
 import { SaveBarHost } from "@kipit-labs/kipitidy/save-bar";
 
 export function Layout() {
@@ -52,6 +53,8 @@ export function Layout() {
   const { pathname } = useLocation();
   const [preview, setPreview] = useState<Branding | null>(null);
   useApplyBranding(preview ?? auth.data?.branding ?? {});
+  // Signed out, the tab no longer names the page left.
+  usePageTitle(auth.data && !auth.data.user ? "" : undefined);
 
   if (auth.isPending) return null;
   if (auth.error) return <p className="p-8 text-sm text-destructive">{auth.error.message}</p>;
@@ -81,6 +84,17 @@ function App({ username }: { username: string }) {
   }, []);
   return (
     <SidebarProvider>
+      <a
+        href="#content"
+        onClick={(e) => {
+          // Focus alone: the address stays the page's.
+          e.preventDefault();
+          document.getElementById("content")?.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:shadow-md focus:ring-3 focus:ring-ring/50 focus:outline-none"
+      >
+        Skip to content
+      </a>
       <Sidebar variant="inset">
         <SidebarHeader>
           <Brand />
@@ -100,7 +114,7 @@ function App({ username }: { username: string }) {
         </SidebarFooter>
       </Sidebar>
       {/* The inset variant adds an m-2 margin from md up, so the height gives it back. */}
-      <SidebarInset className="h-svh overflow-y-auto md:h-[calc(100svh-1rem)]">
+      <SidebarInset id="content" tabIndex={-1} className="h-svh overflow-y-auto outline-none md:h-[calc(100svh-1rem)]">
         {import.meta.env.MODE === "demo" && <DemoBanner />}
         <SaveBarHost>
           <Outlet />

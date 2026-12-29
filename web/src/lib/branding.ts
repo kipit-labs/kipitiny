@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createContext, useEffect } from "react";
+import { setPageTitle } from "@kipit-labs/kipitidy/page-title";
 import { api, type Branding, type Theme } from "@/api";
 
 export const defaultBrandName = "kipitiny";
@@ -27,7 +28,7 @@ export function useApplyBranding(b: Branding) {
   }, [css]);
 
   useEffect(() => {
-    document.title = b.name || defaultBrandName;
+    setPageTitle({ app: b.name || defaultBrandName });
   }, [b.name]);
 
   useEffect(() => {

@@ -16,6 +16,11 @@ test("create a restricted token, see it once, use it on the API, revoke it", asy
   await form.getByLabel("Name").fill(name);
   // Restricted by default, and useless until it may reach something.
   await expect(form.getByRole("radio", { name: /^Restricted/ })).toBeChecked();
+  // The choices answer to the arrow keys, as radios do.
+  await form.getByRole("radio", { name: /^Restricted/ }).press("ArrowRight");
+  await expect(form.getByRole("radio", { name: /^Same as you/ })).toBeChecked();
+  await page.keyboard.press("ArrowLeft");
+  await expect(form.getByRole("radio", { name: /^Restricted/ })).toBeChecked();
   await expect(form.getByRole("button", { name: "Create token" })).toBeDisabled();
   await form.getByRole("radiogroup", { name: `Access to ${shop}` }).getByRole("radio", { name: "View" }).click();
   await form.getByRole("button", { name: "Create token" }).click();
