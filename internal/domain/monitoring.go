@@ -32,7 +32,10 @@ type MonitoringRepository interface {
 	ListIncidents(ctx context.Context, serviceIDs []string, since time.Time, limit int) ([]Incident, error)
 	SetIncidentMessage(ctx context.Context, id, message string) error
 	AddAudit(ctx context.Context, e AuditEntry) error
-	ListAudit(ctx context.Context, limit int) ([]AuditEntry, error)
+	// ListAudit returns the entries f keeps, newest first.
+	ListAudit(ctx context.Context, f AuditFilter) ([]AuditEntry, error)
+	// ListAuditActors returns everyone with an entry, sorted.
+	ListAuditActors(ctx context.Context) ([]string, error)
 	// PruneAudit deletes entries older than before.
 	PruneAudit(ctx context.Context, before time.Time) error
 }
@@ -102,6 +105,23 @@ type AuditEntry struct {
 	Error     string    `bun:"error" json:"error,omitempty"`
 	CreatedAt time.Time `bun:"created_at" json:"createdAt"`
 }
+
+// AuditFilter picks audit entries; its zero fields keep everything.
+type AuditFilter struct {
+	// Query is looked for in "action target error", whatever the case.
+	Query string
+	Actor string
+	// Result is AuditOK or AuditFailed.
+	Result string
+	// Before is the ID of the last entry of the previous page.
+	Before string
+	Limit  int
+}
+
+const (
+	AuditOK     = "ok"
+	AuditFailed = "failed"
+)
 
 // ResourceAlerts are the thresholds of the resource alerts, for every service
 // and server.

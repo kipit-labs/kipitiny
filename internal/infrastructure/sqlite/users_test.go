@@ -3,6 +3,8 @@ package sqlite
 import (
 	"context"
 	"errors"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -184,15 +186,69 @@ func TestTokensAndAudit(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	es, err := s.ListAudit(ctx, 10)
+	es, err := s.ListAudit(ctx, domain.AuditFilter{Limit: 10})
 	if err != nil || len(es) != 2 || es[0].Action != "stop" {
 		t.Fatalf("audit: %+v %v", es, err)
 	}
 	if err := s.PruneAudit(ctx, time.Now().Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	if es, _ := s.ListAudit(ctx, 10); len(es) != 0 {
+	if es, _ := s.ListAudit(ctx, domain.AuditFilter{Limit: 10}); len(es) != 0 {
 		t.Fatalf("prune: %v", es)
+	}
+}
+
+func TestAuditFilter(t *testing.T) {
+	ctx := context.Background()
+	s := open(t)
+	for _, e := range []domain.AuditEntry{
+		{Actor: "user:ann", Action: "POST /api/projects", Target: "100%", Status: 201},
+		{Actor: "token:ci", Action: "deploy", Target: "my_app", Status: 403, Error: `Forbidden: C:\dir`},
+		{Actor: "user:ann", Action: "deploy", Target: "myXapp", Status: 400, Error: "no image"},
+		{Actor: "user:ann", Action: "stop", Target: "É", Status: 200},
+	} {
+		if err := s.AddAudit(ctx, e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, tc := range map[string]struct {
+		f    domain.AuditFilter
+		want string // targets, newest first
+	}{
+		"everything":               {domain.AuditFilter{}, "É myXapp my_app 100%"},
+		"action":                   {domain.AuditFilter{Query: "DEPLOY"}, "myXapp my_app"},
+		"error, in any case":       {domain.AuditFilter{Query: "forbidden"}, "my_app"},
+		"across action and target": {domain.AuditFilter{Query: "deploy my_"}, "my_app"},
+		"an underscore is itself":  {domain.AuditFilter{Query: "my_app"}, "my_app"},
+		"a percent is itself":      {domain.AuditFilter{Query: "0%"}, "100%"},
+		"a backslash is itself":    {domain.AuditFilter{Query: `c:\d`}, "my_app"},
+		"a quote is data":          {domain.AuditFilter{Query: "' OR 1=1 --"}, ""},
+		"beyond ASCII":             {domain.AuditFilter{Query: "É"}, "É"},
+		"actor":                    {domain.AuditFilter{Actor: "token:ci"}, "my_app"},
+		"failed":                   {domain.AuditFilter{Result: domain.AuditFailed}, "myXapp my_app"},
+		"succeeded":                {domain.AuditFilter{Result: domain.AuditOK}, "É 100%"},
+		"together":                 {domain.AuditFilter{Query: "deploy", Actor: "user:ann", Result: domain.AuditFailed}, "myXapp"},
+	} {
+		// One entry per page: the cursor walks them all, once each.
+		tc.f.Limit = 1
+		got := []string{}
+		for range 9 {
+			es, err := s.ListAudit(ctx, tc.f)
+			if err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			if len(es) == 0 {
+				break
+			}
+			got, tc.f.Before = append(got, es[0].Target), es[0].ID
+		}
+		if strings.Join(got, " ") != tc.want {
+			t.Errorf("%s: %q, want %q", name, got, tc.want)
+		}
+	}
+	actors, err := s.ListAuditActors(ctx)
+	if err != nil || !slices.Equal(actors, []string{"token:ci", "user:ann"}) {
+		t.Fatalf("actors: %v %v", actors, err)
 	}
 }
 

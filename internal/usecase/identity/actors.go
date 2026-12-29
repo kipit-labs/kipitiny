@@ -263,11 +263,18 @@ func (c *Identity) Audit(ctx context.Context, action, target string, status int,
 	}
 }
 
-func (c *Identity) ListAudit(ctx context.Context, limit int) ([]domain.AuditEntry, error) {
-	if limit <= 0 || limit > 1000 {
-		limit = 200
+func (c *Identity) ListAudit(ctx context.Context, f domain.AuditFilter) ([]domain.AuditEntry, error) {
+	if f.Result != "" && f.Result != domain.AuditOK && f.Result != domain.AuditFailed {
+		return nil, fmt.Errorf("%w: result must be %s or %s", domain.ErrInvalid, domain.AuditOK, domain.AuditFailed)
 	}
-	return c.store.ListAudit(ctx, limit)
+	if f.Limit <= 0 || f.Limit > 1000 {
+		f.Limit = 200
+	}
+	return c.store.ListAudit(ctx, f)
+}
+
+func (c *Identity) ListAuditActors(ctx context.Context) ([]string, error) {
+	return c.store.ListAuditActors(ctx)
 }
 
 func (c *Identity) PruneAudit(ctx context.Context) {

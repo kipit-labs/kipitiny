@@ -1,6 +1,6 @@
 import { createPasskey, getPasskey, type CreationOptionsJSON, type RequestOptionsJSON } from "./lib/webauthn";
 import type { AnalyticsSettings, AnalyticsStats, AnalyticsStep, AnalyticsVisit, AnalyticsVisitDetail, DeployErrors, ErrorsView, Issue, IssueEvent, IssueStatus, SharedAnalytics, Tracker, TrackerInput, TrackerStats } from "@/features/analytics/types";
-import type { Account, ApiToken, AuditEntry, AuthState, Ceremony, Invite, InviteInfo, InviteInput, MfaChallenge, Passkey, Preferences, PushDevice, SSOProvider, SSOProviderInput, TokenInput, TotpSetup, User, UserAccess, UserView } from "@/features/auth/types";
+import type { Account, ApiToken, AuditEntry, AuditFilter, AuthState, Ceremony, Invite, InviteInfo, InviteInput, MfaChallenge, Passkey, Preferences, PushDevice, SSOProvider, SSOProviderInput, TokenInput, TotpSetup, User, UserAccess, UserView } from "@/features/auth/types";
 import type { Backup, BackupTarget, Restore, ScanResult, Schedule, ScheduleInput, TargetInput } from "@/features/backups/types";
 import type { ChangeResult, ConsoleResult, DocChanges, DocQuery, KeyChanges, MongoDocs, NewColumn, PgDatabase, PgRows, PgTable, RedisKeys, RedisValue, RowChanges, RowQuery } from "@/features/data/types";
 import type { VolumeEntry, VolumeFile, VolumeListing } from "@/features/files/types";
@@ -449,7 +449,8 @@ export const api = {
   updateToken: (id: string, t: TokenInput) => request<ApiToken>(`/tokens/${id}`, json("PUT", t)),
   rollToken: (id: string) => request<ApiToken & { token: string }>(`/tokens/${id}/roll`, { method: "POST" }),
   deleteToken: (id: string) => request<void>(`/tokens/${id}`, { method: "DELETE" }),
-  audit: () => request<AuditEntry[]>("/audit?limit=200"),
+  audit: (f: AuditFilter & { before: string; limit: string }) => request<AuditEntry[]>(`/audit?${new URLSearchParams(f)}`),
+  auditActors: () => request<string[]>("/audit/actors"),
   users: () => request<UserView[]>("/users"),
   setUserAccess: (id: string, a: UserAccess) => request<UserView>(`/users/${id}`, json("PUT", a)),
   deleteUser: (id: string) => request<void>(`/users/${id}`, { method: "DELETE" }),

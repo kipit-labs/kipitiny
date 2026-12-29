@@ -161,7 +161,23 @@ export const routesC: Route[] = [
       save();
     },
   ],
-  ["GET", /^\/audit$/, () => db.audit],
+  [
+    "GET",
+    /^\/audit$/,
+    ({ q }) => {
+      const [text, actor, result, before] = ["q", "actor", "result", "before"].map((k) => q.get(k) ?? "");
+      return db.audit
+        .slice(before ? db.audit.findIndex((e) => e.id === before) + 1 : 0)
+        .filter(
+          (e) =>
+            `${e.action} ${e.target} ${e.error ?? ""}`.toLowerCase().includes(text.toLowerCase()) &&
+            (!actor || e.actor === actor) &&
+            (!result || (result === "failed") === e.status >= 400),
+        )
+        .slice(0, Number(q.get("limit")) || 200);
+    },
+  ],
+  ["GET", /^\/audit\/actors$/, () => [...new Set(db.audit.map((e) => e.actor))].sort()],
   ["GET", /^\/users$/, () => users()],
   [
     "PUT",

@@ -35,6 +35,9 @@ export type AuditEntry = {
   createdAt: string;
 };
 
+/** Empty fields keep everything. */
+export type AuditFilter = { q: string; actor: string; result: "" | "ok" | "failed" };
+
 export type Role = "admin" | "member";
 
 /** What a member may do in a project they were granted. Any of them implies view. */

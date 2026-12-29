@@ -296,6 +296,7 @@ func New(c *app.App, log *slog.Logger) *API {
 	handle("POST /api/tokens/{id}/roll", a.rollToken)
 	handle("DELETE /api/tokens/{id}", a.deleteToken)
 	handle("GET /api/audit", a.listAudit)
+	handle("GET /api/audit/actors", a.listAuditActors)
 	handle("GET /api/users", a.listUsers)
 	handle("PUT /api/users/{id}", a.setUserAccess)
 	handle("DELETE /api/users/{id}", a.deleteUser)

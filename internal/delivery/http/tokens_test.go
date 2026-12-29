@@ -58,3 +58,45 @@ func TestTokens(t *testing.T) {
 		t.Fatalf("token mutation not audited: %+v", entries)
 	}
 }
+
+func TestAuditFilters(t *testing.T) {
+	srv := newServer(t)
+	admin := newClient(t, srv)
+	expect(t, "setup", admin.do("POST", "/api/auth/setup", `{"setupToken":"setup-secret","username":"admin","password":"correct-horse"}`), 201)
+	for _, id := range []string{"A1", "A2", "B1"} {
+		expect(t, "stop a missing service", admin.do("DELETE", "/api/services/"+id+"?confirm=x", ""), 404)
+	}
+	type entry struct{ ID, Target string }
+	list := func(query string) (ids []string, targets string) {
+		t.Helper()
+		var es []entry
+		expect(t, query, admin.json("GET", "/api/audit"+query, "", &es), 200)
+		for _, e := range es {
+			ids, targets = append(ids, e.ID), targets+e.Target+" "
+		}
+		return ids, targets
+	}
+	ids, all := list("")
+	if !strings.HasPrefix(all, "B1 A2 A1 ") {
+		t.Fatalf("without parameters: %q", all)
+	}
+	for query, want := range map[string]string{
+		"?q=%20a":                              "A2 A1 ",
+		"?q=b1&actor=user:admin":               "B1 ",
+		"?q=b1&actor=user:nobody":              "",
+		"?q=b1&result=ok":                      "",
+		"?q=b1&result=failed":                  "B1 ",
+		"?limit=1&before=" + ids[0]:            "A2 ",
+		"?limit=1&q=services&before=" + ids[1]: "A1 ",
+	} {
+		if _, got := list(query); got != want {
+			t.Errorf("%s: %q, want %q", query, got, want)
+		}
+	}
+	expect(t, "unknown result", admin.do("GET", "/api/audit?result=maybe", ""), 400)
+	var actors []string
+	expect(t, "actors", admin.json("GET", "/api/audit/actors", "", &actors), 200)
+	if len(actors) != 1 || actors[0] != "user:admin" {
+		t.Errorf("actors: %v", actors)
+	}
+}
