@@ -131,7 +131,7 @@ The API is `PUT /api/projects/{id}/previews/{name}` (same fields as JSON:
 ## Anonymized seeds
 
 Previews are usually less protected than production: public URLs, CI tokens,
-more people with access. With **Seed new previews with › Anonymized data**,
+more people with access. With **Data in new previews › Anonymized**,
 `--seed` never copies production's personal data into them:
 
 - Each PostgreSQL, MySQL, MariaDB and MongoDB database gets **rules**, under
