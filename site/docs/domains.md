@@ -116,7 +116,7 @@ shows it.
 
 **Maintenance mode** in the same card sends every visitor of every app of the
 project to the page while the replicas keep running, e.g. during a long
-migration or manual work. IPs or ranges listed under *Still reach the apps*
+migration or manual work. IPs or ranges listed under *Who still gets in*
 get the apps as usual (through each app's access settings), to check them
 before reopening. It applies within seconds and restarts nothing; agents turn
 it on with the `set_maintenance` MCP tool, or call

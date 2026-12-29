@@ -2,13 +2,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppWindow, FolderKanban, Moon, type LucideIcon } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { ChoiceTiles, SettingRow, SettingRows, StatusLine, SwitchTitle } from "@/components/card-parts";
 import { stateColors } from "@/components/common";
 import { Help } from "@/components/help";
 import { ServiceIcon } from "@/components/service-icon";
 import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Sentence, SentenceInput } from "@kipit-labs/kipitidy/sentence";
-import { Switch } from "@kipit-labs/kipitidy/switch";
 import { cn } from "@/lib/utils";
 import { api, httpRouted, isDatabase, type Project, type Service, type SleepScope } from "../../api";
 
@@ -71,59 +71,41 @@ export function SleepCard({ project, services }: { project: Project; services: S
     e.preventDefault();
     save.mutate();
   };
-  const tile = (value: SleepScope, icon: LucideIcon, title: string, description: string) => (
-    <ScopeTile
-      name={`${formId}-scope`}
-      icon={icon}
-      title={title}
-      description={blockers[value] && scope !== value ? `Can't sleep: ${blockers[value]}` : description}
-      checked={scope === value}
-      disabled={!!blockers[value] && scope !== value}
-      onSelect={() => setDraft({ ...draft, scope: value })}
-    />
-  );
+  const choice = (value: SleepScope, icon: LucideIcon, title: string, description: string) => {
+    const blocked = !!blockers[value] && scope !== value;
+    return { value, icon, title, description: blocked ? `Can't sleep: ${blockers[value]}` : description, disabled: blocked };
+  };
   return (
     <Section
       id="sleep"
       className={cn(!on && "*:data-[slot=card-content]:hidden")}
       title={
-        <span className="flex items-center gap-1.5">
+        // What is on can always be turned off.
+        <SwitchTitle label="Sleep mode" checked={on} disabled={!on && !wasOn && !!blocker} onCheckedChange={(on) => setDraft({ ...draft, on })}>
           Sleep mode
           <Help label="More on sleep mode">
             Stops when unused, starts on the next visit, deploy or scheduled job. Background jobs don't run in what sleeps.
           </Help>
-          {/* What is on can always be turned off. */}
-          <Switch
-            className="ml-auto"
-            aria-label="Sleep mode"
-            checked={on}
-            disabled={!on && !wasOn && !!blocker}
-            onCheckedChange={(on) => setDraft({ ...draft, on })}
-          />
-        </span>
+        </SwitchTitle>
       }
-      description={
-        status && (
-          <span className="flex items-center gap-2">
-            <span className={cn("size-2 shrink-0 rounded-full", status.color)} />
-            {status.text}
-          </span>
-        )
-      }
+      description={status && <StatusLine color={status.color}>{status.text}</StatusLine>}
     >
       <form id={formId} onSubmit={onSubmit} className="space-y-4" hidden={!on}>
         {on && (
           <>
-            <div role="radiogroup" aria-label="What sleeps" className="grid gap-3 sm:grid-cols-2">
-              {tile("all", FolderKanban, "Whole project", "Everything stops, databases too")}
-              {tile("apps", AppWindow, "Each app alone", "Databases and workers stay on")}
-            </div>
+            <ChoiceTiles
+              label="What sleeps"
+              value={scope}
+              onValueChange={(scope) => setDraft({ ...draft, scope })}
+              options={[
+                choice("all", FolderKanban, "Whole project", "Everything stops, databases too"),
+                choice("apps", AppWindow, "Each app alone", "Databases and workers stay on"),
+              ]}
+            />
             {scope === "apps" && alone.length > 0 && (
-              <ul aria-label="What each service does" className="divide-y rounded-lg border">
+              <SettingRows label="What each service does">
                 {[...alone, ...services.filter((s) => !alone.includes(s))].map((s) => (
-                  <li key={s.id} className="flex items-center gap-3 px-3 py-2 text-sm">
-                    <ServiceIcon service={s} className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>
+                  <SettingRow key={s.id} icon={<ServiceIcon service={s} className="text-muted-foreground" />} title={s.name}>
                     {alone.includes(s) ? (
                       <span className="flex items-center gap-1.5">
                         <Moon className="size-3.5 text-blue-500" />
@@ -132,9 +114,9 @@ export function SleepCard({ project, services }: { project: Project; services: S
                     ) : (
                       <span className="text-muted-foreground">Stays on</span>
                     )}
-                  </li>
+                  </SettingRow>
                 ))}
-              </ul>
+              </SettingRows>
             )}
             <Sentence>
               Sleep after{" "}
@@ -158,54 +140,5 @@ export function SleepCard({ project, services }: { project: Project; services: S
       </form>
       <SaveBar form={formId} dirty={dirty} saving={save.isPending} onReset={() => setDraft({})} label="Save sleep mode" />
     </Section>
-  );
-}
-
-/** One of the big choices: a native radio over the whole tile, so the arrow keys work. */
-function ScopeTile({
-  name,
-  icon: Icon,
-  title,
-  description,
-  checked,
-  disabled,
-  onSelect,
-}: {
-  name: string;
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  checked: boolean;
-  disabled: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <label
-      className={cn(
-        "relative flex items-center gap-3 rounded-lg border p-3 transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
-        checked ? "border-primary ring-1 ring-primary" : disabled ? "text-muted-foreground" : "hover:bg-muted/50",
-      )}
-    >
-      <input
-        type="radio"
-        name={name}
-        checked={checked}
-        disabled={disabled}
-        onChange={onSelect}
-        className="absolute inset-0 cursor-pointer appearance-none rounded-lg outline-none disabled:cursor-not-allowed"
-      />
-      <span
-        className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-md",
-          checked ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
-        )}
-      >
-        <Icon className="size-4" />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-sm font-medium">{title}</span>
-        <span className="block text-xs text-muted-foreground">{description}</span>
-      </span>
-    </label>
   );
 }
