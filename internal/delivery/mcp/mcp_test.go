@@ -210,8 +210,8 @@ func TestDeployImageKeepsSettings(t *testing.T) {
 
 func TestDocs(t *testing.T) {
 	for _, tc := range []struct{ version, index, base, sources string }{
-		{"0.10.2", "https://kipitiny.mathieuhoyer.fr/docs/0.10/llms.txt", "https://kipitiny.mathieuhoyer.fr/docs/0.10", "https://github.com/kipit-labs/kipitiny/tree/0.10.2/site/docs"},
-		{"dev", "https://kipitiny.mathieuhoyer.fr/llms.txt", "https://kipitiny.mathieuhoyer.fr/docs", "https://github.com/kipit-labs/kipitiny/tree/main/site/docs"},
+		{"0.10.2", "https://kipit-labs.github.io/kipitiny/docs/0.10/llms.txt", "https://kipit-labs.github.io/kipitiny/docs/0.10", "https://github.com/kipit-labs/kipitiny/tree/0.10.2/site/docs"},
+		{"dev", "https://kipit-labs.github.io/kipitiny/llms.txt", "https://kipit-labs.github.io/kipitiny/docs", "https://github.com/kipit-labs/kipitiny/tree/main/site/docs"},
 	} {
 		index, base, sources := docs(tc.version)
 		if index != tc.index || base != tc.base || sources != tc.sources {

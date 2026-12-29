@@ -13,6 +13,7 @@ function version() {
 }
 
 export default defineConfig({
+  base: "/kipitiny/", // GitHub Pages serves the site under the repo's name.
   plugins: [reactRouter()],
   resolve: { tsconfigPaths: true },
   define: { __KIPITINY_VERSION__: JSON.stringify(version()) },

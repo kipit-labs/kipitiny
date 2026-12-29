@@ -1,5 +1,6 @@
 import { Marked } from "marked";
 import latestCatalog from "../../../web/src/demo/catalog.json";
+import { BASE, SITE_URL } from "./site";
 
 /** One page of the documentation, from site/docs/<slug>.md. */
 export type Doc = {
@@ -64,7 +65,12 @@ function parse(path: string, raw: string, catalog: Catalog | undefined): Doc {
     title: meta.title ?? slug,
     description: meta.description ?? "",
     order: Number(meta.order ?? 99),
-    markdown: raw.slice(m[0].length).replace(templatesMarker, () => templatesMarkdown(catalog)),
+    markdown: raw
+      .slice(m[0].length)
+      .replace(templatesMarker, () => templatesMarkdown(catalog))
+      .replaceAll("](/", `](${BASE}/`)
+      // Releases up to 0.58 link to the site's former domain.
+      .replaceAll("https://kipitiny.mathieuhoyer.fr", SITE_URL),
   };
 }
 
@@ -102,7 +108,7 @@ export const versions: DocSet[] = [...new Set(Object.keys(versionFiles).map((p) 
 export function docSetFor(request: Request): DocSet {
   // Client navigations load /docs/<minor>.data, prerendered alongside the HTML.
   const path = new URL(request.url).pathname.replace(/\.data$/, "");
-  const v = path.match(/^\/docs\/(\d+\.\d+)(?:\/|$)/)?.[1];
+  const v = path.match(/\/docs\/(\d+\.\d+)(?:\/|$)/)?.[1];
   return versions.find((s) => s.version === v) ?? latest;
 }
 
@@ -154,15 +160,15 @@ export function render(doc: Doc): { html: string; headings: Heading[] } {
 export const llmsText = (doc: Doc) => `# ${doc.title}\n\n${doc.markdown}`;
 
 /** /llms.txt (or /docs/<minor>/llms.txt): what kipitiny is and where each document is. */
-export function llmsIndex(set: DocSet, origin = "") {
+export function llmsIndex(set: DocSet) {
   let s =
     "# kipitiny\n\n> Lightweight self-hosted PaaS: Docker apps and databases with restore-tested backups, in one small Go process. Each document below is plain markdown.\n\n";
-  if (set.version) s += `These are the docs of kipitiny ${set.version}.x; the latest are at ${origin}/llms.txt.\n\n`;
+  if (set.version) s += `These are the docs of kipitiny ${set.version}.x; the latest are at ${BASE}/llms.txt.\n\n`;
   s += "## Docs\n\n";
-  for (const d of set.docs) s += `- [${d.title}](${origin}${set.base}/${d.slug}/llms.txt): ${d.description}\n`;
+  for (const d of set.docs) s += `- [${d.title}](${BASE}${set.base}/${d.slug}/llms.txt): ${d.description}\n`;
   if (!set.version && versions.length) {
     s += "\n## Versions\n\nThe docs of a given release, if it differs from the latest:\n\n";
-    for (const v of versions) s += `- [${v.version}](${origin}${v.base}/llms.txt)\n`;
+    for (const v of versions) s += `- [${v.version}](${BASE}${v.base}/llms.txt)\n`;
   }
   return s;
 }

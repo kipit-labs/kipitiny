@@ -27,7 +27,7 @@ var release = regexp.MustCompile(`^(\d+\.\d+)\.\d+$`)
 // for LLMs, the base of its pages (llms.txt per page) and their sources. A
 // release reads its minor's copy (/docs/0.10/...), a dev build the latest.
 func docs(version string) (index, base, sources string) {
-	const site = "https://kipitiny.mathieuhoyer.fr"
+	const site = "https://kipit-labs.github.io/kipitiny"
 	if m := release.FindStringSubmatch(version); m != nil {
 		base = site + "/docs/" + m[1]
 		return base + "/llms.txt", base, "https://github.com/kipit-labs/kipitiny/tree/" + version + "/site/docs"

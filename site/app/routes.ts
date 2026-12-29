@@ -20,7 +20,6 @@ export default [
   index("routes/home.tsx"),
   route("llms.txt", "routes/llms.ts"),
   route("sitemap.xml", "routes/sitemap.ts"),
-  route("robots.txt", "routes/robots.ts"),
   ...docs(),
   ...versions.flatMap((v) => [route(`docs/${v}/llms.txt`, "routes/llms.ts", { id: `llms-${v}` }), ...docs(v)]),
 ] satisfies RouteConfig;

@@ -51,7 +51,7 @@ const queryClient: QueryClient = new QueryClient({
 
 // GitHub Pages has no per-folder fallback: the website's 404 page sends demo deep links to /demo/?r=<path>.
 const deepLink = import.meta.env.MODE === "demo" && new URLSearchParams(location.search).get("r");
-if (deepLink && deepLink.startsWith("/demo/")) history.replaceState(null, "", deepLink);
+if (deepLink && deepLink.startsWith(import.meta.env.BASE_URL)) history.replaceState(null, "", deepLink);
 
 const router = createBrowserRouter([
   // A shared analytics link, without signing in.
@@ -77,7 +77,7 @@ const router = createBrowserRouter([
     ],
   },
 ], {
-  // "/" normally; "/demo" for the demo build the website embeds.
+  // "/" normally; "/kipitiny/demo" for the demo build the website embeds.
   basename: import.meta.env.BASE_URL.replace(/\/$/, "") || undefined,
 });
 

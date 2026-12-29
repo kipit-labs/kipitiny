@@ -1,5 +1,5 @@
 import { Link, NavLink } from "react-router";
-import { GITHUB, VERSION } from "~/lib/site";
+import { BASE, GITHUB, VERSION } from "~/lib/site";
 
 export function Logo() {
   return (
@@ -18,10 +18,10 @@ export function Header() {
         kipitiny
       </Link>
       <nav>
-        <a className="hide-sm" href="/#backups">
+        <a className="hide-sm" href={`${BASE}/#backups`}>
           Backups
         </a>
-        <a className="hide-sm" href="/#install">
+        <a className="hide-sm" href={`${BASE}/#install`}>
           Install
         </a>
         <NavLink to="/docs">Docs</NavLink>
@@ -39,7 +39,7 @@ export function Footer() {
         <Link to="/docs">Docs</Link>
         <a href={GITHUB}>GitHub</a>
         <a href={`${GITHUB}/releases`}>Releases</a>
-        <a href="/llms.txt">llms.txt</a>
+        <a href={`${BASE}/llms.txt`}>llms.txt</a>
       </nav>
     </footer>
   );

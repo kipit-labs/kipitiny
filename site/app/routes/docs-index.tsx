@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { docLinks, docSetFor } from "~/lib/docs.server";
-import { seo } from "~/lib/site";
+import { BASE, seo } from "~/lib/site";
 import type { Route } from "./+types/docs-index";
 
 export const meta: Route.MetaFunction = ({ loaderData: d }) =>
@@ -16,12 +16,13 @@ export const loader = ({ request }: Route.LoaderArgs) => {
 };
 
 export default function DocsIndex({ loaderData: d }: Route.ComponentProps) {
+  const llms = d.version ? `${d.base}/llms.txt` : "/llms.txt";
   return (
     <>
       <h1 className="doc-title">Documentation</h1>
       <p className="doc-lede">
         Everything kipitiny does, from the first <code>docker compose up</code> to restoring a backup on another
-        server. Each page is also plain markdown for LLMs and agents: <a href={d.version ? `${d.base}/llms.txt` : "/llms.txt"}>{d.version ? `${d.base}/llms.txt` : "/llms.txt"}</a> lists them.
+        server. Each page is also plain markdown for LLMs and agents: <a href={BASE + llms}>{llms}</a> lists them.
       </p>
       <dl className="doc-list">
         {d.docs.map((doc) => (

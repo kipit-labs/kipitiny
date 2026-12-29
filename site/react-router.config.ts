@@ -12,12 +12,12 @@ const versions = existsSync("versions") ? readdirSync("versions") : [];
 
 export default {
   ssr: false,
+  basename: "/kipitiny/",
   routeDiscovery: { mode: "initial" },
   prerender: [
     "/",
     "/llms.txt",
     "/sitemap.xml",
-    "/robots.txt",
     ...pages("docs", "/docs"),
     ...versions.flatMap((v) => [`/docs/${v}/llms.txt`, ...pages(`versions/${v}`, `/docs/${v}`)]),
   ],

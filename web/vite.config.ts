@@ -5,7 +5,16 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      // The website's demo has no pages of its own to index.
+      name: "demo-noindex",
+      apply: (_, { mode }) => mode === "demo",
+      transformIndexHtml: () => [{ tag: "meta", attrs: { name: "robots", content: "noindex" }, injectTo: "head" }],
+    },
+  ],
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "./src") },
   },
