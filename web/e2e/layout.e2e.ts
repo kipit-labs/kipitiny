@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { newApp, newProject, overlaps, settled, toast } from "./steps";
+import { firstDeploy, newApp, newProject, overlaps, settled, toast } from "./steps";
 
 test("on a phone the sidebar opens on demand and no page scrolls sideways", async ({ page, phone, account: _ }) => {
   test.skip(!phone, "phone layout");
@@ -36,6 +36,25 @@ test("the browser's tab names the page, and the keyboard skips the sidebar", asy
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
   await expect(page).toHaveTitle(`web · ${shop} · kipitiny`);
+});
+
+test("on a phone an app's page leads back to its project, and a linked tab is in view", async ({ page, account, phone }) => {
+  test.skip(!phone, "phone layout");
+  const shop = account.project("shop");
+  await newProject(page, shop);
+  await newApp(page, "web", "traefik/whoami:v1.10");
+  await firstDeploy(page);
+  const width = page.viewportSize()!.width;
+  // Every action on one line, clear of the edge.
+  const buttons = await Promise.all((await page.getByRole("main").getByRole("button", { name: /^(Compose|Restart|Stop|Deploy)$/ }).all()).map((b) => settled(b)));
+  expect(buttons).toHaveLength(4);
+  expect(new Set(buttons.map((b) => b.y)).size).toBe(1);
+  expect(Math.max(...buttons.map((b) => b.x + b.width))).toBeLessThanOrEqual(width - 8);
+
+  await page.getByRole("main").getByRole("link", { name: shop, exact: true }).click();
+  await expect(page.getByRole("heading", { name: shop, level: 1 })).toBeVisible();
+  await page.goto(`${new URL(page.url()).pathname}?tab=settings`);
+  await expect(page.getByRole("tab", { name: "Settings" })).toBeInViewport({ ratio: 1 });
 });
 
 /** Opens the container settings of a new, undeployed app, with its working directory set to dir. */
