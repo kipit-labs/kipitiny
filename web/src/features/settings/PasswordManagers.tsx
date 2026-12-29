@@ -179,7 +179,7 @@ function ConnectDialog({ providers, connections }: { providers: SecretProvider[]
       <DialogTrigger asChild>
         <Button size="sm">
           <Plus data-icon="inline-start" />
-          Connect password manager
+          Connect
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
