@@ -42,7 +42,7 @@ scripts/test-env.sh down    # delete it with its data, when the work is merged
   rebuilding `:dev` can leave it on a schema it doesn't know. Never start a manager on the host Docker either
   (`go run ./cmd/kipitiny`, fresh `KIPITINY_DATA_DIR`): its reconciler deletes the other managers' containers.
 - The test environment is yours: migrations, wipes, `down` and `up` are fine without asking.
-- The `kipitiny` MCP server is the **production** manager (manager.mathieuhoyer.fr): never test with it.
+- The `kipitiny` MCP server is the **production** manager: never test with it.
 - Create test resources in projects named `test-<feature>-*`.
 - Drive it at its URL through its API and the UI. UI features are checked in a real browser against this manager
   (playwright-core with the cached Chromium), not only in demo mode. Apps on `*.localhost` go through its Traefik
