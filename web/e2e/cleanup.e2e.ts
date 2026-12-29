@@ -77,6 +77,7 @@ test("set when the cleanup runs and what it removes", async ({ page, account: _ 
 
   await when.click();
   await page.getByRole("option", { name: "on a custom schedule" }).click();
+  await expect(when).toBeFocused(); // typed before, the cron is lost
   await main.getByRole("textbox", { name: "Cron expression" }).fill("30 4 * * *");
   await main.getByRole("spinbutton", { name: "Only older than (hours)" }).fill("48");
   const kept = main.getByRole("spinbutton", { name: "Deployments kept per service" });

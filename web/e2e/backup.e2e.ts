@@ -147,6 +147,8 @@ test("schedule backups with a preset, then on a cron of one's own", async ({ pag
   const edit = page.getByRole("dialog", { name: "Edit backup schedule" });
   await edit.getByRole("combobox", { name: "When" }).click();
   await page.getByRole("option", { name: "on a custom schedule" }).click();
+  // The list takes the focus back as it closes: typed before, the cron is lost.
+  await expect(edit.getByRole("combobox", { name: "When" })).toBeFocused();
   await edit.getByRole("textbox", { name: "Cron expression" }).fill("15 2 * * 1");
   await edit.getByRole("spinbutton", { name: "Daily" }).fill("14");
   await edit.getByRole("switch", { name: "Test every backup" }).click();
