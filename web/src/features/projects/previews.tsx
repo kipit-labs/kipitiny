@@ -13,13 +13,15 @@ import { DomainField } from "@/features/services/domain-field";
 import { EnvEditor } from "@/features/services/env-editor";
 import { ServiceStates } from "@/features/services/service-states";
 import { memoryOf, useUsage } from "@/features/services/usage";
+import { ChoiceTiles } from "@/components/card-parts";
+import { Help } from "@/components/help";
+import { Sentence, SentenceInput } from "@kipit-labs/kipitidy/sentence";
 import { PreviewSeedCard } from "@/features/projects/preview-seed";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Card } from "@kipit-labs/kipitidy/card";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
-import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { envMap, envRows, envSecrets, formatBytes, sameEnv, timeAgo, type EnvRow } from "@/lib/format";
-import { api, type PreviewSettings, type PreviewView, type Project, type SeedMode } from "../../api";
+import { api, type PreviewSettings, type PreviewView, type Project } from "../../api";
 import { Mono } from "@kipit-labs/kipitidy/mono";
 import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 
@@ -151,13 +153,6 @@ const baseDomainNote = (example: string) => (
   </>
 );
 
-const seedNotes: Record<SeedMode, string> = {
-  "": "Previews start with empty databases.",
-  anonymized:
-    "With --seed, CI fills the databases from the latest backups, anonymized by the rules below.",
-  raw: "With --seed, CI copies production data into the preview, personal data included.",
-};
-
 /** The rules of each database, when previews are seeded with anonymized data. */
 function AnonymizedSeed({ project, canEdit }: { project: Project; canEdit: boolean }) {
   const settings = useQuery({ queryKey: ["preview-settings", project.id], queryFn: () => api.previewSettings(project.id) });
@@ -167,8 +162,9 @@ function AnonymizedSeed({ project, canEdit }: { project: Project; canEdit: boole
 /** The settings form's fields, as saved. */
 const settingsForm = (s: PreviewSettings) => ({
   baseDomain: s.baseDomain,
-  ttlDays: s.ttlSeconds ? String(s.ttlSeconds / DAY) : "",
-  sleepMinutes: s.sleepAfterSeconds ? String(s.sleepAfterSeconds / 60) : "",
+  // Unset follows the manager's defaults.
+  ttlDays: String(s.ttlSeconds ? s.ttlSeconds / DAY : 7),
+  sleepMinutes: String(s.sleepAfterSeconds ? s.sleepAfterSeconds / 60 : 30),
   inherit: [...s.inherit].sort(),
   seed: s.seed,
 });
@@ -184,7 +180,8 @@ function PreviewSettingsForm({ project, saved, canEdit }: { project: Project; sa
   const qc = useQueryClient();
   const [form, setForm] = useState(() => settingsForm(saved));
   const [rows, setRows] = useState<EnvRow[]>(() => envRows(saved.env, saved.secrets));
-  const dirty = JSON.stringify(form) !== JSON.stringify(settingsForm(saved)) || !sameEnv(rows, saved.env, saved.secrets);
+  const was = settingsForm(saved);
+  const dirty = JSON.stringify(form) !== JSON.stringify(was) || !sameEnv(rows, saved.env, saved.secrets);
   const formId = useId();
   const save = useMutation({
     meta: { error: "Couldn't save the preview settings" },
@@ -194,8 +191,8 @@ function PreviewSettingsForm({ project, saved, canEdit }: { project: Project; sa
         env: envMap(rows),
         secrets: envSecrets(rows),
         inherit: form.inherit,
-        ttlSeconds: Math.round((Number(form.ttlDays) || 0) * DAY),
-        sleepAfterSeconds: Math.round((Number(form.sleepMinutes) || 0) * 60),
+        ttlSeconds: form.ttlDays === was.ttlDays ? saved.ttlSeconds : Math.round(Number(form.ttlDays) * DAY),
+        sleepAfterSeconds: form.sleepMinutes === was.sleepMinutes ? saved.sleepAfterSeconds : Math.round(Number(form.sleepMinutes) * 60),
         seed: form.seed,
       }),
     onSuccess: (updated) => {
@@ -233,27 +230,36 @@ function PreviewSettingsForm({ project, saved, canEdit }: { project: Project; sa
         ) : (
           <FloatingInput label="Base domain" value={form.baseDomain} disabled className="col-span-full" description={baseDomainNote(example)} />
         )}
-        <FloatingInput
-          label="Close after unused (days)"
-          type="number"
-          min={0}
-          value={form.ttlDays}
-          onChange={(e) => setForm({ ...form, ttlDays: e.target.value })}
-          placeholder="7"
-          disabled={!canEdit}
-          description="Empty: 7 days."
-        />
-        <FloatingInput
-          label="Sleep after idle (min)"
-          type="number"
-          min={5}
-          value={form.sleepMinutes}
-          onChange={(e) => setForm({ ...form, sleepMinutes: e.target.value })}
-          placeholder="30"
-          className="sm:col-span-2"
-          disabled={!canEdit}
-          description="Empty: 30 minutes."
-        />
+        <Sentence className="col-span-full">
+          Previews sleep after{" "}
+          <SentenceInput
+            type="number"
+            aria-label="Minutes without visits before a preview sleeps"
+            suffix="minutes"
+            required
+            min={5}
+            max={43200}
+            step="any"
+            disabled={!canEdit}
+            value={form.sleepMinutes}
+            error={form.sleepMinutes && Number(form.sleepMinutes) < 5 && "5 minutes at least."}
+            onChange={(e) => setForm({ ...form, sleepMinutes: e.target.value })}
+          />{" "}
+          without visits, and close after{" "}
+          <SentenceInput
+            type="number"
+            aria-label="Days unused before a preview closes"
+            suffix="days"
+            required
+            min={0.01}
+            step="any"
+            disabled={!canEdit}
+            value={form.ttlDays}
+            error={form.ttlDays && Number(form.ttlDays) < 0.01 && "More than 0."}
+            onChange={(e) => setForm({ ...form, ttlDays: e.target.value })}
+          />{" "}
+          unused.
+        </Sentence>
         <div className="col-span-full space-y-2">
           <EnvEditor
             label="Variables & secrets"
@@ -284,19 +290,23 @@ function PreviewSettingsForm({ project, saved, canEdit }: { project: Project; sa
             </div>
           </div>
         )}
-        <FloatingSelect
-          label="Seed new previews with"
-          className="col-span-full"
-          value={form.seed || "off"}
-          onValueChange={(v) => setForm({ ...form, seed: (v === "off" ? "" : v) as SeedMode })}
-          options={[
-            { value: "off", label: "Nothing: --seed is refused" },
-            { value: "anonymized", label: "Anonymized data" },
-            { value: "raw", label: "Production data as is" },
-          ]}
-          disabled={!canEdit}
-          description={seedNotes[form.seed]}
-        />
+        <div className="col-span-full space-y-2">
+          <p className="flex items-center gap-1.5 text-sm font-medium">
+            Data in new previews
+            <Help label="More on data in previews">CI copies it with --seed, from the latest backups.</Help>
+          </p>
+          <ChoiceTiles
+            label="Data in new previews"
+            value={form.seed || "off"}
+            onValueChange={(v) => setForm({ ...form, seed: v === "off" ? "" : v })}
+            disabled={!canEdit}
+            options={[
+              { value: "off", title: "None", description: "Empty databases" },
+              { value: "anonymized", title: "Anonymized", description: "By the rules below" },
+              { value: "raw", title: "Production", description: <span className="text-destructive">Personal data included</span> },
+            ]}
+          />
+        </div>
       </form>
       {canEdit && (
         <SaveBar

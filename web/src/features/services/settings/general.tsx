@@ -3,10 +3,10 @@ import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Section } from "@kipit-labs/kipitidy/section";
+import { ChoiceTiles } from "@/components/card-parts";
 import { ServiceIcon, useServiceLogos, type Logos } from "@/components/service-icon";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
 import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
-import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { cn } from "@/lib/utils";
 import { api, isDatabase, type Service as ServiceT } from "../../../api";
 import { AUTO_ICON, followSaved, settingsForm, settingsPatch } from "./general-form";
@@ -187,22 +187,19 @@ export function PreviewCard({ svc, git }: { svc: ServiceT; git?: boolean }) {
   return (
     <Section
       title={<Applies title="Previews" when="now" />}
-      description={
-        git
-          ? "Set with x-kipitiny.preview in the compose file."
-          : "Previews only: a mail catcher, say, each preview gets its own; it stops here. Not in previews: a job that emails real customers."
-      }
+      description={git && "Set with x-kipitiny.preview in the compose file."}
     >
-      <Segmented
+      <ChoiceTiles
+        label="Where it runs"
         value={svc.preview || "both"}
-        onValueChange={(v) => (v === "only" ? setConfirming(true) : save.mutate(v === "both" ? "" : (v as ServiceT["preview"])))}
+        onValueChange={(v) => (v === "only" ? setConfirming(true) : save.mutate(v === "both" ? "" : v))}
         disabled={git || save.isPending}
-        aria-label="Where it runs"
-      >
-        <SegmentedItem value="both">Here and in previews</SegmentedItem>
-        <SegmentedItem value="only">Previews only</SegmentedItem>
-        <SegmentedItem value="skip">Not in previews</SegmentedItem>
-      </Segmented>
+        options={[
+          { value: "both", title: "Here and in previews", description: "Most apps" },
+          { value: "only", title: "Previews only", description: "e.g. a mail catcher" },
+          { value: "skip", title: "Not in previews", description: "e.g. a job that emails customers" },
+        ]}
+      />
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
