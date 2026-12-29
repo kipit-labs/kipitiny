@@ -20,6 +20,24 @@ test("on a phone the sidebar opens on demand and no page scrolls sideways", asyn
   }
 });
 
+test("the browser's tab names the page, and the keyboard skips the sidebar", async ({ page, account, phone }) => {
+  await expect(page).toHaveTitle("Projects · kipitiny");
+  const shop = account.project("shop");
+  await newProject(page, shop);
+  await expect(page).toHaveTitle(`${shop} · kipitiny`);
+  await newApp(page, "web", "traefik/whoami:v1.10");
+  await expect(page).toHaveTitle(`web · ${shop} · kipitiny`);
+
+  test.skip(phone, "no Tab key");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "web", level: 1 })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+  await expect(page).toHaveTitle(`web · ${shop} · kipitiny`);
+});
+
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 /** Opens the container settings of a new, undeployed app, with its working directory set to dir. */

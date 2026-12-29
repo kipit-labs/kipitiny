@@ -30,6 +30,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { ChoiceTiles } from "@/components/card-parts";
 import { Segmented, SegmentedItem } from "@kipit-labs/kipitidy/segmented";
 import { Switch } from "@kipit-labs/kipitidy/switch";
 import { Tip } from "@kipit-labs/kipitidy/tooltip";
@@ -145,20 +146,15 @@ export function AccessEditor({
 
   return (
     <div className="-mx-1 max-h-[65vh] space-y-6 overflow-y-auto px-1 pb-1">
-      <div role="radiogroup" aria-label="Role" className="grid gap-3 sm:grid-cols-2">
-        <RoleCard
-          icon={UserRound}
-          {...roles.member}
-          selected={value.role === "member"}
-          onSelect={() => onChange({ ...value, role: "member" })}
-        />
-        <RoleCard
-          icon={ShieldCheck}
-          {...roles.admin}
-          selected={value.role === "admin"}
-          onSelect={() => onChange({ ...value, role: "admin" })}
-        />
-      </div>
+      <ChoiceTiles
+        label="Role"
+        value={value.role}
+        onValueChange={(role) => onChange({ ...value, role })}
+        options={[
+          { value: "member", icon: UserRound, ...roles.member },
+          { value: "admin", icon: ShieldCheck, ...roles.admin },
+        ]}
+      />
       {value.role === "member" && (
         <>
           <section className="space-y-3">
@@ -282,39 +278,6 @@ export function AccessEditor({
         </>
       )}
     </div>
-  );
-}
-
-function RoleCard({
-  icon: Icon,
-  title,
-  description,
-  selected,
-  onSelect,
-}: {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      onClick={onSelect}
-      className={cn(
-        "flex items-start gap-3 rounded-lg border p-3 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50",
-        selected && "border-primary ring-1 ring-primary hover:bg-transparent",
-      )}
-    >
-      <FeatureIcon icon={Icon} on={selected} />
-      <span className="min-w-0">
-        <span className="block text-sm font-medium">{title}</span>
-        <span className="block text-xs text-muted-foreground">{description}</span>
-      </span>
-    </button>
   );
 }
 
