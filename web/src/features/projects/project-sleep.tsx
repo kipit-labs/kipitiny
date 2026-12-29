@@ -1,16 +1,19 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AppWindow, FolderKanban, Moon, type LucideIcon } from "lucide-react";
+import { AppWindow, FolderKanban, Moon, Play, type LucideIcon } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { ChoiceTiles, SettingRow, SettingRows, StatusLine, SwitchTitle } from "@/components/card-parts";
 import { stateColors } from "@/components/common";
 import { Help } from "@/components/help";
+import { Notice } from "@/components/notice";
 import { ServiceIcon } from "@/components/service-icon";
+import { Button } from "@kipit-labs/kipitidy/button";
 import { SaveBar } from "@kipit-labs/kipitidy/save-bar";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Sentence, SentenceInput } from "@kipit-labs/kipitidy/sentence";
 import { cn } from "@/lib/utils";
-import { api, httpRouted, isDatabase, type Project, type Service, type SleepScope } from "../../api";
+import { api, httpRouted, inMaintenance, isDatabase, type Project, type Service, type SleepScope } from "../../api";
 
 /** Whether app can sleep alone: a request wakes it, and nothing that keeps running depends on it. */
 export function sleepsAlone(app: Service, services: Service[], seen: string[] = []): boolean {
@@ -32,6 +35,54 @@ export function sleepBlocker(services: Service[], scope: SleepScope) {
 }
 
 const names = (services: Service[]) => services.map((s) => s.name).join(", ");
+
+/** The services to start, in turn, to wake a project: a whole one wakes with any of its services, apps asleep alone each on their own. */
+export function toWake(project: Pick<Project, "sleepScope">, services: Service[]): Service[] {
+  const asleep = services.filter((s) => s.sleeping);
+  // Not a job, which starting again would run again.
+  return project.sleepScope === "apps" ? asleep : [asleep.find(httpRouted) ?? asleep.find((s) => !s.runtime.restart)].filter((s) => !!s);
+}
+
+/** Says that services are asleep, on their project's page or on one's own, and wakes them. */
+export function AsleepNotice({
+  project,
+  services,
+  named = false,
+  canSet,
+  onWake,
+  waking,
+}: {
+  project: Project;
+  services: Service[];
+  /** Some of the project's apps, called by their names. */
+  named?: boolean;
+  /** Links to the sleep settings. */
+  canSet: boolean;
+  /** Missing for someone who can't start services. */
+  onWake?: () => void;
+  waking: boolean;
+}) {
+  const apps = services.filter(httpRouted);
+  // Maintenance answers visitors itself: nothing wakes.
+  const closed = apps.length > 0 && apps.every((s) => inMaintenance(s, project));
+  const what = named ? `${names(services)} asleep` : "Asleep";
+  const wakes = named && services.length > 1 ? "a visit starts each" : "the next visit starts it";
+  return (
+    <Notice icon={Moon} tone="info" text={closed ? `${what}.` : `${what}: ${wakes}.`}>
+      {canSet && (
+        <Link to={`/projects/${project.id}?tab=settings#sleep`} className="underline underline-offset-4">
+          Sleep settings
+        </Link>
+      )}
+      {onWake && (
+        <Button size="xs" variant="outline" loading={waking} onClick={onWake}>
+          <Play data-icon="inline-start" />
+          Wake now
+        </Button>
+      )}
+    </Notice>
+  );
+}
 
 /** The project's sleep mode: every service, or each app alone, stops when it gets no request. */
 export function SleepCard({ project, services }: { project: Project; services: Service[] }) {
