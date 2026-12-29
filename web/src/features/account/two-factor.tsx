@@ -8,7 +8,7 @@ import { CopyButton, CopyField } from "@kipit-labs/kipitidy/copy-button";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@kipit-labs/kipitidy/dialog";
-import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
+import { OtpInput } from "@kipit-labs/kipitidy/otp-input";
 import { api, type Account } from "@/api";
 import { ConfirmPassword } from "./confirm-password";
 
@@ -71,7 +71,7 @@ function EnableTotp({ onDone }: { onDone: () => void }) {
   const begin = useMutation({ meta: { error: "Couldn't start the setup" }, mutationFn: api.beginTotp });
   const enable = useMutation({
     meta: { error: "Couldn't turn on two-factor authentication" },
-    mutationFn: () => api.enableTotp(code),
+    mutationFn: api.enableTotp,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["account"] }),
     onError: () => setCode(""),
   });
@@ -89,7 +89,7 @@ function EnableTotp({ onDone }: { onDone: () => void }) {
     );
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    enable.mutate();
+    enable.mutate(code);
   };
   return (
     <form onSubmit={onSubmit} className="contents">
@@ -103,17 +103,13 @@ function EnableTotp({ onDone }: { onDone: () => void }) {
           <p className="text-xs text-muted-foreground">Can't scan it? Enter this key instead:</p>
           <CopyField value={begin.data.secret.replace(/(.{4})/g, "$1 ").trim()} />
         </div>
-        <FloatingInput
+        <OtpInput
           label="Code"
           required
           autoFocus
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="[0-9 ]{6,7}"
-          maxLength={7}
           value={code}
-          onChange={(e) => setCode(e.target.value)}
-          inputClassName="font-mono tracking-widest"
+          onValueChange={setCode}
+          onComplete={(value) => !enable.isPending && enable.mutate(value)}
         />
       </div>
       <DialogFooter>

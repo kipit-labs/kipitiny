@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@kipit-labs/kipitidy/card";
 import { FloatingInput } from "@kipit-labs/kipitidy/floating-input";
+import { OtpInput } from "@kipit-labs/kipitidy/otp-input";
 import { Separator } from "@kipit-labs/kipitidy/separator";
 import { toast } from "sonner";
 import { friendlyError } from "@/lib/errors";
@@ -173,7 +174,7 @@ function SecondFactor({ ticket, onRestart }: { ticket: string; onRestart: () => 
   const [code, setCode] = useState("");
   const verify = useMutation({
     meta: { error: false },
-    mutationFn: () => api.loginMfa(ticket, code),
+    mutationFn: (value: string) => api.loginMfa(ticket, value),
     onSuccess: () => qc.resetQueries(),
     onError: (err) => {
       setCode("");
@@ -183,7 +184,7 @@ function SecondFactor({ ticket, onRestart }: { ticket: string; onRestart: () => 
   });
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    verify.mutate();
+    verify.mutate(code);
   };
   return (
     <Shell
@@ -205,18 +206,13 @@ function SecondFactor({ ticket, onRestart }: { ticket: string; onRestart: () => 
               inputClassName="font-mono"
             />
           ) : (
-            <FloatingInput
-              key="totp"
+            <OtpInput
               label="Code"
               autoFocus
               required
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9 ]{6,7}"
-              maxLength={7}
               value={code}
-              onChange={(e) => setCode(e.target.value)}
-              inputClassName="font-mono tracking-widest"
+              onValueChange={setCode}
+              onComplete={(value) => !verify.isPending && verify.mutate(value)}
             />
           )}
           <Submit pending={verify.isPending}>Verify</Submit>

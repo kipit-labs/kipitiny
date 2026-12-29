@@ -10,8 +10,7 @@ test("turn on two-factor authentication, then sign in with a code", async ({ pag
   await expect(setup.getByRole("heading", { name: "Scan with your authenticator app" })).toBeVisible();
   const secret = (await setup.getByText(/^[A-Z2-7]{4}( [A-Z2-7]{1,4})+$/).textContent())!.replace(/ /g, "");
   const turnedOnWith = totp(secret);
-  await setup.getByRole("textbox", { name: "Code" }).fill(turnedOnWith);
-  await setup.getByRole("button", { name: "Turn on", exact: true }).click();
+  await setup.getByRole("textbox", { name: "Code" }).fill(turnedOnWith); // the sixth digit sends it
   await expect(setup.getByRole("heading", { name: "Two-factor authentication is on" })).toBeVisible();
   await setup.getByRole("button", { name: "I saved them" }).click();
   await expect(setup).toBeHidden();
@@ -26,11 +25,9 @@ test("turn on two-factor authentication, then sign in with a code", async ({ pag
   // drift allowed taking it before its time.
   for (const [code, why] of [["000000", "Wrong code."], [turnedOnWith, /already used/]] as const) {
     await page.getByRole("textbox", { name: "Code" }).fill(code);
-    await page.getByRole("button", { name: "Verify" }).click();
     await expect(page.getByText(why)).toBeVisible();
   }
   await page.getByRole("textbox", { name: "Code" }).fill(totp(secret, Date.now() + 30_000));
-  await page.getByRole("button", { name: "Verify" }).click();
   await expect(page.getByRole("heading", { name: "Account", level: 1 })).toBeVisible(); // back where they signed out
   await expect(page.getByText(/^Two-factor authentication\s*On$/)).toBeVisible();
 });
