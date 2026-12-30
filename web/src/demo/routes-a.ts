@@ -1,6 +1,7 @@
 import { helperSteps } from "./ops";
 import { SERVER } from "./state";
-import type { Account, AuthState, SecretConnection, SecretItem, CanvasPoint, AnonymizeRules, Project, Status, Theme } from "@/api";
+import type { AppTheme } from "@kipit-labs/kipitidy/app-theme";
+import type { Account, AuthState, SecretConnection, SecretItem, CanvasPoint, AnonymizeRules, Project, Status } from "@/api";
 import { tagColors } from "@kipit-labs/kipitidy/tag-chips";
 import { autoTagColor, normalizeTag } from "@/lib/tags";
 import { service as newService } from "./seed";
@@ -30,7 +31,7 @@ export const routesA: Route[] = [
     "PUT",
     /^\/branding$/,
     ({ body }) => {
-      const theme: Theme = {};
+      const theme: AppTheme = {};
       for (const k of ["accent", "accentDark", "tint"] as const) {
         const v = String(body[k] ?? "").toLowerCase();
         if (v && !/^#[0-9a-f]{6}$/.test(v)) throw invalid(`the ${k} must look like #4f46e5`);

@@ -1,3 +1,4 @@
+import type { AppTheme } from "@kipit-labs/kipitidy/app-theme";
 import type { ServiceKind } from "@/features/services/types";
 
 export type Server = {
@@ -41,21 +42,11 @@ export type NetworkMember = { id: string; name: string; kind: ServiceKind; proje
 /** A network created by hand on a server, which services of any project there can join. */
 export type Network = { id: string; serverId: string; name: string; dockerName: string; services: NetworkMember[]; createdAt: string };
 
-/** The UI's look; absent fields keep kipitiny's. Colours are #rrggbb; accentDark replaces accent in dark mode. */
-export type Theme = {
-  accent?: string;
-  accentDark?: string;
-  tint?: string;
-  radius?: "none" | "small" | "medium" | "large" | "full";
-  font?: "geist" | "system" | "serif" | "mono";
-  density?: "comfortable" | "compact";
-};
-
 /** The manager's name, logo URL and theme; absent ones keep kipitiny's. */
-export type Branding = Theme & { name?: string; logo?: string };
+export type Branding = AppTheme & { name?: string; logo?: string };
 
 /** logo: a data URL to set one, "" to remove it, absent to keep it. */
-export type BrandingInput = Theme & { name: string; logo?: string };
+export type BrandingInput = AppTheme & { name: string; logo?: string };
 
 /** A base domain offered when giving a service a public domain. */
 export type Domain = {
