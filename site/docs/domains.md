@@ -16,7 +16,7 @@ reached through `host.docker.internal`, so it must listen on the Docker bridge
 
 ### Limiting who reaches the manager
 
-`KIPITINY_ALLOW_FROM=10.99.0.0/16` (comma-separated CIDRs or IPs) lets only
+`KIPITINY_ALLOW_FROM=10.8.0.0/16` (comma-separated CIDRs or IPs) lets only
 those clients reach the manager's domain, UI, API and MCP alike: a VPN range,
 an office IP. Others get `403`, while the apps on the same Traefik stay
 public. Traefik checks the address the connection comes from, so:
