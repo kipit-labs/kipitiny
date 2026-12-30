@@ -94,10 +94,10 @@ func TestTraefikManagerAllowFrom(t *testing.T) {
 	}
 
 	got := route(&Network{cfg: &config.Config{Domain: "kipitiny.example.com", AllowFrom: []netip.Prefix{
-		netip.MustParsePrefix("10.99.0.0/16"), netip.MustParsePrefix("203.0.113.7/32"),
+		netip.MustParsePrefix("10.8.0.0/16"), netip.MustParsePrefix("203.0.113.7/32"),
 	}}})
 	r := got.HTTP.Routers[ManagerAlias]
-	if len(r.Middlewares) != 1 || !slices.Equal(got.HTTP.Middlewares[r.Middlewares[0]].IPAllowList.SourceRange, []string{"10.99.0.0/16", "203.0.113.7/32"}) {
+	if len(r.Middlewares) != 1 || !slices.Equal(got.HTTP.Middlewares[r.Middlewares[0]].IPAllowList.SourceRange, []string{"10.8.0.0/16", "203.0.113.7/32"}) {
 		t.Errorf("manager router not limited: %+v", got.HTTP)
 	}
 	// Remote servers' Traefik reads its config and pages from the manager's
