@@ -172,6 +172,37 @@ func (c *Identity) ssoIdentities(ctx context.Context, userID string) ([]SSOIdent
 	return out, nil
 }
 
+// avatarTimeout bounds a provider's discovery in KipitidSubject, which a page load waits for.
+const avatarTimeout = 2 * time.Second
+
+// KipitidSubject is the user's id at the kipitid they are linked to, "" without one. Every kipit app draws a person
+// from it. A kipitid's discovery document names its sync endpoint, which is how the kipit apps recognize one too.
+func (c *Identity) KipitidSubject(ctx context.Context, userID string) string {
+	is, err := c.store.ListSSOIdentities(ctx, userID)
+	if err != nil {
+		c.log.Error("list sso identities", "err", err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, avatarTimeout)
+	defer cancel()
+	for _, i := range is {
+		p, err := c.store.GetSSOProvider(ctx, i.ProviderID)
+		if err != nil {
+			continue
+		}
+		op, err := c.oidcProvider(ctx, p)
+		if err != nil { // down: the avatar is drawn from the username meanwhile
+			continue
+		}
+		var doc struct {
+			Changes string `json:"kipitid_changes_endpoint"`
+		}
+		if op.Claims(&doc) == nil && doc.Changes != "" {
+			return i.Subject
+		}
+	}
+	return ""
+}
+
 // UnlinkSSOIdentity removes one of the signed-in user's identities.
 func (c *Identity) UnlinkSSOIdentity(ctx context.Context, id string) error {
 	u, err := c.CurrentUser(ctx)

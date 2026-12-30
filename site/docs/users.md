@@ -40,6 +40,8 @@ A provider never creates accounts: it signs in users whose identity there is
 Single sign-on* (password asked again, then a sign-in at the provider). From
 then on, *Sign in with …* on the sign-in page brings them back where they
 were. Someone whose identity isn't linked is refused: invite them first.
+Linked to a kipitid that other kipit apps use, your avatar is the one you have
+in those apps.
 
 An invite link offers the providers too: the new user picks a username, then
 *Continue with …* creates the account linked to the identity they sign in
