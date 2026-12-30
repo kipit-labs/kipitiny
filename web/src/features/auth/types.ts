@@ -122,4 +122,4 @@ export type TotpSetup = { secret: string; uri: string };
 export type Ceremony<T> = { ceremony: string; options: T };
 
 /** ssoRequired: password and passkey sign-in are off, the providers are the only way in. */
-export type AuthState = { setupRequired: boolean; user?: User; sso: SSOButton[]; ssoRequired: boolean; branding: Branding };
+export type AuthState = { setupRequired: boolean; user?: User & { /** Their id at the kipitid they are linked to. */ avatarId?: string }; sso: SSOButton[]; ssoRequired: boolean; branding: Branding };

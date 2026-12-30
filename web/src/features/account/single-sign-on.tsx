@@ -18,7 +18,8 @@ export function SingleSignOn({ account }: { account: Account }) {
   const unlink = useMutation({
     meta: { error: "Couldn't unlink the account" },
     mutationFn: api.unlinkSSO,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["account"] }),
+    // auth too: a kipitid gave the avatar.
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ["account"] }), qc.invalidateQueries({ queryKey: ["auth"] })]),
   });
   const unlinked = account.ssoProviders.filter((p) => !account.sso.some((i) => i.providerId === p.id));
   if (account.ssoProviders.length === 0 && account.sso.length === 0) return null;

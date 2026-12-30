@@ -10,9 +10,16 @@ import (
 	"github.com/kipit-labs/kipitiny/internal/domain"
 )
 
+// SignedInUser is the user as only they see themselves.
+type SignedInUser struct {
+	domain.User
+	// AvatarID draws their avatar as the other kipit apps do; empty unless they are linked to a kipitid.
+	AvatarID string `json:"avatarId,omitempty"`
+}
+
 type AuthState struct {
-	SetupRequired bool         `json:"setupRequired"`
-	User          *domain.User `json:"user,omitempty"`
+	SetupRequired bool          `json:"setupRequired"`
+	User          *SignedInUser `json:"user,omitempty"`
 	// SSO lists the providers to sign in with; with SSORequired, the only
 	// way to sign in.
 	SSO         []identity.SSOButton `json:"sso"`
@@ -35,5 +42,5 @@ func (c *App) AuthState(ctx context.Context, sessionToken string) (AuthState, er
 	if err != nil {
 		return AuthState{}, err
 	}
-	return AuthState{User: &u, SSO: []identity.SSOButton{}, Branding: c.Branding(ctx)}, nil
+	return AuthState{User: &SignedInUser{User: u, AvatarID: c.KipitidSubject(ctx, u.ID)}, SSO: []identity.SSOButton{}, Branding: c.Branding(ctx)}, nil
 }

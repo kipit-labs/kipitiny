@@ -62,7 +62,7 @@ export function Layout() {
   return (
     <BrandingPreview.Provider value={setPreview}>
       <UpdateProvider>
-        <App username={auth.data.user.username} />
+        <App username={auth.data.user.username} avatarId={auth.data.user.avatarId} />
       </UpdateProvider>
     </BrandingPreview.Provider>
   );
@@ -74,7 +74,7 @@ const nav = [
   { to: "/backups", label: "Backups", icon: DatabaseBackup },
 ];
 
-function App({ username }: { username: string }) {
+function App({ username, avatarId }: { username: string; avatarId?: string }) {
   // Back from a single sign-on provider (linking an identity, confirming a change).
   useEffect(() => {
     const error = takeSSOParam("sso-error");
@@ -110,7 +110,7 @@ function App({ username }: { username: string }) {
         <SidebarFooter>
           <UpdateNotice />
           <DockerStatus />
-          <NavUser username={username} />
+          <NavUser username={username} avatarId={avatarId} />
         </SidebarFooter>
       </Sidebar>
       {/* The inset variant adds an m-2 margin from md up, so the height gives it back. */}
@@ -210,12 +210,12 @@ function DockerStatus() {
   );
 }
 
-function NavUser({ username }: { username: string }) {
+function NavUser({ username, avatarId }: { username: string; avatarId?: string }) {
   const qc = useQueryClient();
   const { setOpenMobile } = useSidebar();
   const logout = useMutation({ meta: { error: "Couldn't sign out" }, mutationFn: api.logout, onSettled: () => qc.resetQueries() });
   return (
-    <SidebarUser person={{ id: username, name: username }} label={`${username}, account menu`}>
+    <SidebarUser person={{ id: username, name: username, avatarId }} label={`${username}, account menu`}>
       <DropdownMenuItem asChild className="gap-2">
         <Link to="/account" onClick={() => setOpenMobile(false)}>
           <UserRound />
