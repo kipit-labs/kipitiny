@@ -3,6 +3,7 @@ import { ArrowRight, ChevronDown, CircleCheck, CircleX, ExternalLink, Info, Tria
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Button } from "@kipit-labs/kipitidy/button";
+import { Callout } from "@kipit-labs/kipitidy/callout";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@kipit-labs/kipitidy/collapsible";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@kipit-labs/kipitidy/dialog";
 import { Spinner } from "@kipit-labs/kipitidy/spinner";
@@ -93,11 +94,7 @@ export function UpdateDialog({
         </DialogHeader>
 
         {notices.length > 0 && (
-          <section className={cn("overflow-hidden rounded-xl border", warned && "border-amber-500/40")}>
-            <h3 className={cn("flex items-center gap-2 px-3 py-2 text-sm font-medium", warned ? "bg-amber-500/10 text-amber-700 dark:text-amber-400" : "bg-muted/50")}>
-              {warned ? <TriangleAlert className="size-4 shrink-0" /> : <Info className="size-4 shrink-0" />}
-              What this update does
-            </h3>
+          <Callout tone={warned ? "warning" : "neutral"} icon={warned ? TriangleAlert : Info} title="What this update does">
             <ul className="divide-y">
               {notices.map((n, i) => (
                 <li key={i} className="px-3 py-2.5 text-sm">
@@ -110,7 +107,7 @@ export function UpdateDialog({
                 <CheckboxField label="Now is a good time for this" checked={ack} onCheckedChange={setAck} />
               </div>
             )}
-          </section>
+          </Callout>
         )}
 
         <div className="overflow-hidden rounded-xl border text-sm">
