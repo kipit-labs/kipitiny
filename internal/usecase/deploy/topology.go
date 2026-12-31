@@ -114,6 +114,8 @@ type TopoService struct {
 	Volume string `json:"volume,omitempty"`
 	// Uses are the IDs of the project databases its env references.
 	Uses []string `json:"uses"`
+	// Links are the services of the project its env references, databases included.
+	Links []TopoLink `json:"links"`
 	// SignIn is the provider it signs in with, when the caller may see it.
 	SignIn *TopoSignIn `json:"signIn,omitempty"`
 	// Provider: other apps, of any project, sign in with it.
@@ -131,6 +133,12 @@ type TopoService struct {
 	// DNS is set when the manager manages the domain's Cloudflare record.
 	DNS        *network.DNSStatus `json:"dns,omitempty"`
 	Containers []TopoNode         `json:"containers"`
+}
+
+// TopoLink is a service another one's env references, and the names of the variables that do, never their values.
+type TopoLink struct {
+	To   string   `json:"to"`
+	Keys []string `json:"keys"`
 }
 
 // TopoSignIn is the sign-in provider of an app: a service of any project, on any server, or, without a project, one
@@ -300,11 +308,11 @@ func (c *Deployer) serverTopology(ctx context.Context, sv domain.Server, project
 		netName := domain.ProjectNetwork(p.ID)
 		t.Networks = append(t.Networks, topoNetwork(nets, netName, p.ID, err == nil))
 		tp := TopoProject{ID: p.ID, Name: p.Name, Network: netName, GitPath: gitPaths[p.ID], ParentID: p.ParentID, Services: make([]TopoService, 0, len(own))}
-		dbs := databasesOf(own)
 		for _, s := range own {
+			links := envLinks(s, p, own)
 			ts := TopoService{
 				ID: s.ID, Name: s.Name, Kind: s.Kind, Image: s.Image, Icon: s.Icon, Domain: s.Domain, Port: s.Port,
-				Replicas: s.Replicas, Stopped: s.Stopped, Sleeping: s.Sleeping, Maintenance: network.HTTPRouted(s) && s.InMaintenance(p), Preview: s.Preview, Uses: usedDatabases(s, p, dbs), SignIn: signIns[s.ID], Provider: p.ParentID == "" && providerKind(s) != "", Networks: s.Networks, HostNetwork: s.HostNetwork,
+				Replicas: s.Replicas, Stopped: s.Stopped, Sleeping: s.Sleeping, Maintenance: network.HTTPRouted(s) && s.InMaintenance(p), Preview: s.Preview, Uses: usedDatabases(links, own), Links: links, SignIn: signIns[s.ID], Provider: p.ParentID == "" && providerKind(s) != "", Networks: s.Networks, HostNetwork: s.HostNetwork,
 				PublishedPorts: s.PublishedPorts, RoutePending: c.routePending(ctx, s), Containers: []TopoNode{},
 				NetworkIssues: networkIssues(p, s, byService[s.ID]),
 			}
@@ -394,23 +402,45 @@ func componentView(ct domain.Container) ContainerView {
 	return v
 }
 
-// usedDatabases returns the IDs of the databases svc's env references,
-// directly or through a project variable.
-func usedDatabases(svc domain.Service, p domain.Project, dbs map[string]domain.Service) []string {
-	seen := map[string]bool{}
-	var scan func(v string, depth int)
-	scan = func(v string, depth int) {
+// envLinks are the services of its project svc's env references, directly or
+// through a project variable, by ID.
+func envLinks(svc domain.Service, p domain.Project, own []domain.Service) []TopoLink {
+	keys := map[string]map[string]bool{}
+	var scan func(key, v string, depth int)
+	scan = func(key, v string, depth int) {
 		for _, m := range domain.EnvRefRe.FindAllStringSubmatch(v, -1) {
-			if db, ok := dbs[m[2]]; ok && db.ID != svc.ID {
-				seen[db.ID] = true
+			for _, o := range own {
+				named := (o.Kind.IsDatabase() && m[2] == o.Name) || (!o.Kind.IsDatabase() && m[5] == o.Name)
+				if !named || o.ID == svc.ID {
+					continue
+				}
+				if keys[o.ID] == nil {
+					keys[o.ID] = map[string]bool{}
+				}
+				keys[o.ID][key] = true
 			}
 			if m[1] != "" && depth == 0 {
-				scan(p.Env[m[1]], 1)
+				scan(key, p.Env[m[1]], 1)
 			}
 		}
 	}
-	for _, v := range svc.Env {
-		scan(v, 0)
+	for k, v := range svc.Env {
+		scan(k, v, 0)
 	}
-	return append([]string{}, slices.Sorted(maps.Keys(seen))...)
+	links := make([]TopoLink, 0, len(keys))
+	for _, id := range slices.Sorted(maps.Keys(keys)) {
+		links = append(links, TopoLink{To: id, Keys: slices.Sorted(maps.Keys(keys[id]))})
+	}
+	return links
+}
+
+// usedDatabases are the IDs of the databases among the services links lead to.
+func usedDatabases(links []TopoLink, own []domain.Service) []string {
+	ids := []string{}
+	for _, l := range links {
+		if slices.ContainsFunc(own, func(s domain.Service) bool { return s.ID == l.To && s.Kind.IsDatabase() }) {
+			ids = append(ids, l.To)
+		}
+	}
+	return ids
 }

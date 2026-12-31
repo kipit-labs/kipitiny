@@ -52,15 +52,20 @@ order: 3
   containers, `bash` when the image has it, else `sh`. *Infrastructure › Servers*
   opens a root shell on a server itself. Admin only; every session is recorded
   in the audit log.
-- **Map** (the home page for the whole install, and the first tab of each
-  project): a canvas of
+- **Map** (in the sidebar for the whole install, and a tab of each project): a
+  canvas of
   what runs where, how traffic gets in (Traefik's entrypoints or a Cloudflare
-  tunnel), which apps use which databases, and the networks created by hand.
+  tunnel), which apps use which databases or call which other apps, and the
+  networks created by hand. Lines between services come from the references in
+  their variables (`{{ db.<name>.URL }}`, `{{ app.<name>.URL }}`); an address
+  typed by hand draws none. One to a stopped service is red.
+  Point at a card to see what it is tied to: its lines carry the names of the
+  variables, and the rest fades.
   A port published on the server shows on its app, with a line straight from
   the Internet, as it goes around Traefik and the tunnel (dotted for an app in
   the host network, whose ports kipitiny doesn't know; none for a port bound to
   a private address). Click *Internet* for all that is open on the server.
-  Click a kind of line in the legend to hide or show it.
+  **Lines** lists what each color means; click one to hide or show it.
   Pan, zoom and drag nodes (a project by its title); positions are saved for
   everyone (*Reset layout* puts them back). Nodes never sit on one another:
   a node dropped on others pushes them aside, and new ones take the nearest

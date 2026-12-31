@@ -16,9 +16,9 @@ import { separate } from "./separate.ts";
  */
 
 export const SVC_W = 240;
-export const SVC_H = 112;
+export const SVC_H = 116;
 const INFRA_W = 240;
-const INFRA_H = 84;
+const INFRA_H = 60;
 const NET_W = 240;
 const NET_H = 64;
 const GAP = 32;
@@ -41,7 +41,7 @@ export type NetworkData = { kind: "network"; net: TopoNetwork; serverId: string;
 export type MapNodeData = ServiceData | ProjectData | ServerData | InfraData | NetworkData;
 export type MapNode = Node<MapNodeData>;
 
-export type EdgeKind = "web" | "tunnel" | "port" | "db" | "net" | "signin";
+export type EdgeKind = "web" | "tunnel" | "port" | "db" | "net" | "signin" | "app";
 
 /** Reached on the server's own ports, around Traefik. */
 export const isDirect = (svc: TopoService) => !!svc.hostNetwork || publicPorts(svc).length > 0;
@@ -73,6 +73,22 @@ export const nodeKey = (n: MapNode, projectId?: string) => (n.data.kind === "ser
 /** The lines to draw: none of a kind hidden from the legend, and an app's to its sign-in provider only while one of them is selected, as every app may have one. */
 export const shownEdges = (edges: Edge[], selected: string | null, hidden: EdgeKind[] = []) =>
   edges.filter((e) => !hidden.includes(e.data?.kind as EdgeKind) && (e.data?.kind !== "signin" || e.selected || e.source === selected || e.target === selected));
+
+/** Marks what is tied to a node, naming the variables on its lines, and fades the rest; unchanged without a node or a line to it. */
+export function focusOn(nodes: MapNode[], edges: Edge[], id: string | null): { nodes: MapNode[]; edges: Edge[] } {
+  const on = (e: Edge) => e.source === id || e.target === id;
+  const near = new Set(edges.filter(on).flatMap((e) => [e.source, e.target]));
+  if (!near.size) return { nodes, edges };
+  return {
+    // Frames hold cards of both sorts.
+    nodes: nodes.map((n) => (near.has(n.id) || n.type === "project" || n.type === "server" ? n : { ...n, className: "map-dim" })),
+    edges: edges.map((e) => {
+      if (!on(e)) return { ...e, className: `${e.className} map-dim` };
+      const keys = e.data?.keys as string[] | undefined;
+      return { ...e, className: `${e.className} map-focus`, ...(keys && { label: keys.length > 2 ? `${keys[0]} +${keys.length - 1}` : keys.join(", "), labelBgPadding: [6, 4], labelBgBorderRadius: 6, zIndex: 1000 }) };
+    }),
+  };
+}
 
 export function buildGraph(
   servers: ServerTopology[],
@@ -128,7 +144,7 @@ export function buildGraph(
       } else {
         edges.push(edge(`internet:${s.id}`, `traefik:${s.id}`, "web"));
       }
-      single(infra("traefik", s), { w: INFRA_W, h: INFRA_H + 24 }, GAP * 2);
+      single(infra("traefik", s), { w: INFRA_W, h: INFRA_H }, GAP * 2);
       // On its left, as the details panel opens on the right; as much room there keeps Traefik under the Internet.
       rows.at(-1)!.items.unshift(...providers);
       rows.at(-1)!.items.push(...providers.map(({ size }) => ({ size: { w: size.w, h: 0 }, put: () => {} })));
@@ -154,7 +170,12 @@ export function buildGraph(
       for (const svc of p.services) {
         if (svc.domain && svc.port && s.traefik) edges.push(edge(`traefik:${s.id}`, `svc:${svc.id}`, "web", isShared(svc) ? "side" : undefined));
         if (isDirect(svc)) edges.push(portEdge(s.id, svc, ingress));
-        for (const db of svc.uses) edges.push(edge(`svc:${svc.id}`, `svc:${db}`, "db"));
+        for (const l of svc.links) {
+          const db = svc.uses.includes(l.to);
+          const e = edge(`svc:${svc.id}`, `svc:${l.to}`, db ? "db" : "app", db ? undefined : "app");
+          const broken = !svc.stopped && p.services.some((o) => o.id === l.to && o.stopped);
+          edges.push({ ...e, data: { ...e.data, keys: l.keys }, ...(broken && { className: `${e.className} map-edge-broken` }) });
+        }
       }
       const inside = p.services.filter((svc) => !isShared(svc));
       if (p.services.length > 0 && inside.length === 0 && previews.length === 0) continue; // only a provider, drawn apart
@@ -303,23 +324,25 @@ function frameSize(children: MapNode[], min: Size): Size {
   return { w, h };
 }
 
-/** Lines of a network, a database reference or a sign-in link can be selected and deleted; the others are read-only. Those that carry traffic flow. handle: where it attaches at both ends, unless bottom to top. */
-function edge(source: string, target: string, kind: EdgeKind, handle?: "side" | "signin"): Edge {
+/** Lines of a network, a database reference or a sign-in link can be selected and deleted; the others are read-only. handle: where it attaches at both ends, unless bottom to top. */
+function edge(source: string, target: string, kind: EdgeKind, handle?: "side" | "signin" | "app"): Edge {
   const editable = kind === "db" || kind === "net" || kind === "signin";
   return {
-    id: `${kind}:${source}:${target}`, source, target, sourceHandle: handle, targetHandle: handle, type: "smoothstep", data: { kind },
-    selectable: editable, deletable: editable, focusable: editable, animated: kind !== "net" && kind !== "signin", className: `map-edge-${kind}`,
+    id: `${kind}:${source}:${target}`, source, target, sourceHandle: handle, targetHandle: handle, type: kind === "port" || kind === "signin" || kind === "app" ? "smoothstep" : "default", data: { kind },
+    selectable: editable, deletable: editable, focusable: editable, className: `map-edge-${kind}`,
     // Off the middle, where the routing lines turn.
     ...(kind === "signin" && { pathOptions: { stepPosition: 0.3 } }),
+    // Under the cards, whatever stands between the two.
+    ...(kind === "app" && { pathOptions: { offset: GAP, borderRadius: 16 } }),
   };
 }
 
-/** From the Internet straight to an app, by the side when Traefik is below; dotted and still in the host network, where its ports aren't known. */
+/** From the Internet straight to an app, by the side when Traefik is below; dotted in the host network, where its ports aren't known. */
 function portEdge(serverId: string, svc: TopoService, aside: boolean): Edge {
   const e = edge(`internet:${serverId}`, `svc:${svc.id}`, "port");
   // Turns in the gap above the app's frame, clear of the frames' titles.
   const side = aside && { sourceHandle: "direct", pathOptions: { offset: LANE } };
-  return { ...e, ...side, targetHandle: "port", ...(svc.hostNetwork && { animated: false, className: "map-edge-port map-edge-host" }) };
+  return { ...e, ...side, targetHandle: "port", ...(svc.hostNetwork && { className: "map-edge-port map-edge-host" }) };
 }
 
 /**

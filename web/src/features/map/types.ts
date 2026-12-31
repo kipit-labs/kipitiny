@@ -24,6 +24,8 @@ export type TopoService = {
   volume?: string;
   /** IDs of the project databases its env references. */
   uses: string[];
+  /** The services of its project its env references, databases included, and the names of the variables that do. */
+  links: { to: string; keys: string[] }[];
   /** The provider it signs in with, in any project, when you may see it. */
   signIn?: { id: string; name: string; projectName: string };
   /** Other apps, of any project, sign in with it. */

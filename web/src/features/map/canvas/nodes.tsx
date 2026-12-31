@@ -5,7 +5,9 @@ import { CloudflareIcon } from "@/components/brand-icons";
 import { stateColors } from "@/components/common";
 import { LogoMark } from "@/features/layout/logo";
 import { portLabel, publicPorts, ReachIcon, reachOf } from "@/features/services/reach";
-import { ServiceIcon } from "@/components/service-icon";
+import { ServiceIconTile } from "@/components/service-icon";
+import { useUsage } from "@/features/services/usage";
+import { formatBytes, formatCpu } from "@/lib/format";
 import { issueRing, issueText, projectProblems, serviceIssue, serviceState } from "@/features/map/topology";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { useAccess } from "@/lib/access";
@@ -94,67 +96,58 @@ function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<S
   const problem = serviceIssue(svc);
   const state = serviceState(svc);
   const live = svc.containers.filter((c) => !c.retired);
-  // Without a domain, the plug already tells how it's reached.
-  const plugSaysIt = isDirect(svc) && !svc.domain;
-  // One replica in the service's own state repeats the dot by the name: per-replica dots only tell something with several.
-  const replicasLikeService =
-    !svc.stopped && !svc.sleeping && live.length === 1 && dotColor(live[0].health || live[0].state) === dotColor(state);
+  const running = live.filter((c) => c.state === "running").length;
+  const used = useUsage().data?.[svc.id];
   return (
     <Stack depth={svc.replicas} className="rounded-xl border-foreground/15" title={`${svc.replicas} replicas: click for the list`}>
-      <Card selected={selected} className={cn("space-y-2", svc.domain && "ring-sky-500/40", svc.provider && "ring-pink-500/50", problem && issueRing[problem.tone])}>
+      <Card selected={selected} className={cn("flex flex-col gap-2", problem && issueRing[problem.tone])}>
         <Handle type="target" position={Position.Top} className={handle} />
-        <div className="flex items-start gap-2">
-          <ServiceIcon service={svc} className="mt-0.5 size-4 shrink-0 text-primary" />
+        <div className="flex items-center gap-2.5">
+          <ServiceIconTile service={svc} className="size-9" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{shared ? serviceLabel({ name: svc.name, projectName: project.name }) : svc.name}</p>
-            <p title={svc.image} className="truncate font-mono text-[11px] text-muted-foreground">
+            <p title={svc.image} className="truncate text-xs text-muted-foreground">
               {svc.image}
             </p>
           </div>
-          {svc.replicas > 1 && <span title={`${svc.replicas} replicas`} className="mt-0.5 shrink-0 font-mono text-[11px] text-muted-foreground">×{svc.replicas}</span>}
-          <span title={state} className={cn("mt-1.5 size-2 shrink-0 rounded-full", dotColor(state))} />
+          {svc.replicas > 1 && <span title={`${svc.replicas} replicas`} className="shrink-0 self-start text-xs text-muted-foreground">×{svc.replicas}</span>}
         </div>
-        <p className="flex min-w-0 items-center gap-1 font-mono text-[11px] text-muted-foreground">
-          {!plugSaysIt && (
+        <div className="flex items-center gap-1.5 text-xs">
+          <span className={cn("size-1.5 shrink-0 rounded-full", dotColor(state))} />
+          <span className="truncate first-letter:uppercase">
+            {state}
+            {running > 0 && running < live.length && ` (${running}/${live.length})`}
+          </span>
+          {svc.maintenance && (
+            <span title="Maintenance mode: visitors get the maintenance page" className="flex shrink-0 items-center gap-1 text-amber-600 dark:text-amber-400">
+              <Construction className="size-3" />
+              Maintenance
+            </span>
+          )}
+          {used && !svc.stopped && !svc.sleeping && !svc.maintenance && (
+            <span title="CPU and memory in use" className="ml-auto shrink-0 text-muted-foreground tabular-nums">
+              {formatCpu(used.cpu)}&ensp;{formatBytes(used.memoryBytes)}
+            </span>
+          )}
+        </div>
+        <div className="flex min-w-0 items-center gap-1.5 border-t pt-2 text-xs text-muted-foreground">
+          {problem ? (
+            <span title={problem.text} className={cn("flex min-w-0 items-center gap-1.5", issueText[problem.tone])}>
+              <TriangleAlert className="size-3 shrink-0" />
+              <span className="truncate">{problem.short}</span>
+            </span>
+          ) : (
             <>
               {isDb ? <HardDrive className="size-3 shrink-0" /> : <ReachIcon service={svc} className="size-3 shrink-0" />}
-              <span className="truncate">{isDb ? `:${databasePorts[svc.kind as keyof typeof databasePorts]}` : reachOf(svc).label}</span>
+              <span title={!isDb && svc.port ? `Listens on port ${svc.port}` : undefined} className="truncate">{isDb ? `Port ${databasePorts[svc.kind as keyof typeof databasePorts]}` : reachOf(svc).label}</span>
             </>
           )}
-          {!isDb && reachOf(svc).kind === "http" ? <span className="shrink-0">:{svc.port}</span> : null}
           {svc.signIn && <SignInTag title={`Signs in with ${serviceLabel(svc.signIn)}`}>{serviceLabel(svc.signIn)}</SignInTag>}
           {shared && <SignInTag title="Sign-in provider, for every project">{apps === 1 ? "1 app" : `${apps} apps`}</SignInTag>}
-        </p>
-        {problem ? (
-          <p title={problem.text} className={cn("flex items-center gap-1 truncate text-[11px]", issueText[problem.tone])}>
-            <TriangleAlert className="size-3 shrink-0" />
-            <span className="truncate">{problem.short}</span>
-          </p>
-        ) : (
-          (!replicasLikeService || svc.maintenance) && (
-            <div className="flex items-center gap-1">
-              {svc.maintenance && (
-                <span title="Maintenance mode: visitors get the maintenance page" className="flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-400">
-                  <Construction className="size-3" />
-                  Maintenance
-                </span>
-              )}
-              {svc.preview === "only" ? (
-                <span className="text-[11px] text-muted-foreground">Previews only</span>
-              ) : svc.stopped || svc.sleeping ? (
-                <span className="text-[11px] text-muted-foreground">{svc.stopped ? "Stopped" : "Asleep"}</span>
-              ) : live.length === 0 ? (
-                <span className="text-[11px] text-muted-foreground">Not deployed</span>
-              ) : (
-                !replicasLikeService &&
-                live.map((c) => (
-                  <span key={c.id} title={`${c.name}: ${c.health || c.state}`} className={cn("size-2 rounded-full", dotColor(c.health || c.state))} />
-                ))
-              )}
-            </div>
-          )
-        )}
+        </div>
         <Handle type="source" position={Position.Bottom} className={handle} />
+        <Handle id="app" type="source" position={Position.Bottom} isConnectable={false} className={hidden} />
+        <Handle id="app" type="target" position={Position.Bottom} isConnectable={false} className={hidden} />
         {!isDb && <Handle id="port" type="target" position={Position.Top} style={plugAt} isConnectable={false} className={hidden} />}
         {/* Sign-in lines leave by the top, away from the databases' below. */}
         {!isDb && !svc.provider && <Handle id="signin" type="source" position={Position.Top} style={{ left: "15%" }} className={cn(handle, "!bg-pink-500")} />}
@@ -171,7 +164,7 @@ function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<S
 }
 
 /** Same height on Traefik and on a provider beside it: a straight line. */
-const sideHandle = { top: 48 };
+const sideHandle = { top: 30 };
 
 function SignInTag({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -187,7 +180,7 @@ function ProjectFrame({ data: { project, net, previews }, selected }: Props<Proj
   const { can } = useAccess();
   return (
     <Stack depth={previews.length && previews.length + 1} className="rounded-2xl border-foreground/20" title={`${previews.length} previews: click for the list`}>
-      <div className={cn("size-full rounded-2xl border-2 border-dashed bg-muted/20", selected && "border-primary/60", problems > 0 && "border-destructive/40")}>
+      <div className={cn("size-full rounded-2xl border bg-muted/20", selected && "border-primary/60", problems > 0 && "border-destructive/40")}>
         <header className="frame-handle flex cursor-grab items-center gap-2 px-4 pt-3">
           {project.parentId && <GitPullRequest aria-label="Preview" className="size-3.5 shrink-0 text-muted-foreground" />}
           <span className="shrink-0 text-sm font-medium">{project.name}</span>
@@ -259,32 +252,24 @@ function InfraNode({ data: { kind, server: s, routed }, selected }: Props<InfraD
   const direct = s.projects.some((p) => p.services.some(isDirect));
   const missing = (kind === "traefik" && !s.proxy) || (kind === "tunnel" && !s.cloudflared);
   return (
-    <Card selected={selected} className="space-y-1.5">
+    <Card selected={selected} className="flex items-center gap-2.5">
       {kind !== "internet" && <Handle type="target" position={Position.Top} className={handle} />}
-      <p className="flex items-center gap-2 text-sm font-medium">
-        {icon}
-        {title}
-        {container && <span className={cn("ml-auto size-2 rounded-full", stateColors[container.health || container.state] ?? "bg-muted-foreground/50")} />}
-      </p>
-      {kind === "traefik" && (
-        <div className="flex flex-wrap gap-1">
-          {s.entrypoints.map((ep) => (
-            <span key={ep.name} className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
-              :{ep.port}
-              {ep.hostPort ? ` ← ${ep.hostPort}` : ""}
-            </span>
-          ))}
-        </div>
-      )}
-      {kind === "manager" && <p className="truncate font-mono text-[11px] text-muted-foreground">{s.manager?.domain || "no domain routed"}</p>}
-      {kind === "tunnel" && <p className="text-[11px] text-muted-foreground">{direct ? "Domains only" : "No public ports"}</p>}
-      {kind === "internet" && <p className="text-[11px] text-muted-foreground first-letter:uppercase">{[routed && (s.tunnel ? "Through Cloudflare" : "Ports 80 and 443"), direct && "direct ports"].filter(Boolean).join(" + ")}</p>}
-      {missing && (
-        <p className="flex items-center gap-1 text-[11px] text-destructive">
-          <TriangleAlert className="size-3" />
-          container not found
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">{icon}</span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">{title}</p>
+        <p className={cn("truncate text-xs text-muted-foreground", missing && "text-destructive")}>
+          {missing
+            ? "Container not found"
+            : kind === "traefik"
+              ? `Ports ${s.entrypoints.map((ep) => ep.hostPort ?? ep.port).join(", ")}`
+              : kind === "manager"
+                ? s.manager?.domain || "No domain routed"
+                : kind === "tunnel"
+                  ? direct ? "Domains only" : "No public ports"
+                  : [routed && (s.tunnel ? "Through Cloudflare" : "Ports 80 and 443"), direct && "direct ports"].filter(Boolean).join(" + ")}
         </p>
-      )}
+      </div>
+      {container && <span className={cn("size-1.5 shrink-0 rounded-full", dotColor(container.health || container.state))} />}
       <Handle type="source" position={Position.Bottom} className={handle} />
       {kind === "traefik" && <Handle id="side" type="source" position={Position.Left} style={sideHandle} isConnectable={false} className={hidden} />}
       {kind === "internet" && <Handle id="direct" type="source" position={Position.Right} isConnectable={false} className={hidden} />}
