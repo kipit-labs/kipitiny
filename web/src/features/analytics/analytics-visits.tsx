@@ -1,8 +1,9 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Eye, MousePointerClick, UserRound } from "lucide-react";
-import { useState } from "react";
+import { Eye, Monitor, MousePointerClick, Smartphone, Tablet, UserRound } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { Empty, ErrorText } from "@/components/common";
 import { Loading } from "@kipit-labs/kipitidy/loading";
+import { Meta, MetaItem } from "@kipit-labs/kipitidy/meta";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@kipit-labs/kipitidy/sheet";
@@ -26,6 +27,21 @@ const when = (t: number) => new Date(t * 1000).toLocaleString(undefined, { month
 
 /** Where the visitor came from: the referrer, else the UTM source. */
 const source = (v: AnalyticsVisit) => v.referrer || v.utmSource || "Direct";
+
+const deviceIcons: Partial<Record<string, typeof Monitor>> = { desktop: Monitor, mobile: Smartphone, tablet: Tablet };
+
+/** "Firefox on iOS", led by its device's icon. */
+function Device({ visit: v }: { visit: AnalyticsVisit }) {
+  const Icon = deviceIcons[v.device];
+  const name = [v.browser, v.os].filter(Boolean).join(" on ");
+  if (!name && !v.device) return null;
+  return (
+    <MetaItem icon={Icon}>
+      {name || v.device}
+      {name && v.device && <span className={Icon && "sr-only"}> ({v.device})</span>}
+    </MetaItem>
+  );
+}
 
 const PAGE = 25;
 
@@ -87,16 +103,17 @@ export function Visits({
                       {when(v.startedAt)}
                     </button>
                   </td>
-                  <td className="max-w-56 truncate py-1.5 pr-3">
+                  <td className="max-w-72 truncate py-1.5 pr-3">
                     {v.identity ? (
                       <span className="inline-flex items-center gap-1">
                         <UserRound className="size-3.5" />
                         {v.identity}
                       </span>
                     ) : (
-                      <span className="text-muted-foreground">
-                        {[v.country && countryLabel(v.country), v.browser, v.os, v.device].filter(Boolean).join("\u2003")}
-                      </span>
+                      <Meta className="text-sm">
+                        {v.country && <MetaItem>{countryLabel(v.country)}</MetaItem>}
+                        <Device visit={v} />
+                      </Meta>
                     )}
                   </td>
                   <td className="max-w-48 truncate py-1.5 pr-3">{source(v)}</td>
@@ -166,7 +183,7 @@ function VisitSheet({ svc, id, onClose, onFilter }: { svc: Service; id: string |
                   <Row label="Source" value={source(v)} />
                   <Row label="Campaign" value={[v.utmSource, v.utmMedium, v.utmCampaign].filter(Boolean).join(" / ")} />
                   <Row label="Country" value={v.country && countryLabel(v.country)} />
-                  <Row label="Device" value={[v.browser, v.os, v.device].filter(Boolean).join("\u2003")} />
+                  <Row label="Device" value={(v.browser || v.os || v.device) && <Device visit={v} />} />
                   <Row label="Screen" value={v.screen} />
                   <Row label="Language" value={v.language} />
                 </dl>
@@ -197,7 +214,7 @@ function VisitSheet({ svc, id, onClose, onFilter }: { svc: Service; id: string |
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: { label: string; value: ReactNode }) {
   if (!value) return null;
   return (
     <>

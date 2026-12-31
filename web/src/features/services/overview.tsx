@@ -1,10 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Cpu, MemoryStick } from "lucide-react";
 import { useState } from "react";
 import { StateBadge } from "@/components/common";
 import { Section } from "@kipit-labs/kipitidy/section";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@kipit-labs/kipitidy/collapsible";
+import { Meta, MetaItem } from "@kipit-labs/kipitidy/meta";
 import { UsageGrid, useServiceStats } from "@/features/services/usage";
 import { formatBytes, formatCpu } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -24,9 +25,16 @@ export function ContainerRow({ serviceId, container: c }: { serviceId: string; c
           <span className="font-mono text-xs">{c.name}</span>
           <StateBadge state={c.health ?? c.state} />
           {cur && (
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {formatCpu(cur.cpu)}&emsp;{formatBytes(cur.memoryBytes)}
-            </span>
+            <Meta className="tabular-nums">
+              <MetaItem icon={Cpu}>
+                <span className="sr-only">CPU </span>
+                {formatCpu(cur.cpu)}
+              </MetaItem>
+              <MetaItem icon={MemoryStick}>
+                <span className="sr-only">Memory </span>
+                {formatBytes(cur.memoryBytes)}
+              </MetaItem>
+            </Meta>
           )}
           <span className="flex-1 text-right text-xs text-muted-foreground">
             {c.retired ? "previous deploy, kept for its logs" : c.status}
