@@ -201,6 +201,7 @@ func New(c *app.App, log *slog.Logger) *API {
 	handle("POST /api/manager/backups", a.backupManager)
 	handle("GET /api/manager/schedules", a.listManagerSchedules)
 	handle("POST /api/manager/schedules", a.createManagerSchedule)
+	handle("GET /api/deployments", a.recentDeployments)
 	handle("GET /api/deployments/{id}", a.getDeployment)
 	handle("GET /api/deployments/{id}/log", a.deploymentLog)
 	handle("GET /api/servers", a.listServers)

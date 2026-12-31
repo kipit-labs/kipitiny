@@ -203,6 +203,10 @@ func TestMemberRequests(t *testing.T) {
 	shopSvc, otherSvc := m.shop[identity.IDService], m.other[identity.IDService]
 
 	viewer := m.token(t, identity.PermView)
+	// The deployments of every project, but the ones they can't see.
+	if code, body := do(viewer, "GET", "/api/deployments", ""); code != http.StatusOK || !strings.Contains(body, `"projectName":"shop"`) || strings.Contains(body, `"projectName":"other"`) {
+		t.Errorf("recent deployments of a member: %d %s", code, body)
+	}
 	code, body := do(viewer, "GET", "/api/projects", "")
 	var ps []domain.Project
 	if err := json.Unmarshal([]byte(body), &ps); code != http.StatusOK || err != nil || len(ps) != 1 || ps[0].Name != "shop" {

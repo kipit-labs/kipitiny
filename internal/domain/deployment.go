@@ -14,6 +14,10 @@ type DeploymentRepository interface {
 	// LatestDeployments returns the newest of each service, by service ID,
 	// without its Config.
 	LatestDeployments(ctx context.Context) (map[string]Deployment, error)
+	// RecentDeployments returns the newest of every service, without their
+	// Config; projectIn limits them to the services of these projects (nil:
+	// all).
+	RecentDeployments(ctx context.Context, projectIn []string, limit int) ([]Deployment, error)
 	DeleteDeployment(ctx context.Context, id string) error
 	// FinishDeployment sets the final status, error and finish time.
 	FinishDeployment(ctx context.Context, id string, status DeploymentStatus, errMsg string) error

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/kipit-labs/kipitiny/internal/domain"
+	"github.com/kipit-labs/kipitiny/internal/usecase/identity"
 )
 
 func (c *Deployer) ListDeployments(ctx context.Context, serviceID string) ([]domain.Deployment, error) {
@@ -16,6 +17,50 @@ func (c *Deployer) ListDeployments(ctx context.Context, serviceID string) ([]dom
 		return nil, err
 	}
 	return c.store.ListDeployments(ctx, serviceID, 50)
+}
+
+// RecentDeployment is a deployment with the service it is of.
+type RecentDeployment struct {
+	domain.Deployment
+	ServiceName string             `json:"serviceName"`
+	ServiceKind domain.ServiceKind `json:"serviceKind"`
+	ServiceIcon string             `json:"serviceIcon,omitempty"`
+	ProjectID   string             `json:"projectId"`
+	ProjectName string             `json:"projectName"`
+}
+
+// RecentDeployments are the newest deployments of the projects the caller can
+// see, whatever their service.
+func (c *Deployer) RecentDeployments(ctx context.Context) ([]RecentDeployment, error) {
+	ds, err := c.store.RecentDeployments(ctx, identity.VisibleProjects(ctx), 200)
+	if err != nil {
+		return nil, err
+	}
+	svcs, err := c.store.ListAllServices(ctx)
+	if err != nil {
+		return nil, err
+	}
+	projects, err := c.store.ListProjects(ctx)
+	if err != nil {
+		return nil, err
+	}
+	services := make(map[string]domain.Service, len(svcs))
+	for _, s := range svcs {
+		services[s.ID] = s
+	}
+	names := make(map[string]string, len(projects))
+	for _, p := range projects {
+		names[p.ID] = p.Name
+	}
+	out := make([]RecentDeployment, 0, len(ds))
+	for _, d := range ds {
+		s, ok := services[d.ServiceID]
+		if !ok {
+			continue // deleted since
+		}
+		out = append(out, RecentDeployment{Deployment: d, ServiceName: s.Name, ServiceKind: s.Kind, ServiceIcon: s.Icon, ProjectID: s.ProjectID, ProjectName: names[s.ProjectID]})
+	}
+	return out, nil
 }
 
 func (c *Deployer) GetDeployment(ctx context.Context, id string) (domain.Deployment, error) {

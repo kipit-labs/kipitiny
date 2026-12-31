@@ -68,7 +68,8 @@ export function Service({ sheet }: { sheet?: { id: string; onClose: (state?: unk
     refetchInterval: (q) => (q.state.data?.some((d) => d.status === "running") ? 1_000 : 10_000),
   });
   const deploying = deployments.data?.some((d) => d.status === "running") ?? false;
-  const [selected, setSelected] = useState<string | null>(null);
+  // The Deployments page names the one to open.
+  const [selected, setSelected] = useState(() => new URLSearchParams(location.search).get("deployment"));
   const unsaved = useUnsaved();
   const [deployingSaved, setDeployingSaved] = useState(false);
   const [tab, setTab] = useTab(serviceTabs, "overview", sheet ? "service-tab" : "tab");

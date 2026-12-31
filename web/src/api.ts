@@ -6,7 +6,7 @@ import type { ChangeResult, ConsoleResult, DocChanges, DocQuery, KeyChanges, Mon
 import type { VolumeEntry, VolumeFile, VolumeListing } from "@/features/files/types";
 import type { Topology } from "@/features/map/types";
 import type { AnonymizeRules, AppTemplate, CanvasPoint, ComposePlan, GitInput, GitStatus, PreviewSettings, PreviewView, Project, SeedDatabase, SleepScope, TagInfo, TagList, TemplateInstall, TemplateLogo, TemplateResult } from "@/features/projects/types";
-import type { Connection, Deployment, Job, JobInput, JobRun, Maintenance, MaintenanceMode, Service, ServiceInput, ServicePatch, ServiceStats, ServiceUsage, Status, Uptime, UptimeInput } from "@/features/services/types";
+import type { Connection, Deployment, Job, JobInput, JobRun, Maintenance, MaintenanceMode, RecentDeployment, Service, ServiceInput, ServicePatch, ServiceStats, ServiceUsage, Status, Uptime, UptimeInput } from "@/features/services/types";
 import type { Branding, BrandingInput, ChannelInput, Cleanup, CleanupSettings, Cloudflare, Domain, Email, EmailProvider, EmailSettings, GitProvider, GitProviderInput, GitRepo, Network, NotificationChannel, Notifications, Registry, RegistryInput, ResourceAlerts, SecretConnection, SecretItem, SecretProvider, SecretStep, SecurityReport, Server, ServerInput, ServerNetwork, ServerStats, UpdateInfo, UpdatePreflight } from "@/features/settings/types";
 import type { SignInAccess, SignInLink, SignInProvider, SignInView } from "@/features/sign-in/types";
 import { ApiError, json, progress, request, test } from "@/lib/api";
@@ -194,6 +194,7 @@ export const api = {
     request<Deployment>(`/services/${serviceId}/rollback`, json("POST", { deploymentId })),
   deploy: (serviceId: string) => request<Deployment>(`/services/${serviceId}/deploy`, { method: "POST" }),
   deployments: (serviceId: string) => request<Deployment[]>(`/services/${serviceId}/deployments`),
+  recentDeployments: () => request<RecentDeployment[]>("/deployments"),
   deploymentLog: (id: string) => request<string>(`/deployments/${id}/log`),
 
   backupTargets: () => request<BackupTarget[]>("/storage"),
