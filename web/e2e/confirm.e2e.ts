@@ -38,7 +38,9 @@ test("taking an app offline asks first, starting it doesn't", async ({ page, acc
   await row.getByRole("checkbox", { name: "Select web" }).click();
   await stop.click();
   const stopServices = page.getByRole("alertdialog", { name: "Stop 1 service?" });
-  await expect(stopServices.getByText("Offline until started again: web.")).toBeVisible();
+  await expect(stopServices.getByText("It stays offline until it's started again.")).toBeVisible();
+  await expect(stopServices.getByRole("heading", { name: "Goes offline" })).toBeVisible();
+  await expect(stopServices.getByRole("listitem")).toHaveText(/\/webtraefik\/whoami/);
   await stopServices.getByRole("button", { name: "Cancel" }).click();
   await expect(stopServices).toBeHidden();
   await expect(row.getByText("running")).toBeVisible();
