@@ -54,7 +54,7 @@ func emailBody(e notify.Event, brand string) mail.Body {
 	b := mail.Body{
 		Title:  e.Title,
 		Accent: emailColors[e.Level],
-		Footer: brand + " · " + e.Type + " · " + e.Time.UTC().Format("2006-01-02 15:04 UTC"),
+		Footer: brand + ", " + e.Type + ", " + e.Time.UTC().Format("2006-01-02 15:04 UTC"),
 	}
 	if e.Message != "" {
 		b.Paragraphs = []string{truncate(e.Message, 8000)}

@@ -91,7 +91,7 @@ export function Notifications() {
                   <p className="truncate font-medium">{ch.name}</p>
                   <p className="text-xs text-muted-foreground">
                     {kindLabel(ch.kind)}
-                    {!ch.enabled && " · paused"}
+                    {!ch.enabled && <Tag className="ml-2">Paused</Tag>}
                   </p>
                 </div>
               </div>

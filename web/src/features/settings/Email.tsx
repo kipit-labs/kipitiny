@@ -228,7 +228,7 @@ function EmailCard({
         </div>
       </div>
       <p className="truncate font-mono text-xs text-muted-foreground">
-        {s.host}:{s.port} · {security}
+        {s.host}:{s.port}&emsp;{security}
       </p>
       <div className="mt-auto flex justify-end gap-0.5">
         <Button variant="ghost" size="icon-sm" title="Send a test" aria-label="Send a test" onClick={onTest}>

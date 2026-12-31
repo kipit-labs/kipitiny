@@ -108,7 +108,7 @@ export function UpdateNotice() {
         <>
           <div className="text-sm font-medium">Update available</div>
           <div className="text-muted-foreground">
-            {update.current} → {update.latest} ·{" "}
+            {update.current} → {update.latest}&emsp;
             <a
               className="underline underline-offset-2"
               href={`https://github.com/kipit-labs/kipitiny/releases/tag/${update.latest}`}

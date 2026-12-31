@@ -103,7 +103,7 @@ export function IssueSheet({ svc, id, canChange, onClose }: { svc: Service; id: 
               <>
                 <div className="flex items-center justify-between gap-2 text-sm">
                   <span className="text-muted-foreground">
-                    Event {ev.data.index} of {ev.data.kept} kept · {new Date(ev.data.event.at * 1000).toLocaleString()}
+                    Event {ev.data.index} of {ev.data.kept} kept&emsp;{new Date(ev.data.event.at * 1000).toLocaleString()}
                   </span>
                   <span className="flex gap-1">
                     <Button size="icon-sm" variant="outline" aria-label="Newer event" disabled={!ev.data.newer} onClick={() => setEvent(ev.data!.newer!)}>

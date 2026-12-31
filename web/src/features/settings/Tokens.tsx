@@ -84,7 +84,7 @@ export function TokensPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">
                       {t.name}
-                      {admin && owner(t.userId) && <span className="font-normal text-muted-foreground"> · {owner(t.userId)}</span>}
+                      {admin && owner(t.userId) && <span className="font-normal text-muted-foreground">&emsp;{owner(t.userId)}</span>}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {t.restricted
@@ -95,7 +95,7 @@ export function TokensPage() {
                   <Tag>{t.restricted ? tokenRoles.member.title : tokenRoles.admin.title}</Tag>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Created {timeAgo(t.createdAt)} · {t.lastUsedAt ? `last used ${timeAgo(t.lastUsedAt)}` : "never used"}
+                  Created {timeAgo(t.createdAt)}&emsp;{t.lastUsedAt ? `Last used ${timeAgo(t.lastUsedAt)}` : "Never used"}
                 </p>
                 <div className="mt-auto flex justify-end">
                   <Button variant="ghost" size="icon-sm" title="Edit" aria-label="Edit" className="text-muted-foreground" onClick={() => setEditing(t)}>

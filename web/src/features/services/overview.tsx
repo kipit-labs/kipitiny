@@ -25,7 +25,7 @@ export function ContainerRow({ serviceId, container: c }: { serviceId: string; c
           <StateBadge state={c.health ?? c.state} />
           {cur && (
             <span className="text-xs text-muted-foreground tabular-nums">
-              {formatCpu(cur.cpu)} · {formatBytes(cur.memoryBytes)}
+              {formatCpu(cur.cpu)}&emsp;{formatBytes(cur.memoryBytes)}
             </span>
           )}
           <span className="flex-1 text-right text-xs text-muted-foreground">

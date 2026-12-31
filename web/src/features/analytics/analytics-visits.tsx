@@ -95,7 +95,7 @@ export function Visits({
                       </span>
                     ) : (
                       <span className="text-muted-foreground">
-                        {[v.country && countryLabel(v.country), v.browser, v.os, v.device].filter(Boolean).join(" · ")}
+                        {[v.country && countryLabel(v.country), v.browser, v.os, v.device].filter(Boolean).join("\u2003")}
                       </span>
                     )}
                   </td>
@@ -166,7 +166,7 @@ function VisitSheet({ svc, id, onClose, onFilter }: { svc: Service; id: string |
                   <Row label="Source" value={source(v)} />
                   <Row label="Campaign" value={[v.utmSource, v.utmMedium, v.utmCampaign].filter(Boolean).join(" / ")} />
                   <Row label="Country" value={v.country && countryLabel(v.country)} />
-                  <Row label="Device" value={[v.browser, v.os, v.device].filter(Boolean).join(" · ")} />
+                  <Row label="Device" value={[v.browser, v.os, v.device].filter(Boolean).join("\u2003")} />
                   <Row label="Screen" value={v.screen} />
                   <Row label="Language" value={v.language} />
                 </dl>
@@ -182,7 +182,7 @@ function VisitSheet({ svc, id, onClose, onFilter }: { svc: Service; id: string |
                       </div>
                       <p className="truncate text-xs text-muted-foreground">
                         {e.name ? <>on {e.path}</> : e.title}
-                        {e.query && <> · ?{e.query}</>}
+                        {e.query && <>&emsp;?{e.query}</>}
                       </p>
                       {e.props && <Props props={e.props} />}
                     </li>

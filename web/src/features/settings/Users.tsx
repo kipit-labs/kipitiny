@@ -137,8 +137,8 @@ function UserRow({ user: u, me, onEdit, remove }: { user: UserView; me: boolean;
         person={{ id: u.username, name: me ? `${u.username} (you)` : u.username }}
         meta={
           <span className="max-sm:whitespace-normal">
-            {u.role !== "admin" && `${plural(projects, "project")}, ${plural(u.features.length, "server feature")} · `}
-            Joined {timeAgo(u.createdAt)}
+            {u.role !== "admin" && `${plural(projects, "project")}, ${plural(u.features.length, "server feature")}\u2003`}
+            <span className="inline-block">Joined {timeAgo(u.createdAt)}</span>
           </span>
         }
         action={

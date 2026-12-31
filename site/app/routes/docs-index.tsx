@@ -5,7 +5,7 @@ import type { Route } from "./+types/docs-index";
 
 export const meta: Route.MetaFunction = ({ loaderData: d }) =>
   seo({
-    title: d?.version ? `Documentation ${d.version} · kipitiny` : "Documentation · kipitiny",
+    title: d?.version ? `kipitiny documentation ${d.version}` : "kipitiny documentation",
     description: "How to install kipitiny, deploy apps and databases, back them up, and connect AI agents over MCP.",
     path: "/docs",
   });

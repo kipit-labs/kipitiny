@@ -383,7 +383,7 @@ export function LiveLogs({ serviceId, name, className }: { serviceId: string; na
         ) : paused ? (
           <span className="flex items-center gap-2">
             <span className="size-2 rounded-full bg-amber-500" />
-            Paused{behind > 0 && ` · ${behind} new line${behind === 1 ? "" : "s"}`}
+            Paused{behind > 0 && ` (${behind} new line${behind === 1 ? "" : "s"})`}
           </span>
         ) : (
           <span className="flex items-center gap-2">

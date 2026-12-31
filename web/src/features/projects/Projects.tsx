@@ -272,14 +272,14 @@ function ProjectCard({
               <p className="truncate font-medium">{p.name}</p>
               <p className="text-xs text-muted-foreground">
                 {services ? `${services.length} service${services.length === 1 ? "" : "s"}` : <Spinner className="inline size-3" />}
-                {server && ` · ${server}`}
+                {server && `\u2003${server}`}
               </p>
               {previews.count > 0 && (
                 <p className="flex items-center gap-1 text-xs text-muted-foreground">
                   <GitPullRequestArrow className="size-3 shrink-0" />
                   {previews.count} preview{previews.count === 1 ? "" : "s"}
-                  {previews.asleep > 0 && ` · ${previews.count === previews.asleep ? "all" : previews.asleep} asleep`}
-                  {previews.failing > 0 && <span className={issueText.error}>· {previews.failing} failing</span>}
+                  {previews.asleep > 0 && `\u2003${previews.count === previews.asleep ? "all" : previews.asleep} asleep`}
+                  {previews.failing > 0 && <span className={issueText.error}>&emsp;{previews.failing} failing</span>}
                 </p>
               )}
             </div>
@@ -313,7 +313,7 @@ function ProjectCard({
           {/* The first of what's pinned to the bottom takes the space. */}
           <TagChips tags={p.tags} className="mt-auto" />
           <p className={cn("text-xs text-muted-foreground", !p.tags?.length && "mt-auto")}>
-            {memory ? `${formatBytes(memory)} memory · ` : ""}Updated {timeAgo(p.updatedAt)}
+            {memory ? `${formatBytes(memory)} memory\u2003` : ""}Updated {timeAgo(p.updatedAt)}
           </p>
         </Card>
       </Link>

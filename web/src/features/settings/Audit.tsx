@@ -117,7 +117,7 @@ function AuditRow({ entry: e }: { entry: AuditEntry }) {
         </p>
         {e.error && <p className="mt-1 text-xs text-destructive">{e.error}</p>}
         <p className="mt-0.5 text-xs text-muted-foreground sm:hidden">
-          {e.actor} · {when}
+          {e.actor}&emsp;{when}
         </p>
       </div>
       <span className="text-right">

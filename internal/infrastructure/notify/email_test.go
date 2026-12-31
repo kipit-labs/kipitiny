@@ -55,7 +55,7 @@ func TestEmailSend(t *testing.T) {
 	if provider != "p1" || len(gotTo) != 1 || subject != "[Acme ops] shop/web deployment failed" || got.Accent != emailColors[notify.Error] {
 		t.Errorf("to %v, subject %q, body %+v", gotTo, subject, got)
 	}
-	if got.Button == nil || got.Button.URL != "https://kipitiny.example.com/services/1" || got.Footer != "Acme ops · deploy.failed · 2026-01-02 03:04 UTC" || got.Button.Label != "Open in Acme ops" {
+	if got.Button == nil || got.Button.URL != "https://kipitiny.example.com/services/1" || got.Footer != "Acme ops, deploy.failed, 2026-01-02 03:04 UTC" || got.Button.Label != "Open in Acme ops" {
 		t.Errorf("body = %+v", got)
 	}
 

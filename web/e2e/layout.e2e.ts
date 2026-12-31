@@ -26,7 +26,7 @@ test("the browser's tab names the page, and the keyboard skips the sidebar", asy
   await newProject(page, shop);
   await expect(page).toHaveTitle(`${shop} · kipitiny`);
   await newApp(page, "web", "traefik/whoami:v1.10");
-  await expect(page).toHaveTitle(`web · ${shop} · kipitiny`);
+  await expect(page).toHaveTitle(`web, ${shop} · kipitiny`);
 
   test.skip(phone, "no Tab key");
   await page.reload();
@@ -35,7 +35,7 @@ test("the browser's tab names the page, and the keyboard skips the sidebar", asy
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
-  await expect(page).toHaveTitle(`web · ${shop} · kipitiny`);
+  await expect(page).toHaveTitle(`web, ${shop} · kipitiny`);
 });
 
 test("on a phone an app's page leads back to its project, and a linked tab is in view", async ({ page, account, phone }) => {

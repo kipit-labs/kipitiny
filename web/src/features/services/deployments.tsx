@@ -122,10 +122,10 @@ function DeploymentRow({
                 {current && <Tag className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">current</Tag>}
               </p>
               <p className="truncate text-xs text-muted-foreground">
-                {new Date(d.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} ·{" "}
+                {new Date(d.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}&emsp;
                 {d.status === "running" ? `running for ${took}` : took}
-                {d.triggeredBy && <> · by {triggeredBy(d.triggeredBy)}</>}
-                {d.error && <span className={d.status === "skipped" ? "text-pink-600 dark:text-pink-400" : "text-destructive"}> · {d.error}</span>}
+                {d.triggeredBy && <>&emsp;by {triggeredBy(d.triggeredBy)}</>}
+                {d.error && <span className={d.status === "skipped" ? "text-pink-600 dark:text-pink-400" : "text-destructive"}>&emsp;{d.error}</span>}
               </p>
             </div>
             <span className="text-xs whitespace-nowrap text-muted-foreground max-sm:hidden">{timeAgo(d.createdAt)}</span>

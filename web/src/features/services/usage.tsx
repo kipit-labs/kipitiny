@@ -77,7 +77,7 @@ export function Sparkline({
             style={{ left: `${at.x}%` }}
           >
             <span className="font-medium">{format(values[hover])}</span>
-            {times?.[hover] && <span className="opacity-70"> · {new Date(times[hover]).toLocaleTimeString()}</span>}
+            {times?.[hover] && <span className="opacity-70">&emsp;{new Date(times[hover]).toLocaleTimeString()}</span>}
           </span>
         </>
       )}
@@ -184,7 +184,7 @@ export function HostUsageSection({ serverId, containers }: { serverId: string; c
             icon={Cpu}
             label="CPU"
             value={formatCpu(cur.cpu)}
-            hint={`${cur.cores} cores · load ${cur.load.map((l) => l.toFixed(2)).join(" ")} · up ${formatUptime(cur.uptimeSec)}`}
+            hint={`${cur.cores} cores\u2003load ${cur.load.map((l) => l.toFixed(2)).join(" ")}\u2003up ${formatUptime(cur.uptimeSec)}`}
             chart={<Sparkline values={history.map((p) => p.cpu)} max={100} format={formatCpu} times={times} />}
           />
           <UsageCard
@@ -197,7 +197,7 @@ export function HostUsageSection({ serverId, containers }: { serverId: string; c
               cur.swapTotalBytes > 0 && `swap ${formatBytes(cur.swapBytes)}`,
             ]
               .filter(Boolean)
-              .join(" · ")}
+              .join("\u2003")}
             chart={<Sparkline values={history.map((p) => p.memoryBytes)} max={cur.memoryTotalBytes} format={formatBytes} times={times} />}
           />
           <UsageCard

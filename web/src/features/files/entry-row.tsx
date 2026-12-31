@@ -67,7 +67,7 @@ export function EntryRow({
             {e.modified && timeAgo(e.modified)}
           </td>
           <td className="hidden border-b px-3 py-3 font-mono text-xs whitespace-nowrap text-muted-foreground md:table-cell">
-            {e.mode} · {e.uid}:{e.gid}
+            {e.mode}&emsp;{e.uid}:{e.gid}
           </td>
         </>
       )}

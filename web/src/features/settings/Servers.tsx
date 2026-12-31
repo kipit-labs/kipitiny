@@ -56,7 +56,7 @@ function ServerCard({ server: s }: { server: Server }) {
           <StateBadge state={s.docker ? "running" : "failed"} />
         </div>
         <div className="mt-auto flex flex-wrap gap-1.5">
-          <Tag>{s.docker ? `Docker ${s.docker.version} · ${s.docker.arch}` : "Docker unreachable"}</Tag>
+          <Tag>{s.docker ? `Docker ${s.docker.version} ${s.docker.arch}` : "Docker unreachable"}</Tag>
           <Tag>{`${s.projects} project${s.projects === 1 ? "" : "s"}`}</Tag>
           <Tag className="flex items-center gap-1">
             {s.tunnel ? <Cloud className="size-3" /> : <Globe className="size-3" />}
@@ -110,7 +110,7 @@ export function ServerPage() {
             icon={Activity}
             label="Docker"
             value={s.docker ? s.docker.version : "down"}
-            hint={s.docker ? `${s.docker.os} · ${s.docker.arch}` : s.dockerError}
+            hint={s.docker ? `${s.docker.os}/${s.docker.arch}` : s.dockerError}
             tone={s.docker ? "good" : "bad"}
           />
           <StatCard

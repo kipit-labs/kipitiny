@@ -246,7 +246,7 @@ var statusTmpl = template.Must(template.New("status").Parse(`<!doctype html>
       {{if .Incidents}}<ul class="list">{{range .Incidents}}
         <li>
           <h3>{{.Name}} was unavailable</h3>
-          <p class="muted"><time datetime="{{.StartISO}}">{{.Start}}</time> · {{.Lasted}}</p>{{if .Message}}
+          <p class="muted"><time datetime="{{.StartISO}}">{{.Start}}</time>&emsp;{{.Lasted}}</p>{{if .Message}}
           <p class="message">{{.Message}}</p>{{end}}
         </li>{{end}}
       </ul>{{else}}<p class="muted">None in the last {{.Days}} days.</p>{{end}}

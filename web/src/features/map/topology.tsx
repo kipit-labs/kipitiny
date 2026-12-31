@@ -78,8 +78,8 @@ export function Replicas({ nodes, networks = [] }: { nodes: TopoNode[]; networks
             <p className="font-medium break-all">{c.name}</p>
             <p>
               {c.status}
-              {c.health && ` · ${c.health}`}
-              {c.retired && " · previous deployment"}
+              {c.health && `\u2003${c.health}`}
+              {c.retired && "\u2003previous deployment"}
             </p>
             {c.endpoints.map((e) => (
               <p key={e.network}>

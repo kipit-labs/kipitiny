@@ -126,7 +126,7 @@ export function Funnel({ svc, span }: { svc: Service; span: number }) {
                     {i > 0 && (
                       <span className="text-muted-foreground">
                         {" "}
-                        · {pct(f.visits, prev)} of step {i} · {pct(f.visits, first)} overall
+                       &emsp;{pct(f.visits, prev)} of step {i}&emsp;{pct(f.visits, first)} overall
                       </span>
                     )}
                   </span>

@@ -24,7 +24,7 @@ export function loader({ request, params }: Route.LoaderArgs) {
 }
 
 export const meta: Route.MetaFunction = ({ loaderData: d }) =>
-  d ? seo({ title: `${d.title} · kipitiny`, description: `${d.description}.`, path: d.canonical }) : [];
+  d ? seo({ title: `${d.title} in kipitiny`, description: `${d.description}.`, path: d.canonical }) : [];
 
 export default function DocPage({ loaderData: d }: Route.ComponentProps) {
   const { hash } = useLocation();

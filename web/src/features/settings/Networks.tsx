@@ -73,7 +73,7 @@ function NetworkCard({ network: n, server, onDelete }: { network: Network; serve
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{n.name}</p>
           <p className="truncate font-mono text-xs text-muted-foreground" title={n.dockerName}>
-            {server ? `${server} · ` : ""}
+            {server ? `${server}\u2003` : ""}
             {n.dockerName}
           </p>
         </div>

@@ -332,7 +332,7 @@ function Chart({ series, span, interval, hits }: { series: AnalyticsStats["serie
         </span>
         {h && (
           <span className="ml-auto text-foreground tabular-nums">
-            {fmt(h.t)} · {h.pageviews} {hits.toLowerCase()} · {h.visitors} visitors
+            {fmt(h.t)}&emsp;{h.pageviews} {hits.toLowerCase()}&emsp;{h.visitors} visitors
           </span>
         )}
       </div>
