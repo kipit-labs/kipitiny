@@ -392,7 +392,7 @@ func (c *client) tokenFor(projectID string, perms ...string) (id, token string) 
 	c.t.Helper()
 	var tok struct{ ID, Token string }
 	c.do(http.MethodPost, "/api/tokens", map[string]any{
-		"name": "ci", "restricted": true, "grants": map[string][]string{projectID: perms},
+		"name": "ci", "agent": "codex", "restricted": true, "grants": map[string][]string{projectID: perms},
 	}, &tok, http.StatusCreated)
 	return tok.ID, tok.Token
 }
@@ -423,6 +423,13 @@ func TestAPIRestrictedToken(t *testing.T) {
 	}, nil, http.StatusOK)
 	ci.do(http.MethodPut, "/api/projects/"+shop.ID+"/name", map[string]string{"name": "shop-renamed"}, nil, http.StatusOK)
 	admin.do(http.MethodPut, "/api/projects/"+shop.ID+"/name", map[string]string{"name": "shop"}, nil, http.StatusOK)
+
+	// The token still says which agent it was made for.
+	var tokens []struct{ ID, Agent string }
+	admin.do(http.MethodGet, "/api/tokens", nil, &tokens, http.StatusOK)
+	if len(tokens) != 1 || tokens[0].ID != id || tokens[0].Agent != "codex" {
+		t.Errorf("tokens listed: %+v", tokens)
+	}
 
 	admin.do(http.MethodDelete, "/api/tokens/"+id, nil, nil, http.StatusNoContent)
 	ci.do(http.MethodGet, "/api/projects/"+shop.ID, nil, nil, http.StatusUnauthorized)

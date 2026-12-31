@@ -372,10 +372,13 @@ func TestRestrictedTokens(t *testing.T) {
 	if _, err := restricted(memberCtx, nil, map[string][]string{shop: {"nope"}}); !errors.Is(err, app.ErrInvalid) {
 		t.Errorf("unknown permission: %v", err)
 	}
-	tok, err := m.c.CreateAPIToken(memberCtx, identity.TokenInput{Name: "viewer", Restricted: true,
+	tok, err := m.c.CreateAPIToken(memberCtx, identity.TokenInput{Name: "viewer", Agent: "claude-code", Restricted: true,
 		Features: []string{string(identity.FeatureStorage)}, Grants: map[string][]string{shop: {"view", "deploy"}}})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if _, err := m.c.CreateAPIToken(memberCtx, identity.TokenInput{Name: "x", Agent: "<svg>"}); !errors.Is(err, app.ErrInvalid) {
+		t.Errorf("an agent that isn't an ID: %v", err)
 	}
 	// Restricted to nothing, a token sees no project.
 	a, err = restricted(memberCtx, nil, nil)
@@ -396,7 +399,7 @@ func TestRestrictedTokens(t *testing.T) {
 	if _, err := m.c.UpdateAPIToken(memberCtx, adminTok.ID, edit); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("a member editing another's token: %v", err)
 	}
-	if u, err := m.c.UpdateAPIToken(memberCtx, tok.ID, edit); err != nil || u.Name != "deployer" || len(u.Features) != 0 {
+	if u, err := m.c.UpdateAPIToken(memberCtx, tok.ID, edit); err != nil || u.Name != "deployer" || u.Agent != "claude-code" || len(u.Features) != 0 {
 		t.Fatalf("editing a token: %+v %v", u, err)
 	}
 	a, err = m.c.AuthenticateToken(ctx, tok.Token)
@@ -409,7 +412,7 @@ func TestRestrictedTokens(t *testing.T) {
 		t.Errorf("a member rolling another's token: %v", err)
 	}
 	rolled, err := m.c.RollAPIToken(memberCtx, tok.ID)
-	if err != nil || rolled.Token == tok.Token {
+	if err != nil || rolled.Token == tok.Token || rolled.Agent != "claude-code" {
 		t.Fatalf("rolling a token: %+v %v", rolled, err)
 	}
 	if _, err := m.c.AuthenticateToken(ctx, tok.Token); !errors.Is(err, identity.ErrUnauthorized) {

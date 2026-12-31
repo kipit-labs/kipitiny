@@ -399,7 +399,7 @@ export function seed(): DemoDb {
     ],
     tokens: [
       { id: "tok-1", name: "github-actions", restricted: true, features: [], grants: { acme: ["view", "deploy"] }, createdAt: at(25), lastUsedAt: at(2, 14) },
-      { id: "tok-2", name: "claude-code", restricted: true, features: [], grants: { acme: ["view", "data"] }, createdAt: at(10), lastUsedAt: at(0, 10) },
+      { id: "tok-2", name: "claude-code", agent: "claude-code", restricted: true, features: [], grants: { acme: ["view", "data"] }, createdAt: at(10), lastUsedAt: at(0, 10) },
     ],
     audit: [
       { id: "au-1", actor: "token:github-actions", action: "POST /api/services/{id}/deploy", target: "api", status: 202, createdAt: at(2, 14) },

@@ -53,3 +53,38 @@ test("create a restricted token, see it once, use it on the API, revoke it", asy
   await expect(card).toBeHidden();
   expect((await request.get(`/api/projects/${shopId}`, auth)).status()).toBe(401);
 });
+
+test("connect an agent: pick it, choose its access, copy its steps, and its token keeps its logo", async ({ page, account, request }) => {
+  const shop = account.project("shop");
+  await newProject(page, shop);
+  const name = `codex-${account.username}`;
+  await sidebar(page, "API tokens & MCP");
+  await page.getByRole("button", { name: "Connect an agent" }).click();
+  await page.getByRole("dialog", { name: "Connect an agent" }).getByRole("button", { name: /^Codex/ }).click();
+  const connect = page.getByRole("dialog", { name: "Connect Codex" });
+  await expect(connect.getByLabel("Name")).toHaveValue("codex");
+  await connect.getByLabel("Name").fill(name);
+  await expect(connect.getByRole("radio", { name: /^Restricted/ })).toBeChecked();
+  await connect.getByRole("radiogroup", { name: `Access to ${shop}` }).getByRole("radio", { name: "View" }).click();
+  await connect.getByRole("button", { name: "Create token" }).click();
+
+  // The steps hold the token and this manager's endpoint, and the token works there.
+  await expect(connect.getByText(`codex mcp add kipitiny --url ${new URL(page.url()).origin}/mcp --bearer-token-env-var KIPITINY_TOKEN`)).toBeVisible();
+  const token = (await connect.getByText(/kpt_/).textContent())!.match(/kpt_[\w-]+/)![0];
+  const res = await request.post("/mcp", {
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json, text/event-stream" },
+    data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_projects", arguments: {} } },
+  });
+  expect(await res.text()).toContain(shop);
+  await connect.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(connect).toBeHidden();
+
+  await page.reload();
+  const card = page.getByRole("listitem").filter({ hasText: name });
+  await expect(card.getByRole("img", { name: "Codex" })).toBeVisible();
+  await card.getByRole("button", { name: "Edit" }).click();
+  const edit = page.getByRole("dialog", { name: `Edit token ${name}` });
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(edit).toBeHidden();
+  await expect(card.getByRole("img", { name: "Codex" })).toBeVisible();
+});

@@ -92,7 +92,7 @@ the [documentation](https://kipit-labs.github.io/kipitiny/docs) (sources in [`si
 To let an agent drive it, create a token under **API tokens & MCP** and add the endpoint:
 
 ```sh
-claude mcp add --transport http kipitiny https://your-server/mcp --header "Authorization: Bearer <token>"
+claude mcp add --scope user --transport http kipitiny https://your-server/mcp --header "Authorization: Bearer <token>"
 ```
 
 ### Deploy from CI

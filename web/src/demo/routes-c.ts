@@ -143,6 +143,7 @@ export const routesC: Route[] = [
       const t = {
         id: newId("tok"),
         name: String(body.name || "token"),
+        agent: body.agent ? String(body.agent) : undefined,
         restricted,
         features: restricted ? body.features || [] : [],
         grants: restricted ? body.grants || {} : {},
