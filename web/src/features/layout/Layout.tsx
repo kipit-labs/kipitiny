@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
-  ChevronRight,
   DatabaseBackup,
   ExternalLink,
   FolderKanban,
@@ -32,6 +31,7 @@ import {
   useSidebar,
 } from "@kipit-labs/kipitidy/sidebar";
 import { SidebarBrand } from "@kipit-labs/kipitidy/sidebar-brand";
+import { SidebarFold } from "@kipit-labs/kipitidy/sidebar-fold";
 import { SidebarUser } from "@kipit-labs/kipitidy/sidebar-user";
 import { Tip } from "@kipit-labs/kipitidy/tooltip";
 import { cn } from "@/lib/utils";
@@ -40,7 +40,6 @@ import { DemoBanner } from "@/demo/banner";
 import { api, type Branding } from "../../api";
 import { useAccess } from "@/lib/access";
 import { docsUrl } from "@/lib/docs";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@kipit-labs/kipitidy/collapsible";
 import { friendlyError } from "@/lib/errors";
 import { BrandingPreview, defaultBrandName, useApplyBranding, useBranding } from "@/lib/branding";
 import { takeSSOParam } from "@/lib/sso";
@@ -167,6 +166,7 @@ const inPage = (pathname: string, slug: string) => pathname === `/${slug}` || pa
 
 /** The everyday pages, then the settings in groups that fold. */
 function Nav() {
+  const { pathname } = useLocation();
   const allowed = useSettingsAccess();
   return (
     <>
@@ -177,38 +177,19 @@ function Nav() {
       </SidebarGroup>
       {settingsGroups.map((group) => {
         const pages = settingsPages.filter((p) => p.group === group && allowed(p));
-        return pages.length > 0 && <NavGroup key={group} label={group} pages={pages} />;
+        return (
+          pages.length > 0 && (
+            <SidebarFold key={group} label={group} active={pages.some((p) => inPage(pathname, p.slug))}>
+              <SidebarMenu>
+                {pages.map((p) => (
+                  <PageLink key={p.slug} page={p} />
+                ))}
+              </SidebarMenu>
+            </SidebarFold>
+          )
+        );
       })}
     </>
-  );
-}
-
-function NavGroup({ label, pages }: { label: string; pages: typeof settingsPages }) {
-  const { pathname } = useLocation();
-  const here = pages.some((p) => inPage(pathname, p.slug));
-  const [open, setOpen] = useState(here);
-  // Coming to one of its pages by a link elsewhere shows where that page is.
-  useEffect(() => {
-    if (here) setOpen(true);
-  }, [here]);
-  return (
-    <Collapsible open={open} onOpenChange={setOpen} className="group/fold">
-      <SidebarGroup className="py-0">
-        <CollapsibleTrigger asChild>
-          <SidebarMenuButton className="text-muted-foreground">
-            {label}
-            <ChevronRight className="ml-auto transition-transform group-data-[state=open]/fold:rotate-90" />
-          </SidebarMenuButton>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <SidebarMenu>
-            {pages.map((p) => (
-              <PageLink key={p.slug} page={p} />
-            ))}
-          </SidebarMenu>
-        </CollapsibleContent>
-      </SidebarGroup>
-    </Collapsible>
   );
 }
 

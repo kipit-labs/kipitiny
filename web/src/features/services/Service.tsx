@@ -24,7 +24,8 @@ import { Spinner } from "@kipit-labs/kipitidy/spinner";
 import { Card } from "@kipit-labs/kipitidy/card";
 import { AnalyticsTab } from "@/features/analytics/analytics-tab";
 import { DeployErrorsBanner, ErrorsTab } from "@/features/services/errors-tab";
-import { Tabs, TabsContent } from "@kipit-labs/kipitidy/tabs";
+import { SideTabs } from "@kipit-labs/kipitidy/side-tabs";
+import { TabsContent } from "@kipit-labs/kipitidy/tabs";
 import { useAccess } from "@/lib/access";
 import { FilesTab } from "@/features/files/files-tab";
 import { hasObjects } from "@/features/objects/objects";
@@ -46,7 +47,7 @@ import { EnvironmentCard } from "@/features/services/environment-card";
 import { ConnectionCard, ContainerRow } from "@/features/services/overview";
 import { SignInSection } from "@/features/sign-in/sign-in-card";
 import { StopImpact } from "@/features/services/stop-impact";
-import { ServiceTabs, serviceTabs } from "@/features/services/service-tabs";
+import { serviceSections, serviceTabs } from "@/features/services/service-tabs";
 import { ServiceTerminal } from "@/features/services/service-terminal";
 
 /** The service's page; with sheet, the same content in the map's side sheet. */
@@ -352,8 +353,14 @@ export function Service({ sheet }: { sheet?: { id: string; onClose: (state?: unk
           </Card>
         </div>
 
-        <Tabs value={tab} onValueChange={setTab} orientation="vertical" className="max-md:flex-col *:data-[slot=tabs-content]:min-w-0">
-          <ServiceTabs tabs={tabs} tight={!!sheet} tab={tab} onTab={setTab} />
+        <SideTabs
+          groups={serviceSections(tabs)}
+          label="Section"
+          value={tab}
+          onValueChange={setTab}
+          foldKey={sheet ? "service-menu-sheet" : "service-menu"}
+          startFolded={!!sheet}
+        >
           <TabsContent value="overview" className="space-y-6">
             {sheet?.connections}
             {svc.containers.length > 0 && <ServiceUsageSection serviceId={svc.id} />}
@@ -477,7 +484,7 @@ export function Service({ sheet }: { sheet?: { id: string; onClose: (state?: unk
               }
             />
           </TabsContent>
-        </Tabs>
+        </SideTabs>
       </PageBody>
     </>
   );
