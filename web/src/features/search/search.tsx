@@ -67,7 +67,7 @@ export function Search({ open, onOpenChange: setOpen }: { open: boolean; onOpenC
   }, [open, onOpenChange]);
   return (
     <Dialog key={opening} open={open} onOpenChange={onOpenChange}>
-      <DialogContent showCloseButton={false} className="overflow-hidden rounded-xl! p-0 max-md:top-4 sm:max-w-xl md:top-[16%] md:max-w-3xl translate-y-0">
+      <DialogContent showCloseButton={false} className="overflow-hidden rounded-xl! p-0 max-md:top-4 sm:max-w-xl md:top-[16%] md:max-w-3xl 2xl:max-w-5xl translate-y-0">
         <DialogHeader className="sr-only">
           <DialogTitle>Search</DialogTitle>
           <DialogDescription>Services, projects and pages</DialogDescription>
@@ -216,7 +216,7 @@ function Results({ onClose }: { onClose: () => void }) {
   return (
     <Command value={at} onValueChange={setAt} filter={(_, search, [name = "", ...rest] = []) => rank(search, name, rest)}>
       <CommandInput ref={input} onKeyDown={onInputKey} aria-label="Search" value={typed} onValueChange={setTyped} placeholder="Search services, projects and pages" className="pointer-coarse:text-base" />
-      <div className="grid md:h-[min(27rem,70svh)] md:grid-cols-[minmax(0,1fr)_17rem]">
+      <div className="grid md:h-[min(27rem,70svh)] md:grid-cols-[minmax(0,1fr)_17rem] 2xl:h-[min(40rem,65svh)] 2xl:grid-cols-[minmax(0,1fr)_20rem]">
         <CommandList className="max-h-[60svh] md:max-h-none">
           <CommandEmpty>{topology.isPending ? <Spinner className="mx-auto" /> : "Nothing matches."}</CommandEmpty>
           {topology.error && <div className="p-2"><ErrorText error={topology.error} /></div>}
