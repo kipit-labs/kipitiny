@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { ANALYTICS_DOMAIN, expect, test } from "./fixtures";
-import { newApp, newProject, sidebar, toast } from "./steps";
+import { newApp, newProject, openTab, sidebar, toast } from "./steps";
 
 // The analytics server global-setup turned on, reached through Traefik's HTTPS port: on this machine with a dind,
 // on the runner's host in CI (make e2e). Its certificate is Traefik's own.
@@ -10,7 +10,7 @@ test.use({ ignoreHTTPSErrors: true });
 
 /** Opens the app's networking settings. */
 async function networking(page: Page) {
-  await page.getByRole("tab", { name: "Settings" }).click();
+  await openTab(page, "Settings");
   await page.getByRole("tab", { name: "Networking" }).click();
   return page.getByRole("tabpanel", { name: "Networking" });
 }
@@ -61,7 +61,7 @@ test("see an error an app reported in its Errors tab, then resolve it", async ({
 
   const settings = await networking(page);
   await settings.getByRole("switch", { name: "Track errors" }).click();
-  await page.getByRole("tab", { name: "Errors" }).click();
+  await openTab(page, "Errors");
   const tab = page.getByRole("tabpanel", { name: "Errors" });
   await expect(tab.getByText("No errors yet")).toBeVisible();
   const dsn = new URL((await tab.getByText(new RegExp(`^https://\\w+@${ANALYTICS_DOMAIN}/\\d+$`)).textContent())!);
@@ -122,7 +122,7 @@ test("publish a status page that shows an app under its public name only", async
   await settings.getByRole("spinbutton", { name: "Port" }).first().fill("80");
   await page.getByRole("button", { name: "Save domain" }).click();
   await expect(page.getByText("Domain saved")).toBeVisible();
-  await page.getByRole("tab", { name: "Overview" }).click();
+  await openTab(page, "Overview");
   await page.getByRole("button", { name: "Add check" }).click();
   const check = page.getByRole("dialog", { name: "Uptime check" });
   await check.getByRole("spinbutton", { name: "Interval (seconds)" }).fill("120");

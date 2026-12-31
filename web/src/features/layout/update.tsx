@@ -1,9 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LoaderCircle, TriangleAlert } from "lucide-react";
+import { CircleArrowUp, LoaderCircle } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { UpdateDialog } from "@/features/layout/update-dialog";
+import { useSidebar } from "@kipit-labs/kipitidy/sidebar";
+import { cn } from "@/lib/utils";
 import { api, type Status } from "@/api";
 
 const UPDATE_GIVE_UP_MS = 10 * 60_000;
@@ -88,6 +91,7 @@ export function UpdateButton({ className }: { className?: string }) {
           Update now
         </Button>
       }
+      current={info.current}
       latest={info.latest!}
       notices={info.notices}
       onUpdate={start}
@@ -95,41 +99,43 @@ export function UpdateButton({ className }: { className?: string }) {
   );
 }
 
-/** The sidebar's offer of a newer published version. */
+/** The sidebar's offer of a newer version, one line: what it changes and its checks are in the dialog, or on About when it can't be applied from here. */
 export function UpdateNotice() {
-  const { info: update, updating } = useContext(UpdateContext);
+  const { info: update, updating, starting, start } = useContext(UpdateContext);
+  const { setOpenMobile } = useSidebar();
   if (!update || (!update.available && !updating)) return null;
-  const warnings = update.notices?.filter((n) => n.level === "warning").length;
-  return (
-    <div className="mx-2 rounded-lg border bg-sidebar-accent/50 p-3 text-xs">
-      {update.download || updating ? (
+  if (update.download || updating)
+    return (
+      <div className="px-2 text-xs">
         <UpdateProgress />
-      ) : (
-        <>
-          <div className="text-sm font-medium">Update available</div>
-          <div className="text-muted-foreground">
-            {update.current} → {update.latest}&emsp;
-            <a
-              className="underline underline-offset-2"
-              href={`https://github.com/kipit-labs/kipitiny/releases/tag/${update.latest}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              notes
-            </a>
-          </div>
-          {!!warnings && (
-            <div className="mt-1 flex items-start gap-1 text-amber-600 dark:text-amber-400">
-              <TriangleAlert className="mt-px size-3.5 shrink-0" />
-              <span>{warnings === 1 ? "1 warning" : `${warnings} warnings`}: read them before updating</span>
-            </div>
-          )}
-          <UpdateButton className="mt-2 w-full" />
-          {!update.canApply && <div className="mt-1 text-muted-foreground">{update.reason}</div>}
-          {update.error && <div className="mt-1 text-destructive">{update.error}</div>}
-        </>
-      )}
-    </div>
+      </div>
+    );
+  const row = "flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs font-medium outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring";
+  const line = (
+    <>
+      <CircleArrowUp className={cn("-ml-0.5 size-3.5 shrink-0", update.error ? "text-destructive" : "text-sky-500")} />
+      <span>{update.error ? "Update failed" : "Update available"}</span>
+      <span className="ml-auto truncate font-mono text-[11px] font-normal text-muted-foreground">{update.latest}</span>
+    </>
+  );
+  if (!update.canApply || update.error)
+    return (
+      <Link to="/about" onClick={() => setOpenMobile(false)} className={row}>
+        {line}
+      </Link>
+    );
+  return (
+    <UpdateDialog
+      trigger={
+        <button type="button" className={row} disabled={starting}>
+          {line}
+        </button>
+      }
+      current={update.current}
+      latest={update.latest!}
+      notices={update.notices}
+      onUpdate={start}
+    />
   );
 }
 

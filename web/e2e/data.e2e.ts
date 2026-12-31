@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { newProject } from "./steps";
+import { newProject, openTab } from "./steps";
 
 // Each database's browser edits a value and saves it; the change has to come back after a reload, in the browser and
 // through the console.
@@ -19,7 +19,7 @@ async function newDatabase(page: Page, title: string) {
 
 /** Opens the data tab on a view (Browse or Console) and returns its panel. */
 async function dataView(page: Page, view: "Browse" | "Console") {
-  await page.getByRole("tab", { name: "Data", exact: true }).click();
+  await openTab(page, "Data");
   const panel = page.getByRole("tabpanel", { name: "Data" });
   await panel.getByRole("radio", { name: view }).click();
   return panel;

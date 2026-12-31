@@ -71,7 +71,7 @@ export type DemoDb = {
   pushRemoved?: boolean;
   /** Added after version 3: the colors picked for tags, by name. */
   tagColors?: Record<string, string>;
-  /** The SMTP servers set in Integrations › Email. */
+  /** The SMTP servers set in Alerts › Email. */
   emailProviders?: EmailProvider[];
   /** The provider invites go through. */
   emailInvites?: string;

@@ -4,7 +4,7 @@ description: Free disk space on every server, on a schedule or by hand
 order: 12
 ---
 
-*System › Cleanup* frees disk space on every server, on a cron schedule
+*Infrastructure › Cleanup* frees disk space on every server, on a cron schedule
 (off by default) or with **Run now**. Each part is optional:
 
 - **Images**: untagged ones only, or every image no container uses.

@@ -48,7 +48,7 @@ func (c *Monitoring) serviceAnalytics(ctx context.Context, serviceID string) (do
 func (c *Monitoring) analyticsOn(ctx context.Context) (Analytics, AnalyticsState, error) {
 	st := c.analyticsState(ctx)
 	if !st.Enabled {
-		return nil, st, fmt.Errorf("%w: analytics are off (Integrations › Analytics)", domain.ErrInvalid)
+		return nil, st, fmt.Errorf("%w: analytics are off (turn them on in Analytics)", domain.ErrInvalid)
 	}
 	cl, err := c.analyticsClient(ctx, st.Token)
 	return cl, st, err

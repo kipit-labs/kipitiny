@@ -216,7 +216,7 @@ export const routesC: Route[] = [
         createdAt: now(),
         expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
       };
-      if (body.email && !db.emailProviders?.length) throw invalid("email isn't set up; add an email provider in Integrations › Email");
+      if (body.email && !db.emailProviders?.length) throw invalid("email isn't set up; add an email provider in Alerts › Email");
       (db.invites ??= []).push(i);
       save();
       return { ...i, token: `demo${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}` };

@@ -5,8 +5,8 @@ order: 2
 ---
 
 The sidebar and the **About** page tell you when a newer version is published
-(checked every 6 hours); **Update now** checks first that it's a good time,
-then installs it:
+(checked every 6 hours). **Update available** in the sidebar, or **Update now** on
+the About page, checks first that it's a good time, then installs it:
 
 - **Nothing in progress**: no deploy, backup, restore, restore test or cleanup
   running, since the restart would cut it short. The button stays off until
@@ -43,8 +43,7 @@ restarted (apps unreachable for a few seconds), a manual step. They say so
 in [UPGRADE.md](https://github.com/kipit-labs/kipitiny/blob/main/UPGRADE.md),
 and you see it:
 
-- in the sidebar's **Update available**, and in the update dialog, which
-  waits for you to confirm the time is right before **Update now**;
+- in the update dialog, which waits for you to confirm the time is right before **Update now**;
 - in the "update available" [notification](/docs/monitoring#notifications), sent as a
   warning;
 - at the top of the release's notes on GitHub.

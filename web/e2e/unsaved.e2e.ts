@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { newApp, newProject, sidebar } from "./steps";
+import { newApp, newProject, openTab, sidebar } from "./steps";
 
 test("leaving, deploying or closing with unsaved changes asks first", async ({ page, account }) => {
   const shop = account.project("shop");
@@ -20,7 +20,7 @@ test("leaving, deploying or closing with unsaved changes asks first", async ({ p
 
   await newApp(page, "web", "traefik/whoami:v1.10");
   const app = new URL(page.url()).pathname;
-  await page.getByRole("tab", { name: "Settings" }).click();
+  await openTab(page, "Settings");
   await page.getByRole("tab", { name: "Advanced" }).click();
   const dir = page.getByLabel("Working directory");
   await dir.fill("/srv");
@@ -30,7 +30,7 @@ test("leaving, deploying or closing with unsaved changes asks first", async ({ p
   await page.getByRole("tab", { name: "Advanced" }).click();
   await expect(dir).toHaveValue("/srv");
   const leave = page.getByRole("alertdialog", { name: "Discard your unsaved changes?" });
-  await page.getByRole("tab", { name: "Environment" }).click();
+  await openTab(page, "Environment");
   await leave.getByRole("button", { name: "Keep editing" }).click();
   await expect(dir).toHaveValue("/srv");
   await sidebar(page, "Projects");
@@ -50,11 +50,11 @@ test("leaving, deploying or closing with unsaved changes asks first", async ({ p
   await expect(page.getByRole("button", { name: "Deploy", exact: true })).toBeEnabled();
   await expect(dir).toHaveValue("/srv");
 
-  await page.getByRole("tab", { name: "Environment" }).click();
+  await openTab(page, "Environment");
   await leave.getByRole("button", { name: "Discard" }).click();
   await expect(page.getByRole("tabpanel", { name: "Environment" })).toBeVisible();
   // Nothing left to lose: no question.
-  await page.getByRole("tab", { name: "Overview" }).click();
+  await openTab(page, "Overview");
   await expect(page.getByRole("tabpanel", { name: "Overview" })).toBeVisible();
 });
 
@@ -62,7 +62,7 @@ test("one bar saves every card edited on the page", async ({ page, account }) =>
   await newProject(page, account.project("shop"));
   await newApp(page, "web", "traefik/whoami:v1.10");
   const id = new URL(page.url()).pathname.split("/").pop()!;
-  await page.getByRole("tab", { name: "Settings" }).click();
+  await openTab(page, "Settings");
   await page.getByLabel("Memory (MB)").fill("256");
   const bar = page.getByRole("region", { name: "Unsaved changes" });
   await expect(bar).toHaveCount(1);

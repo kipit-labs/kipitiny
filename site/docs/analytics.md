@@ -12,7 +12,7 @@ stores none of it.
 
 ## Turning it on
 
-1. In **Integrations › Analytics**, click **Enable analytics** and give it a
+1. In **Analytics**, click **Enable analytics** and give it a
    **domain**, e.g. `stats.example.com`. It serves the tracker script and
    receives the visits, over HTTPS like an app. Point its DNS at the server (with
    [Cloudflare connected](/docs/domains) the record is created for you). The
@@ -184,7 +184,7 @@ link needs the *settings* permission.
 
 ## Pixels and links
 
-For what the script can't see, **Integrations › Analytics › Pixels and links**
+For what the script can't see, **Analytics › Pixels and links**
 (admins):
 
 - A **pixel** is a transparent 1x1 image,
@@ -219,7 +219,7 @@ the site, the IP address and the user agent with a **salt that changes every
 day**: the same browser counts once per day, and can't be followed from one day
 to the next (unless the app [identifies](#identifying-users) them). IP
 addresses are never stored. Visits older than the retention
-(**365 days** by default, Integrations › Analytics) are deleted every hour.
+(**365 days** by default, set in Analytics) are deleted every hour.
 
 ## Who sees what
 

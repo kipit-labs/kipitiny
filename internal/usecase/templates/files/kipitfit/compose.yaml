@@ -16,7 +16,7 @@ x-template:
   notes: |
     - On the phone, add it to the home screen to install it.
     - Accounts and workouts are in `kipitfit.db` in the `data` volume: browse it from the **Data** tab, back it up from the **Backups** tab.
-    - Exercise pictures come from a pack, imported once into the `s3` service (a [Garage](https://garagehq.deuxfleurs.fr) bucket only the app reaches). The app's image has no shell, so run it from the server's terminal (**Infrastructure › Servers**): `docker exec $(docker ps -q -f name=^kipitfit-app-1-) /kipitfit pack import repdb-free`, with your project's name in place of `kipitfit` if you changed it. Running it again skips the pictures already there.
+    - Exercise pictures come from a pack, imported once into the `s3` service (a [Garage](https://garagehq.deuxfleurs.fr) bucket only the app reaches). The app's image has no shell, so run it from the server's terminal (on the **Servers** page): `docker exec $(docker ps -q -f name=^kipitfit-app-1-) /kipitfit pack import repdb-free`, with your project's name in place of `kipitfit` if you changed it. Running it again skips the pictures already there.
     - Back up the `garage-meta` and `garage-data` volumes of `s3` too.
     - Upgrading an install from before 0.10.0: back up `kipitfit.db` and add a `KIPITFIT_SECRET_KEY` secret (any long random string) to `app` before deploying the new image. Everyone signs in again; to go back, restore the backup.
   oidc:

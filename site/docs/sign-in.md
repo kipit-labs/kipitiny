@@ -12,11 +12,11 @@ A kipitid is a provider as soon as it runs: it is an app service whose environme
 
 kipitiny reaches it at its address on the proxy network when it runs on this server, else at its public URL (`KIPITID_APP_URL`), which is also the issuer the apps get.
 
-**Integrations › Sign-in providers** lists them with the apps signing in with each, whatever their project; without one yet, it installs a kipitid. The kipitid itself is a service like any other, in its own project: its backups, logs and deploys are there.
+**Connections › Sign-in providers** lists them with the apps signing in with each, whatever their project; without one yet, it installs a kipitid. The kipitid itself is a service like any other, in its own project: its backups, logs and deploys are there.
 
 ### Any other provider
 
-**Integrations › Sign-in providers › Add a provider** (`POST /api/sign-in-providers` with `name` and `issuer`), for admins. The issuer is the URL the provider gives, kept to the letter, the last `/` included; kipitiny reads its `/.well-known/openid-configuration` before adding it. It can run anywhere, on this server too.
+**Connections › Sign-in providers › Add a provider** (`POST /api/sign-in-providers` with `name` and `issuer`), for admins. The issuer is the URL the provider gives, kept to the letter, the last `/` included; kipitiny reads its `/.well-known/openid-configuration` before adding it. It can run anywhere, on this server too.
 
 kipitiny can't make clients there, so linking an app differs:
 
@@ -113,7 +113,7 @@ kipitiny has no button for this: the command must run while the app is stopped, 
 
 1. Check that the app runs a version with the command. If not, change its image and deploy it.
 2. **Stop** the app, then **back up** its data and wait for the backup to succeed: the `data` volume from the app's **Backups** tab, or for kipitrek its `db` database from that service's **Backups** tab. Leave `db` running, the command connects to it. Leave the app linked: the command reads the provider from its settings.
-3. Open the terminal of the server the app runs on (**Infrastructure › Servers**, or SSH). Run this with your project's name in place of `kipitfit` (the name starts with `<project>-<service>-1-`), and the email of the person who will be admin. They must have signed in to the app before.
+3. Open the terminal of the server the app runs on (**Servers**, or SSH). Run this with your project's name in place of `kipitfit` (the name starts with `<project>-<service>-1-`), and the email of the person who will be admin. They must have signed in to the app before.
 
    ```sh
    APP=$(docker ps -aq -f name=^kipitfit-app-1- | head -n 1)

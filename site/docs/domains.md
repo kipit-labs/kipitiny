@@ -152,7 +152,7 @@ To keep ports 80/443 closed, let traffic come in through a
    under TLS enable **No TLS Verify** and **Match SNI to Host**. Check that DNS
    has a proxied `* CNAME <tunnel-id>.cfargotunnel.com` record, and add it if
    the dashboard didn't.
-3. Paste the token in *Infrastructure › Servers › Network* (globe button), or start
+3. Paste the token in *Servers › Network* (globe button), or start
    the manager with `KIPITINY_CLOUDFLARE_TUNNEL_TOKEN=<token>` for its own
    server (with `KIPITINY_DOMAIN`), and publish no port in the compose file.
 
@@ -181,7 +181,7 @@ comes in **Proxied**. For every service domain in one of the token's
 zones, the manager then keeps the DNS record in sync:
 
 - an **A** record to the server's public IP (detected, or set under
-  *Infrastructure › Servers*), proxied if the domain is marked **Proxied**;
+  *Servers* page), proxied if the domain is marked **Proxied**;
 - behind the tunnel, a proxied **CNAME** to it, and the tunnel's route to
   Traefik.
 

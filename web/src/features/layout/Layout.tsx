@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  BookOpen,
+  ChevronRight,
   DatabaseBackup,
   ExternalLink,
   FolderKanban,
@@ -20,7 +22,6 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -37,6 +38,8 @@ import { LogoMark } from "@/features/layout/logo";
 import { DemoBanner } from "@/demo/banner";
 import { api, type Branding } from "../../api";
 import { useAccess } from "@/lib/access";
+import { docsUrl } from "@/lib/docs";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@kipit-labs/kipitidy/collapsible";
 import { friendlyError } from "@/lib/errors";
 import { BrandingPreview, defaultBrandName, useApplyBranding, useBranding } from "@/lib/branding";
 import { takeSSOParam } from "@/lib/sso";
@@ -100,12 +103,7 @@ function App({ username, avatarId }: { username: string; avatarId?: string }) {
           <Brand />
         </SidebarHeader>
         <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupContent>
-              <MainNav />
-            </SidebarGroupContent>
-          </SidebarGroup>
-          <SettingsNav />
+          <Nav />
         </SidebarContent>
         <SidebarFooter>
           <UpdateNotice />
@@ -126,6 +124,7 @@ function App({ username, avatarId }: { username: string; avatarId?: string }) {
 }
 
 function MainNav() {
+  const allowed = useSettingsAccess();
   const { pathname } = useLocation();
   const { setOpenMobile } = useSidebar();
   return (
@@ -140,49 +139,75 @@ function MainNav() {
           </SidebarMenuButton>
         </SidebarMenuItem>
       ))}
+      {settingsPages.filter((p) => p.group === "Main" && allowed(p)).map((p) => (
+        <PageLink key={p.slug} page={p} />
+      ))}
     </SidebarMenu>
   );
 }
 
-/** One sidebar group per kind of settings. */
-function SettingsNav() {
+function PageLink({ page: { slug, label, icon: Icon } }: { page: (typeof settingsPages)[number] }) {
   const { pathname } = useLocation();
   const { setOpenMobile } = useSidebar();
-  const status = useQuery({ queryKey: ["status"], queryFn: api.status });
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={inPage(pathname, slug)}>
+        <NavLink to={`/${slug}`} onClick={() => setOpenMobile(false)}>
+          <Icon />
+          {label}
+        </NavLink>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
+const inPage = (pathname: string, slug: string) => pathname === `/${slug}` || pathname.startsWith(`/${slug}/`);
+
+/** The everyday pages, then the settings in groups that fold. */
+function Nav() {
   const allowed = useSettingsAccess();
-  return settingsGroups.map((group) => {
-    const pages = settingsPages.filter((p) => p.group === group && allowed(p));
-    if (!pages.length) return null;
-    return (
-      <SidebarGroup key={group}>
-        <SidebarGroupLabel>{group}</SidebarGroupLabel>
+  return (
+    <>
+      <SidebarGroup>
         <SidebarGroupContent>
-          <SidebarMenu>
-            {pages.map(({ slug, label, icon: Icon, href }) => (
-              <SidebarMenuItem key={slug}>
-                {href ? (
-                  <SidebarMenuButton asChild>
-                    <a href={href(status.data?.version)} target="_blank" rel="noreferrer">
-                      <Icon />
-                      {label}
-                      <ExternalLink className="ml-auto size-3.5! text-muted-foreground" />
-                    </a>
-                  </SidebarMenuButton>
-                ) : (
-                  <SidebarMenuButton asChild isActive={pathname.startsWith(`/${slug}`)}>
-                    <NavLink to={`/${slug}`} onClick={() => setOpenMobile(false)}>
-                      <Icon />
-                      {label}
-                    </NavLink>
-                  </SidebarMenuButton>
-                )}
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
+          <MainNav />
         </SidebarGroupContent>
       </SidebarGroup>
-    );
-  });
+      {settingsGroups.map((group) => {
+        const pages = settingsPages.filter((p) => p.group === group && allowed(p));
+        return pages.length > 0 && <NavGroup key={group} label={group} pages={pages} />;
+      })}
+    </>
+  );
+}
+
+function NavGroup({ label, pages }: { label: string; pages: typeof settingsPages }) {
+  const { pathname } = useLocation();
+  const here = pages.some((p) => inPage(pathname, p.slug));
+  const [open, setOpen] = useState(here);
+  // Coming to one of its pages by a link elsewhere shows where that page is.
+  useEffect(() => {
+    if (here) setOpen(true);
+  }, [here]);
+  return (
+    <Collapsible open={open} onOpenChange={setOpen} className="group/fold">
+      <SidebarGroup className="py-0">
+        <CollapsibleTrigger asChild>
+          <SidebarMenuButton className="text-muted-foreground">
+            {label}
+            <ChevronRight className="ml-auto transition-transform group-data-[state=open]/fold:rotate-90" />
+          </SidebarMenuButton>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <SidebarMenu>
+            {pages.map((p) => (
+              <PageLink key={p.slug} page={p} />
+            ))}
+          </SidebarMenu>
+        </CollapsibleContent>
+      </SidebarGroup>
+    </Collapsible>
+  );
 }
 
 /** The manager's name and logo, an admin's own if set, and the running version. */
@@ -211,6 +236,7 @@ function DockerStatus() {
 }
 
 function NavUser({ username, avatarId }: { username: string; avatarId?: string }) {
+  const status = useQuery({ queryKey: ["status"], queryFn: api.status });
   const qc = useQueryClient();
   const { setOpenMobile } = useSidebar();
   const logout = useMutation({ meta: { error: "Couldn't sign out" }, mutationFn: api.logout, onSettled: () => qc.resetQueries() });
@@ -227,6 +253,13 @@ function NavUser({ username, avatarId }: { username: string; avatarId?: string }
           <SlidersHorizontal />
           Preferences
         </Link>
+      </DropdownMenuItem>
+      <DropdownMenuItem asChild className="gap-2">
+        <a href={docsUrl(status.data?.version)} target="_blank" rel="noreferrer">
+          <BookOpen />
+          Docs
+          <ExternalLink className="ml-auto size-3.5! text-muted-foreground" />
+        </a>
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" className="gap-2" onClick={() => logout.mutate()}>

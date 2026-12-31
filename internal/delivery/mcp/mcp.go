@@ -150,7 +150,7 @@ func newServer(c *app.App, version string, dryRun bool) *mcp.Server {
 	addTool(s, &mcp.Tool{Name: "list_storage", Annotations: readOnly,
 		Description: "Where kipitiny can store files (local disk, S3, drives), with their IDs and whether files are encrypted."}, t.listStorage)
 	addTool(s, &mcp.Tool{Name: "scan_storage",
-		Description: "Adopt the backups another kipitiny manager left on a storage (a moved project, a rebuilt server): each one with a record (<backup>.json, written since 0.40) not yet in the history is added, attached to the service with the same project, name and kind, else listed as an orphan to restore into a service picked by hand. Encrypted ones need the storage encrypted with that manager's key (Integrations › Storage). Adopted backups are never pruned. Needs admin."}, t.scanStorage)
+		Description: "Adopt the backups another kipitiny manager left on a storage (a moved project, a rebuilt server): each one with a record (<backup>.json, written since 0.40) not yet in the history is added, attached to the service with the same project, name and kind, else listed as an orphan to restore into a service picked by hand. Encrypted ones need the storage encrypted with that manager's key (Connections › Storage). Adopted backups are never pruned. Needs admin."}, t.scanStorage)
 	addTool(s, &mcp.Tool{Name: "restore_database", Annotations: &mcp.ToolAnnotations{DestructiveHint: &yes},
 		Description: "Replace a service's data with a backup. Destructive: confirm must repeat the service name. For a PostgreSQL dump, apps referencing the database are stopped meanwhile; for a volume archive, the service itself is."}, t.restoreDatabase)
 
@@ -265,7 +265,7 @@ func newServer(c *app.App, version string, dryRun bool) *mcp.Server {
 	addTool(s, &mcp.Tool{Name: "query_database", Annotations: &mcp.ToolAnnotations{DestructiveHint: &yes},
 		Description: "Run SQL on a PostgreSQL, MySQL or MariaDB service or an app's SQLite file, a command on a Redis one, or mongosh JavaScript on a MongoDB one; read-only unless write is set. Prefer read_table, find_documents and get_redis_key to look at data."}, t.queryDatabase)
 	addTool(s, &mcp.Tool{Name: "link_sign_in",
-		Description: "Make an app sign in with a sign-in provider: at a kipitid of the server its client is made for you, at a provider entered by hand (Integrations › Sign-in providers) give the client the person made there. Its issuer, client ID and secret written to the app's env entries named here, and the app redeployed. The app needs a domain. unlink_sign_in undoes it."}, t.linkSignIn)
+		Description: "Make an app sign in with a sign-in provider: at a kipitid of the server its client is made for you, at a provider entered by hand (Connections › Sign-in providers) give the client the person made there. Its issuer, client ID and secret written to the app's env entries named here, and the app redeployed. The app needs a domain. unlink_sign_in undoes it."}, t.linkSignIn)
 	addTool(s, &mcp.Tool{Name: "set_sign_in_access",
 		Description: "Change who may sign in to a linked app: everyone its provider knows, or the members of some of the provider's groups. People are put in groups at the provider. A kipit app also stops holding the people who can't sign in to it. The app isn't redeployed."}, t.setSignInAccess)
 	addTool(s, &mcp.Tool{Name: "set_cloudflare_access", Annotations: &mcp.ToolAnnotations{DestructiveHint: &yes},

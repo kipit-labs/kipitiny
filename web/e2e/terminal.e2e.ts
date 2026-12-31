@@ -1,11 +1,11 @@
 import { expect, test } from "./fixtures";
-import { deployImage, newProject } from "./steps";
+import { deployImage, newProject, openTab } from "./steps";
 
 test("open a shell in an app and run a command", async ({ page, account }) => {
   await newProject(page, account.project("shop"));
   await deployImage(page, "web", "nginx:1.27-alpine");
 
-  await page.getByRole("tab", { name: "Terminal" }).click();
+  await openTab(page, "Terminal");
   const panel = page.getByRole("tabpanel", { name: "Terminal" });
   await panel.getByRole("button", { name: "Connect" }).click();
   const terminal = panel.getByRole("region", { name: "Terminal" });

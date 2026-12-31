@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { deployImage, newProject } from "./steps";
+import { deployImage, newProject, openTab } from "./steps";
 
 test("add a job to an app, run it and read its log", async ({ page, account }) => {
   await newProject(page, account.project("shop"));
@@ -7,7 +7,7 @@ test("add a job to an app, run it and read its log", async ({ page, account }) =
 
   // The shell computes the output, so the log can't be mistaken for the command.
   const n = Math.floor(Math.random() * 1e6);
-  await page.getByRole("tab", { name: "Jobs" }).click();
+  await openTab(page, "Jobs");
   const jobs = page.getByRole("tabpanel", { name: "Jobs" });
   await jobs.getByRole("button", { name: "New job" }).click();
   const form = page.getByRole("dialog", { name: "New job" });

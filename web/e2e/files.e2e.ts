@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { firstDeploy, newApp, newProject, toast } from "./steps";
+import { firstDeploy, newApp, newProject, openTab, toast } from "./steps";
 
 /** Opens an entry of the files tab's folder: a volume, a folder, or a file in its dialog. */
 async function open(files: Locator, name: string) {
@@ -34,7 +34,7 @@ async function folder(files: Locator, ...path: string[]) {
 test("upload a file into a volume, edit it, move it, delete it", async ({ page, account, phone }) => {
   await newProject(page, account.project("files"));
   await newApp(page, "web", "nginx:1.29-alpine");
-  await page.getByRole("tab", { name: "Settings" }).click();
+  await openTab(page, "Settings");
   await page.getByRole("tab", { name: "Storage" }).click();
   const storage = page.getByRole("tabpanel", { name: "Storage" });
   await storage.getByRole("button", { name: "Add volume" }).click();
@@ -44,7 +44,7 @@ test("upload a file into a volume, edit it, move it, delete it", async ({ page, 
   await expect(page.getByText("Volumes saved")).toBeVisible();
   await firstDeploy(page);
 
-  await page.getByRole("tab", { name: "Files" }).click();
+  await openTab(page, "Files");
   const files = page.getByRole("tabpanel", { name: "Files" });
   await open(files, "site");
   const chooser = page.waitForEvent("filechooser");

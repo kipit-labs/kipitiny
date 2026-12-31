@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 
 import { expect, test } from "./fixtures";
-import { firstDeploy, toast } from "./steps";
+import { firstDeploy, openTab, toast } from "./steps";
 
 const compose = `
 services:
@@ -42,7 +42,7 @@ test("upload an object to an S3 app, look at it, download it, replace it, delete
   await page.getByRole("main").getByRole("link", { name: /^s3 / }).click();
   await firstDeploy(page);
 
-  await page.getByRole("tab", { name: "Objects" }).click();
+  await openTab(page, "Objects");
   const objects = page.getByRole("tabpanel", { name: "Objects" });
   await objects.getByRole("list", { name: "Buckets" }).getByRole("button", { name: /^photos/ }).click();
   await expect(objects.getByText("Nothing here.")).toBeVisible();

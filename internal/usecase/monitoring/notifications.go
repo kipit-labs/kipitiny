@@ -227,7 +227,7 @@ func (c *Monitoring) checkChannelProvider(ctx context.Context, ch domain.Notific
 		return nil
 	}
 	if _, err := c.store.GetEmailProvider(ctx, ch.Config[notify.EmailProviderKey]); errors.Is(err, domain.ErrNotFound) {
-		return fmt.Errorf("%w: unknown email provider; add one in Integrations › Email", domain.ErrInvalid)
+		return fmt.Errorf("%w: unknown email provider; add one in Alerts › Email", domain.ErrInvalid)
 	} else if err != nil {
 		return err
 	}

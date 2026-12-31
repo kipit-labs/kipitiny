@@ -185,7 +185,7 @@ export function EnvLineRow({
       <div className="group/value relative min-w-0 max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-2">
         {value}
         {errors.value && !waiting && <FieldError className="group-focus-within/value:right-8 group-hover/line:right-8">{errors.value}</FieldError>}
-        {offline && <FieldError title={`No connected password manager resolves ${mref?.scheme}:// (Integrations › Password managers)`}>Not connected</FieldError>}
+        {offline && <FieldError title={`No connected password manager resolves ${mref?.scheme}:// (Connections › Password managers)`}>Not connected</FieldError>}
       </div>
       <div className="flex shrink-0 items-center justify-end gap-0.5 max-sm:col-start-3 max-sm:row-start-1 sm:min-w-24">
         {!readOnly && signIn && (

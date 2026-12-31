@@ -1,5 +1,5 @@
 import { PASSWORD, adminAPI, expect, otherPage, test } from "./fixtures";
-import { deployImage, newProject, sidebar } from "./steps";
+import { deployImage, newProject, openTab, sidebar, tabNames } from "./steps";
 
 test("invite a member to view one project: they see only it, read-only", async ({ page, account, browser, baseURL, errors }) => {
   const other = account.project("other");
@@ -54,10 +54,11 @@ test("invite a member to view one project: they see only it, read-only", async (
     await expect(member.getByRole("heading", { name: shop, level: 1 })).toBeVisible();
     await main.getByRole("link", { name: "web" }).first().click();
     await expect(member.getByRole("heading", { name: "web", level: 1 })).toBeVisible();
-    await expect(member.getByRole("tab", { name: "Logs" })).toBeVisible();
+    const sections = await tabNames(member);
+    expect(sections).toContain("Logs");
     for (const action of ["Deploy", "Restart", "Stop"]) await expect(member.getByRole("button", { name: action, exact: true })).toHaveCount(0);
-    for (const tab of ["Terminal", "Files", "Settings"]) await expect(member.getByRole("tab", { name: tab, exact: true })).toHaveCount(0);
-    await member.getByRole("tab", { name: "Jobs" }).click();
+    for (const section of ["Terminal", "Files", "Settings"]) expect(sections).not.toContain(section);
+    await openTab(member, "Jobs");
     await expect(member.getByRole("tabpanel", { name: "Jobs" })).toBeVisible();
     await expect(member.getByRole("button", { name: "New job" })).toHaveCount(0);
 

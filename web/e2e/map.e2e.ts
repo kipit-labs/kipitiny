@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { newApp, newProject, overlaps, settled, sidebar } from "./steps";
+import { newApp, newProject, openTab, overlaps, settled, sidebar } from "./steps";
 
 test("the map shows the port an app publishes, and its legend hides lines", async ({ page, account }, info) => {
   // One service per server may publish a port: each test running at the same time takes its own.
@@ -7,7 +7,7 @@ test("the map shows the port an app publishes, and its legend hides lines", asyn
   const main = page.getByRole("main");
   await newProject(page, account.project("games"));
   await newApp(page, "mc", "traefik/whoami:v1.10");
-  await page.getByRole("tab", { name: "Settings" }).click();
+  await openTab(page, "Settings");
   await page.getByRole("tab", { name: "Networking" }).click();
   await page.getByRole("button", { name: "Add port" }).click();
   await page.getByLabel("Host port").fill(port);
@@ -107,7 +107,7 @@ test("a service opens beside the map: in the address, closed by Back or Escape, 
   await settled(card);
   const before = await at();
   await card.click();
-  await expect(sheet.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+  await expect(sheet.getByRole("tabpanel", { name: "Overview" })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`[?&]service=${id}`));
   await page.goBack();
   await expect(sheet).toHaveCount(0);
@@ -117,13 +117,12 @@ test("a service opens beside the map: in the address, closed by Back or Escape, 
 
   // A reload keeps the service and its tab.
   await card.click();
-  await sheet.getByRole("button", { name: "More" }).click();
-  await page.getByRole("menuitem", { name: "Jobs" }).click();
+  await openTab(page, "Jobs", sheet);
   await page.reload();
-  await expect(sheet.getByRole("tab", { name: "Jobs" })).toHaveAttribute("aria-selected", "true");
+  await expect(sheet.getByRole("tabpanel", { name: "Jobs" })).toBeVisible();
 
   // Closing asks before it drops an edit.
-  await sheet.getByRole("tab", { name: "Settings" }).click();
+  await openTab(page, "Settings", sheet);
   await sheet.getByLabel("Image", { exact: true }).fill("traefik/whoami:v1.11");
   await expect(sheet.getByRole("region", { name: "Unsaved changes" })).toBeVisible();
   await sheet.getByRole("button", { name: "Close" }).click();
