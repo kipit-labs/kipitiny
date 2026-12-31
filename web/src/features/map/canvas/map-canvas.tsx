@@ -213,8 +213,8 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
           {(view3d || canDraw) && (
             <Panel position="bottom-center" className="w-max max-w-[calc(100%-8rem)] rounded-md bg-card/80 px-2 py-1 text-center text-[11px] text-muted-foreground backdrop-blur max-sm:hidden">
               {view3d
-                ? "Drag to pan, right-drag to turn, scroll to zoom · click an object for its details · 3D again to edit"
-                : "Drag a bottom dot onto a database or network, a pink dot onto a sign-in provider · Delete removes the selected line"}
+                ? "Drag to pan, right-drag to turn, scroll to zoom. Click an object for its details. 3D again to edit."
+                : "Drag a bottom dot onto a database or network, a pink dot onto a sign-in provider. Delete removes the selected line."}
             </Panel>
           )}
         </ReactFlow>

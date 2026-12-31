@@ -51,10 +51,10 @@ export function SingleSignOn({ account }: { account: Account }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">
                   {i.providerName}
-                  {i.email && <span className="font-normal text-muted-foreground"> · {i.email}</span>}
+                  {i.email && <span className="font-normal text-muted-foreground">&emsp;{i.email}</span>}
                 </p>
                 <p className="truncate text-xs text-muted-foreground">
-                  Linked {timeAgo(i.createdAt)} · {i.lastUsedAt ? `last used ${timeAgo(i.lastUsedAt)}` : "never used"}
+                  Linked {timeAgo(i.createdAt)}&emsp;{i.lastUsedAt ? `Last used ${timeAgo(i.lastUsedAt)}` : "Never used"}
                 </p>
               </div>
               <ConfirmDialog

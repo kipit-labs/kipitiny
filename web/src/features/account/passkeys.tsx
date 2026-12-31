@@ -62,7 +62,7 @@ export function Passkeys({ account }: { account: Account }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{p.name}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  Added {timeAgo(p.createdAt)} · {p.lastUsedAt ? `last used ${timeAgo(p.lastUsedAt)}` : "never used"}
+                  Added {timeAgo(p.createdAt)}&emsp;{p.lastUsedAt ? `Last used ${timeAgo(p.lastUsedAt)}` : "Never used"}
                 </p>
               </div>
               <ConfirmDialog

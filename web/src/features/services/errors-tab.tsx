@@ -204,7 +204,7 @@ function Series({ svc }: { svc: Service }) {
         </span>
         {h && (
           <span className="text-xs tabular-nums text-muted-foreground">
-            {fmt(h.t)} · {h.n} events
+            {fmt(h.t)}&emsp;{h.n} events
           </span>
         )}
         <Segmented size="sm" className="ml-auto" value={range} onValueChange={(v) => setRange(v as Range)} aria-label="Range">

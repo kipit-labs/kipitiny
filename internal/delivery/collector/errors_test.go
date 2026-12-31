@@ -102,10 +102,10 @@ func TestIngestSDKEnvelopes(t *testing.T) {
 		byTitle[is.Title] = is
 	}
 	py, node := byTitle["KeyError: 'profile'"], byTitle["TypeError: Cannot read properties of undefined (reading 'id')"]
-	if py.Culprit != "get_user · app.py:7" || py.Users != 1 || py.FirstRelease != "sha-py1" || py.Platform != "python" || py.Level != "error" {
+	if py.Culprit != "get_user (app.py:7)" || py.Users != 1 || py.FirstRelease != "sha-py1" || py.Platform != "python" || py.Level != "error" {
 		t.Errorf("python issue: %+v", py)
 	}
-	if node.Culprit != "getUser · /app/app.mjs:4" || node.LastRelease != "sha-node1" || node.Spark[23] != 1 {
+	if node.Culprit != "getUser (/app/app.mjs:4)" || node.LastRelease != "sha-node1" || node.Spark[23] != 1 {
 		t.Errorf("node issue: %+v", node)
 	}
 

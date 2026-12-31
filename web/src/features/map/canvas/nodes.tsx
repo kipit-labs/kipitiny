@@ -139,7 +139,6 @@ function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<S
                   Maintenance
                 </span>
               )}
-              {svc.maintenance && (svc.stopped || svc.sleeping) && <span className="text-[11px] text-muted-foreground">·</span>}
               {svc.preview === "only" ? (
                 <span className="text-[11px] text-muted-foreground">Previews only</span>
               ) : svc.stopped || svc.sleeping ? (
@@ -301,7 +300,7 @@ function NetworkNode({ data: { net, members }, selected }: Props<NetworkData>) {
       <div className="min-w-0">
         <p className="truncate text-sm font-medium">{net.custom}</p>
         <p className="truncate font-mono text-[11px] text-muted-foreground">
-          {net.missing ? <span className="text-destructive">missing · </span> : net.subnet && `${net.subnet} · `}
+          {net.missing ? <span className="text-destructive">missing&emsp;</span> : net.subnet && `${net.subnet}\u2003`}
           {members} service{members === 1 ? "" : "s"}
         </p>
       </div>

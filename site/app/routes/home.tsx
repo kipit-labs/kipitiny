@@ -8,7 +8,7 @@ const DESCRIPTION =
   "Self-hosted PaaS on Docker: deploy apps and databases with restore-tested backups, and let AI agents run them over MCP, with a small footprint.";
 
 export const meta: Route.MetaFunction = () => [
-  ...seo({ title: "kipitiny · lightweight self-hosted PaaS with an MCP server", description: DESCRIPTION, path: "/" }),
+  ...seo({ title: "kipitiny: lightweight self-hosted PaaS with an MCP server", description: DESCRIPTION, path: "/" }),
   {
     "script:ld+json": {
       "@context": "https://schema.org",
@@ -152,9 +152,9 @@ export default function Home() {
             </div>
             <div className="session" role="img" aria-label="An agent session: asked to back up the database and ship version 1.4.2 of the API, the agent backs up shop/db, verifies the backup, deploys the new tag and reads the logs before reporting back.">
               <p className="you"><span>you</span>Back up the database, then ship api 1.4.2.</p>
-              <p className="call"><span>backup_database</span>shop/db<em>ok · 48 MB</em></p>
-              <p className="call"><span>verify_backup</span>shop/db<em>restored · 12 tables</em></p>
-              <p className="call"><span>deploy</span>shop/api tag=1.4.2<em>healthy · 2/2</em></p>
+              <p className="call"><span>backup_database</span>shop/db<em>ok, 48 MB</em></p>
+              <p className="call"><span>verify_backup</span>shop/db<em>restored, 12 tables</em></p>
+              <p className="call"><span>deploy</span>shop/api tag=1.4.2<em>healthy, 2/2</em></p>
               <p className="call"><span>get_logs</span>shop/api<em>no errors</em></p>
               <p className="say">Done. The backup restores cleanly and api runs 1.4.2 on both replicas.</p>
             </div>

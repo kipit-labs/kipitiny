@@ -222,7 +222,7 @@ function CloudflareCard() {
           <p className="font-medium">Cloudflare</p>
           <p className="text-xs text-muted-foreground">
             {status.connected
-              ? `Connected · ${status.zones.length} zone${status.zones.length === 1 ? "" : "s"}${status.syncedAt ? ` · synced ${timeAgo(status.syncedAt)}` : ""}`
+              ? `Connected\u2003${status.zones.length} zone${status.zones.length === 1 ? "" : "s"}${status.syncedAt ? `\u2003synced ${timeAgo(status.syncedAt)}` : ""}`
               : "Not connected: services' DNS records are up to you."}
           </p>
         </div>

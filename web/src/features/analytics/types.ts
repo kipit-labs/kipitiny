@@ -89,7 +89,7 @@ export type IssueStatus = "open" | "resolved" | "ignored";
 export type Issue = {
   id: number;
   title: string;
-  /** Where it was thrown: function · file:line. */
+  /** Where it was thrown: function (file:line). */
   culprit: string;
   level: string;
   platform: string;

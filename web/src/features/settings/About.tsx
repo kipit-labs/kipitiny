@@ -54,7 +54,7 @@ export function Version() {
               icon={Container}
               label="Docker"
               value={s.docker ? <span className="font-mono">{s.docker.version}</span> : "Unreachable"}
-              hint={s.docker ? `API ${s.docker.apiVersion} · ${s.docker.os}/${s.docker.arch}` : s.dockerError}
+              hint={s.docker ? `API ${s.docker.apiVersion}\u2003${s.docker.os}/${s.docker.arch}` : s.dockerError}
               tone={s.docker ? undefined : "bad"}
             />
             <StatCard

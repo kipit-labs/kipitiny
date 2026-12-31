@@ -102,7 +102,7 @@ export function UploadPanel({ uploads }: { uploads: ReturnType<typeof useUploads
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
         <span className="font-medium">
           {active.length > 0
-            ? `Uploading ${active.length} file${active.length === 1 ? "" : "s"} · ${formatBytes(sent)} of ${formatBytes(total)}`
+            ? `Uploading ${active.length} file${active.length === 1 ? "" : "s"} (${formatBytes(sent)} of ${formatBytes(total)})`
             : "Uploads"}
         </span>
         <span className="ml-auto flex gap-1.5">

@@ -8,10 +8,10 @@ export { PageBody } from "@kipit-labs/kipitidy/top-bar";
 /** A step in the breadcrumb; the last one is the current page and needs no link. */
 export type Crumb = { label: ReactNode; icon?: ReactNode; to?: string };
 
-/** The tab's name for a page: "api · Shop", without the list it comes from. Undefined while a name is loading. */
+/** The tab's name for a page: "api, Shop", without the list it comes from. Undefined while a name is loading. */
 export function pageTitle(crumbs: Crumb[]): string | undefined {
   const labels = crumbs.slice(crumbs.length > 1 ? 1 : 0).map((c) => c.label);
-  return labels.every((l) => typeof l === "string") ? labels.reverse().join(" · ") : undefined;
+  return labels.every((l) => typeof l === "string") ? labels.reverse().join(", ") : undefined;
 }
 
 /** The kit's top bar with the app's router links. It names the browser tab too. */

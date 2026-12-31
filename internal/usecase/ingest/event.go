@@ -446,12 +446,13 @@ func grouped(ev analytics.ErrorEvent) (parts []string, title, culprit string) {
 		top := fs[len(fs)-1]
 		culprit = top.Function
 		if f := top.File; f != "" {
-			if culprit != "" {
-				culprit += " · "
-			}
-			culprit += f
 			if top.Line > 0 {
-				culprit += ":" + strconv.Itoa(top.Line)
+				f += ":" + strconv.Itoa(top.Line)
+			}
+			if culprit == "" {
+				culprit = f
+			} else {
+				culprit += " (" + f + ")"
 			}
 		}
 	}

@@ -45,7 +45,7 @@ function templatesMarkdown(catalog: Catalog | undefined) {
   if (!catalog) throw new Error(`${templatesMarker} without a template catalog`);
   return catalog.templates
     .map((t) => {
-      const links = [t.website && `[Website](${t.website})`, t.docs && `[Documentation](${t.docs})`].filter(Boolean).join(" · ");
+      const links = [t.website && `[Website](${t.website})`, t.docs && `[Documentation](${t.docs})`].filter(Boolean).join(", ");
       return [`### ${t.title}`, t.description, t.accountsNotes, t.notes, links].filter(Boolean).join("\n\n");
     })
     .join("\n\n");

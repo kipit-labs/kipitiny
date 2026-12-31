@@ -180,9 +180,9 @@ function JobRuns({ job }: { job: Job }) {
               </span>
               <span className="min-w-0 truncate text-muted-foreground">
                 {r.status === "running" ? `running for ${took(r)}` : took(r)}
-                {r.exitCode !== undefined && <> · exit {r.exitCode}</>}
-                {r.triggeredBy ? <> · by {triggeredBy(r.triggeredBy)}</> : <> · scheduled</>}
-                {r.error && <span className="text-destructive"> · {r.error}</span>}
+                {r.exitCode !== undefined && <>&emsp;exit {r.exitCode}</>}
+                {r.triggeredBy ? <>&emsp;by {triggeredBy(r.triggeredBy)}</> : <>&emsp;scheduled</>}
+                {r.error && <span className="text-destructive">&emsp;{r.error}</span>}
               </span>
             </CollapsibleTrigger>
             <CollapsibleContent>

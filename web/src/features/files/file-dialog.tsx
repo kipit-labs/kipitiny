@@ -150,11 +150,11 @@ function FileView({
             {base ? (
               <>
                 {formatBytes(base.size)}
-                {base.modified && <> · modified {formatDateTime(base.modified)}</>}
+                {base.modified && <>&emsp;modified {formatDateTime(base.modified)}</>}
                 {file.data?.mode && (
                   <>
                     {" "}
-                    · {file.data.mode} {file.data.uid}:{file.data.gid}
+                   &emsp;{file.data.mode} {file.data.uid}:{file.data.gid}
                   </>
                 )}
               </>
@@ -224,7 +224,7 @@ function FileView({
             <Lock className="size-3.5" /> Read-only
           </>
         ) : dirty ? (
-          <span className="text-foreground">Unsaved changes · {saveKey} to save</span>
+          <span className="text-foreground">Unsaved changes, {saveKey} to save</span>
         ) : save.isSuccess ? (
           "Saved"
         ) : (

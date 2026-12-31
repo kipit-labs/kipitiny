@@ -67,7 +67,7 @@ export function build(root: THREE.Group, nodes: MapNode[], edges: Edge[], dark: 
         }
         o.add(floor(w, d, FLOOR, dark));
         model = { obj: o, top: FLOOR };
-        label = data.previews.length ? `${data.project.name} · ${data.previews.length} preview${data.previews.length === 1 ? "" : "s"}` : data.project.name;
+        label = data.previews.length ? `${data.project.name} (${data.previews.length} preview${data.previews.length === 1 ? "" : "s"})` : data.project.name;
         break;
       }
       case "service": {
