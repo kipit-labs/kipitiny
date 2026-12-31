@@ -1,5 +1,5 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { Construction, EthernetPort, Fingerprint, GitFork, GitPullRequest, Globe, HardDrive, Network, Plus, Server, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Construction, Cpu, EthernetPort, Fingerprint, GitFork, GitPullRequest, Globe, HardDrive, MemoryStick, Network, Plus, Server, ShieldCheck, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { CloudflareIcon } from "@/components/brand-icons";
 import { stateColors } from "@/components/common";
@@ -10,6 +10,7 @@ import { useUsage } from "@/features/services/usage";
 import { formatBytes, formatCpu } from "@/lib/format";
 import { issueRing, issueText, projectProblems, serviceIssue, serviceState } from "@/features/map/topology";
 import { Button } from "@kipit-labs/kipitidy/button";
+import { CardFooter } from "@kipit-labs/kipitidy/card";
 import { useAccess } from "@/lib/access";
 import { cn } from "@/lib/utils";
 import { NewServiceDialog } from "@/features/projects/new-service-dialog";
@@ -91,6 +92,12 @@ function Stack({ depth, className, title, children }: { depth: number; className
 
 const dotColor = (state: string) => stateColors[state] ?? "bg-muted-foreground/50";
 
+/** Without decimals up to a gigabyte, where they start to matter. */
+function roundMemory(bytes: number) {
+  const mb = Math.round(bytes / 2 ** 20);
+  return mb < 1024 ? `${Math.max(mb, 1)} MB` : formatBytes(bytes);
+}
+
 function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<ServiceData>) {
   const isDb = isDatabase(svc.kind);
   const problem = serviceIssue(svc);
@@ -125,12 +132,25 @@ function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<S
             </span>
           )}
           {used && !svc.stopped && !svc.sleeping && !svc.maintenance && (
-            <span title="CPU and memory in use" className="ml-auto shrink-0 text-muted-foreground tabular-nums">
-              {formatCpu(used.cpu)}&ensp;{formatBytes(used.memoryBytes)}
+            <span
+              title={`CPU ${formatCpu(used.cpu)} of one core, memory ${formatBytes(used.memoryBytes)}`}
+              className="ml-auto flex shrink-0 items-center gap-2.5 text-muted-foreground tabular-nums *:flex *:items-center *:gap-1 [&_svg]:size-3"
+            >
+              {/* An idle app's fractions say nothing at a glance. */}
+              {used.cpu >= 1 && (
+                <span>
+                  <Cpu />
+                  {Math.round(used.cpu)}%
+                </span>
+              )}
+              <span>
+                <MemoryStick />
+                {roundMemory(used.memoryBytes)}
+              </span>
             </span>
           )}
         </div>
-        <div className="flex min-w-0 items-center gap-1.5 border-t pt-2 text-xs text-muted-foreground">
+        <CardFooter className="-mx-3 mt-auto -mb-3 h-8 shrink-0 gap-1.5 p-3 py-0 text-xs text-muted-foreground">
           {problem ? (
             <span title={problem.text} className={cn("flex min-w-0 items-center gap-1.5", issueText[problem.tone])}>
               <TriangleAlert className="size-3 shrink-0" />
@@ -144,7 +164,7 @@ function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<S
           )}
           {svc.signIn && <SignInTag title={`Signs in with ${serviceLabel(svc.signIn)}`}>{serviceLabel(svc.signIn)}</SignInTag>}
           {shared && <SignInTag title="Sign-in provider, for every project">{apps === 1 ? "1 app" : `${apps} apps`}</SignInTag>}
-        </div>
+        </CardFooter>
         <Handle type="source" position={Position.Bottom} className={handle} />
         <Handle id="app" type="source" position={Position.Bottom} isConnectable={false} className={hidden} />
         <Handle id="app" type="target" position={Position.Bottom} isConnectable={false} className={hidden} />
