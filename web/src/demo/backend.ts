@@ -17,6 +17,8 @@ import { statusPageRoutes } from "./status-page";
 
 const routes: Route[] = [...routesA, ...routesB, ...routesC, ...routesD, ...signInRoutes, ...statusPageRoutes, ...objectRoutes, ...recoveryRoutes];
 
+export const demoProjectServices = (id: string) => db.services.filter((s) => s.projectId === id).map((s) => s.id);
+
 /** What the log stream and terminal of a service need to look real. */
 export function demoService(id: string) {
   const s = db.services.find((x) => x.id === id);

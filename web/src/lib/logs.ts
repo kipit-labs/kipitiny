@@ -2,6 +2,8 @@
 // each line's level from the common formats (JSON, logfmt, nginx, Postgres,
 // Redis, klog, access logs).
 
+import type { LogLine } from "@/api";
+
 export type Level = "error" | "warn" | "info" | "debug";
 
 export type Segment = {
@@ -129,3 +131,33 @@ export function logLevel(plain: string): Level | undefined {
 
 /** How a level-filter setting compares: a line passes when its rank is at least the filter's. */
 export const levelRank: Record<Level, number> = { debug: 0, info: 1, warn: 2, error: 3 };
+
+/** A line as shown. continued: it has no level of its own, it carries on a stack trace. */
+export type LogEntry = LogLine & { id: number; plain: string; segments: Segment[]; level?: Level; continued?: boolean };
+
+export type LevelFilter = "all" | Level;
+
+/** Reads a stream's lines, numbering them. */
+export function logReader() {
+  let next = 0;
+  // Level of each container's last line, for the indented lines of a stack trace.
+  const prev = new Map<string, Level | undefined>();
+  return (line: LogLine): LogEntry => {
+    const plain = stripAnsi(line.text);
+    let level = logLevel(plain);
+    const continued = !level && /^(\s|at |Caused by)/.test(plain);
+    if (continued) level = prev.get(line.container);
+    prev.set(line.container, level);
+    return { ...line, id: next++, plain, segments: parseAnsi(line.text), level, continued };
+  };
+}
+
+/** Whether a line passes the filters; query is lowercase. */
+export const matches = (l: LogEntry, level: LevelFilter, query: string) =>
+  (level === "all" || (l.level !== undefined && levelRank[l.level] >= levelRank[level])) && (!query || l.plain.toLowerCase().includes(query));
+
+/** Local HH:MM:SS; lines Docker didn't timestamp come with the zero time. */
+export function logTime(t: string) {
+  const d = new Date(t);
+  return d.getFullYear() > 1 ? d.toLocaleTimeString([], { hour12: false }) : "--:--:--";
+}

@@ -1,17 +1,17 @@
-import { ArrowDown, Download, Eraser, Pause, Play, Search, WrapText } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Input } from "@kipit-labs/kipitidy/input";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Spinner } from "@kipit-labs/kipitidy/spinner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@kipit-labs/kipitidy/select";
-import { levelRank, logLevel, parseAnsi, stripAnsi, type Level, type Segment } from "@/lib/logs";
+import { logLevel, logReader, logTime, matches, parseAnsi, stripAnsi, type Level, type LevelFilter, type LogEntry, type Segment } from "@/lib/logs";
 import { cn } from "@/lib/utils";
 import { api, type LogLine } from "../../api";
+import { download, LogToolbar, useWrap } from "./log-toolbar";
 
 export const logBox =
   "overflow-auto rounded-lg bg-neutral-950 py-2 font-mono text-xs leading-relaxed text-neutral-200 dark:ring-1 dark:ring-foreground/10";
 
-const lineTone: Record<Level | "none", string> = {
+export const lineTone: Record<Level | "none", string> = {
   error: "border-red-500 bg-red-500/10 text-red-200",
   warn: "border-amber-400 bg-amber-400/10 text-amber-100",
   info: "border-transparent",
@@ -57,8 +57,10 @@ function mark(text: string, query: string): ReactNode {
   return out;
 }
 
+const boxSize = (el: HTMLElement) => `${el.clientWidth}x${el.clientHeight}`;
+
 /** Keeps a scroll box pinned to its bottom until the user scrolls up. */
-function useStickToBottom<T extends HTMLElement>(dep: unknown) {
+export function useStickToBottom<T extends HTMLElement>(dep: unknown) {
   const ref = useRef<T>(null);
   const [atBottom, setAtBottom] = useState(true);
   const stick = useRef(true);
@@ -70,11 +72,26 @@ function useStickToBottom<T extends HTMLElement>(dep: unknown) {
       lastTop.current = el.scrollTop;
     }
   }, [dep]);
+  // A resize re-wraps the lines, which moves the scroll without the user.
+  const size = useRef("");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => {
+      size.current = boxSize(el);
+      if (stick.current) el.scrollTop = el.scrollHeight;
+      lastTop.current = el.scrollTop;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   return {
     ref,
     atBottom,
     onScroll: (e: React.UIEvent<T>) => {
       const el = e.currentTarget;
+      // Mid-resize: the observer runs next, and pins it again.
+      if (boxSize(el) !== size.current) return;
       // Only scrolling up unsticks: lines landing before the scroll event
       // fires mustn't look like the user left the bottom.
       if (el.scrollHeight - el.scrollTop - el.clientHeight < 20) stick.current = true;
@@ -90,7 +107,7 @@ function useStickToBottom<T extends HTMLElement>(dep: unknown) {
   };
 }
 
-function JumpToLatest({ onClick, label = "Latest" }: { onClick: () => void; label?: string }) {
+export function JumpToLatest({ onClick, label = "Latest" }: { onClick: () => void; label?: string }) {
   return (
     <Button size="xs" variant="secondary" onClick={onClick} className="absolute right-4 bottom-3 shadow-md">
       <ArrowDown data-icon="inline-start" />
@@ -158,40 +175,13 @@ export function DeploymentLogView({ text, pending, className }: { text?: string;
 
 const MAX_LINES = 2000;
 
-// continued: the line has no level of its own, it carries on a stack trace.
-type Entry = LogLine & { id: number; plain: string; segments: Segment[]; level?: Level; continued?: boolean };
 
-type LevelFilter = "all" | Level;
-
-// Local HH:MM:SS; lines Docker didn't timestamp come with the zero time.
-function logTime(t: string) {
-  const d = new Date(t);
-  return d.getFullYear() > 1 ? d.toLocaleTimeString([], { hour12: false }) : "--:--:--";
-}
-
-const replicaColors = ["#7dd3fc", "#c4b5fd", "#f9a8d4", "#86efac", "#fdba74", "#5eead4"];
+export const logColors = ["#7dd3fc", "#c4b5fd", "#f9a8d4", "#86efac", "#fdba74", "#5eead4"];
 
 function replicaColor(name: string) {
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) | 0;
-  return replicaColors[Math.abs(h) % replicaColors.length];
-}
-
-function load(key: string, fallback: boolean) {
-  try {
-    const v = localStorage.getItem(key);
-    return v === null ? fallback : v === "1";
-  } catch {
-    return fallback;
-  }
-}
-
-function save(key: string, v: boolean) {
-  try {
-    localStorage.setItem(key, v ? "1" : "0");
-  } catch {
-    // Private mode: the setting lasts for the page.
-  }
+  return logColors[Math.abs(h) % logColors.length];
 }
 
 /**
@@ -199,22 +189,20 @@ function save(key: string, v: boolean) {
  * ANSI codes, with filters, pause and download.
  */
 export function LiveLogs({ serviceId, name, className }: { serviceId: string; name: string; className?: string }) {
-  const [lines, setLines] = useState<Entry[]>([]);
+  const [lines, setLines] = useState<LogEntry[]>([]);
   const [ended, setEnded] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState<LevelFilter>("all");
   const [replica, setReplica] = useState("all");
-  const [paused, setPaused] = useState<Entry[] | null>(null);
-  const [wrap, setWrap] = useState(() => load("kipitiny.logs.wrap", true));
+  const [paused, setPaused] = useState<LogEntry[] | null>(null);
+  const [wrap, setWrap] = useWrap();
 
   useEffect(() => {
     setLines([]);
     setEnded(false);
-    let next = 0;
-    // Level of each container's last line, for the indented lines of a stack trace.
-    const prev = new Map<string, Level | undefined>();
-    let buffer: Entry[] = [];
+    const read = logReader();
+    let buffer: LogEntry[] = [];
     let timer: ReturnType<typeof setTimeout> | undefined;
     const flush = () => {
       timer = undefined;
@@ -228,13 +216,7 @@ export function LiveLogs({ serviceId, name, className }: { serviceId: string; na
 
     const es = new EventSource(api.logsUrl(serviceId));
     es.onmessage = (e) => {
-      const line = JSON.parse(e.data) as LogLine;
-      const plain = stripAnsi(line.text);
-      let level = logLevel(plain);
-      const continued = !level && /^(\s|at |Caused by)/.test(plain);
-      if (continued) level = prev.get(line.container);
-      prev.set(line.container, level);
-      buffer.push({ ...line, id: next++, plain, segments: parseAnsi(line.text), level, continued });
+      buffer.push(read(JSON.parse(e.data) as LogLine));
       if (buffer.length > MAX_LINES) buffer = buffer.slice(-MAX_LINES);
       timer ??= setTimeout(flush, 50);
     };
@@ -261,9 +243,7 @@ export function LiveLogs({ serviceId, name, className }: { serviceId: string; na
     () =>
       shown.filter(
         (l) =>
-          (level === "all" || (l.level !== undefined && levelRank[l.level] >= levelRank[level])) &&
-          (replica === "all" || l.container === replica) &&
-          (!q || l.plain.toLowerCase().includes(q)),
+          (replica === "all" || l.container === replica) && matches(l, level, q),
       ),
     [shown, level, replica, q],
   );
@@ -282,40 +262,26 @@ export function LiveLogs({ serviceId, name, className }: { serviceId: string; na
 
   const scroll = useStickToBottom<HTMLDivElement>(visible);
 
-  const download = () => {
-    const text = visible.map((l) => `${l.time} ${multi ? `${l.container} ` : ""}${l.plain}`).join("\n") + "\n";
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-    a.download = `${name}-${new Date().toISOString().slice(0, 19).replaceAll(":", "")}.log`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
-
   return (
     <section className={cn("space-y-3", className)}>
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-48 flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-            placeholder="Filter lines"
-            aria-label="Filter lines"
-            className="h-8 pl-9"
-          />
-        </div>
-        <Select value={level} onValueChange={(v) => setLevel(v as LevelFilter)}>
-          <SelectTrigger size="sm" aria-label="Level" className="min-w-36">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All lines</SelectItem>
-            <SelectItem value="info">Info and above</SelectItem>
-            <SelectItem value="warn">Warnings and errors</SelectItem>
-            <SelectItem value="error">Errors only</SelectItem>
-          </SelectContent>
-        </Select>
+      <LogToolbar
+        query={query}
+        onQuery={setQuery}
+        level={level}
+        onLevel={setLevel}
+        paused={!!paused}
+        onPause={() => setPaused((p) => (p ? null : lines))}
+        wrap={wrap}
+        onWrap={setWrap}
+        onDownload={visible.length > 0 && (() => download(name, visible.map((l) => `${l.time} ${multi ? `${l.container} ` : ""}${l.plain}`)))}
+        onClear={
+          lines.length > 0 &&
+          (() => {
+            setLines([]);
+            setPaused(null);
+          })
+        }
+      >
         {multi && (
           <Select value={replica} onValueChange={setReplica}>
             <SelectTrigger size="sm" aria-label="Replica" className="min-w-36">
@@ -331,45 +297,7 @@ export function LiveLogs({ serviceId, name, className }: { serviceId: string; na
             </SelectContent>
           </Select>
         )}
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            title={paused ? "Resume" : "Pause"}
-            onClick={() => setPaused((p) => (p ? null : lines))}
-          >
-            {paused ? <Play /> : <Pause />}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            title={wrap ? "Don't wrap lines" : "Wrap lines"}
-            aria-pressed={wrap}
-            className={cn(wrap && "bg-muted")}
-            onClick={() => {
-              save("kipitiny.logs.wrap", !wrap);
-              setWrap(!wrap);
-            }}
-          >
-            <WrapText />
-          </Button>
-          <Button variant="ghost" size="icon-sm" title="Download shown lines" disabled={visible.length === 0} onClick={download}>
-            <Download />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            title="Clear"
-            disabled={lines.length === 0}
-            onClick={() => {
-              setLines([]);
-              setPaused(null);
-            }}
-          >
-            <Eraser />
-          </Button>
-        </div>
-      </div>
+      </LogToolbar>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         {ended ? (

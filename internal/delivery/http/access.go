@@ -91,6 +91,7 @@ var routeAccess = map[string]access{
 	"POST /api/projects/{id}/git/preview":  onProject(identity.PermGit),
 	"POST /api/projects/{id}/git/sync":     onProject(identity.PermGit),
 	"GET /api/projects/{id}/topology":      onProject(identity.PermView),
+	"GET /api/projects/{id}/logs":          onProject(identity.PermView),
 	// Previews of a project come with its deploy permission: CI opens and
 	// closes them. Their settings hold the secrets they get instead of
 	// production's.
