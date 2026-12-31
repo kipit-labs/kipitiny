@@ -1,6 +1,6 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { Construction, Cpu, EthernetPort, Fingerprint, GitFork, GitPullRequest, Globe, HardDrive, MemoryStick, Network, Plus, Server, ShieldCheck, TriangleAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CloudflareIcon } from "@/components/brand-icons";
 import { stateColors } from "@/components/common";
 import { LogoMark } from "@/features/layout/logo";
@@ -92,6 +92,18 @@ function Stack({ depth, className, title, children }: { depth: number; className
 
 const dotColor = (state: string) => stateColors[state] ?? "bg-muted-foreground/50";
 
+/** How long a deploy has been running. */
+function Elapsed({ since }: { since: string }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  // Never below 0: the server's clock may be ahead.
+  const s = Math.max(0, Math.floor((now - Date.parse(since)) / 1000));
+  return <span className="ml-auto shrink-0 text-muted-foreground tabular-nums">{s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`}</span>;
+}
+
 /** Without decimals up to a gigabyte, where they start to matter. */
 function roundMemory(bytes: number) {
   const mb = Math.round(bytes / 2 ** 20);
@@ -131,7 +143,8 @@ function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<S
               Maintenance
             </span>
           )}
-          {used && !svc.stopped && !svc.sleeping && !svc.maintenance && (
+          {state === "deploying" && <Elapsed since={svc.deploy!.startedAt} />}
+          {used && state !== "deploying" && !svc.stopped && !svc.sleeping && !svc.maintenance && (
             <span
               title={`CPU ${formatCpu(used.cpu)} of one core, memory ${formatBytes(used.memoryBytes)}`}
               className="ml-auto flex shrink-0 items-center gap-2.5 text-muted-foreground tabular-nums *:flex *:items-center *:gap-1 [&_svg]:size-3"

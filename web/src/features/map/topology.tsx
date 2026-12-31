@@ -2,7 +2,7 @@ import { stateColors } from "@/components/common";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@kipit-labs/kipitidy/tooltip";
 import { liveState, troubled } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { isDatabase, type Container, type TopoNetwork, type TopoNode, type TopoProject, type TopoService } from "../../api";
+import { isDatabase, type Container, type ServerTopology, type TopoNetwork, type TopoNode, type TopoProject, type TopoService } from "../../api";
 
 export const PROXY_NETWORK = "kipitiny-proxy";
 
@@ -14,6 +14,8 @@ export type ServiceIssue = {
 };
 
 type IssueSource = Pick<TopoService, "kind" | "domain" | "dns" | "routePending" | "networkIssues"> & {
+  stopped?: boolean;
+  deploy?: TopoService["deploy"];
   containers: (Container & { endpoints?: TopoNode["endpoints"] })[];
 };
 
@@ -33,6 +35,7 @@ export function serviceIssue(svc: IssueSource): ServiceIssue | null {
   }
   const dns = svc.dns;
   if (dns && (dns.state === "error" || dns.state === "conflict")) return { tone: "error", short: `DNS ${dns.state}`, text: dns.message ?? "" };
+  if (svc.deploy?.status === "failed" && !svc.stopped) return issue("error", "Last deploy failed");
   if (dns?.state === "warning") return { tone: "warn", short: "DNS warning", text: dns.message ?? "" };
   if (svc.routePending) return issue("warn", "Domain changed: deploy to serve it");
   return null;
@@ -48,7 +51,17 @@ export const needsAttention = (svc: IssueSource & { stopped: boolean; sleeping?:
 export const issueRing = { error: "ring-destructive/60", warn: "ring-amber-500/60" } as const;
 export const issueText = { error: "text-destructive", warn: "text-amber-600 dark:text-amber-400" } as const;
 
-export const serviceState = (svc: TopoService) => liveState({ stopped: !!svc.stopped, sleeping: svc.sleeping, preview: svc.preview, containers: svc.containers });
+export const serviceState = (svc: TopoService) => (svc.deploy?.status === "running" ? "deploying" : liveState({ stopped: !!svc.stopped, sleeping: svc.sleeping, preview: svc.preview, containers: svc.containers }));
+
+/** The running services that need one of ids, themselves left out: their env references it, or people sign in to them with it. */
+export function dependents(servers: ServerTopology[], ids: string[]) {
+  const all = servers.flatMap((s) => s.projects).flatMap((p) => p.services.map((svc) => ({ svc, projectName: p.name })));
+  const others = all.filter(({ svc }) => !ids.includes(svc.id) && svc.containers.some((c) => !c.retired && c.state === "running"));
+  return {
+    using: others.filter(({ svc }) => svc.links.some((l) => ids.includes(l.to))),
+    signingIn: others.filter(({ svc }) => svc.signIn && ids.includes(svc.signIn.id)),
+  };
+}
 
 /** How many of the project's services are misconfigured or not running well. */
 export function projectProblems(p: TopoProject): number {

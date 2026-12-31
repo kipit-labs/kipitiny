@@ -59,6 +59,8 @@ order: 3
   networks created by hand. Lines between services come from the references in
   their variables (`{{ db.<name>.URL }}`, `{{ app.<name>.URL }}`); an address
   typed by hand draws none. One to a stopped service is red.
+  While a service deploys, its card says so and for how long; a failed deploy
+  stays on it until the next one succeeds.
   Point at a card to see what it is tied to: its lines carry the names of the
   variables, and the rest fades.
   A port published on the server shows on its app, with a line straight from
@@ -79,7 +81,8 @@ order: 3
   Click a service to open it beside the map: its whole page, with what it uses,
   what uses it and each container's addresses on the networks it is actually
   attached to. Its address in the browser opens the same view. Click any other
-  node for its details. You can also edit from the map:
+  node for its details. Stopping a service first lists the running ones that
+  use it or sign in with it. You can also edit from the map:
   - drag a service's bottom dot onto a network to make it join (right away),
     or onto a database of its project to add a secret variable referencing it
     (`DATABASE_URL={{ db.<name>.URL }}`, applied on its next deploy);

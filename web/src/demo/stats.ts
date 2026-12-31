@@ -2,6 +2,7 @@ import type { Container, Project, HostUsage, SecurityReport, ServerStats, Servic
 import { inMaintenance } from "@/api";
 import { type DemoDb } from "./seed";
 import { containers, db, hash, isDb, projectNet, projectOf } from "./state";
+import { tickDeploys } from "./ops";
 import { isProvider, topoSignIn } from "./sign-in";
 
 export function topology(projectId?: string): Topology {
@@ -61,6 +62,7 @@ export function topology(projectId?: string): Topology {
                 }),
                 signIn: topoSignIn(s.id),
                 provider: isProvider(s) || undefined,
+                deploy: deployOf(s.id),
                 networks: s.networks,
                 hostNetwork: s.hostNetwork || undefined,
                 publishedPorts: s.publishedPorts.length ? s.publishedPorts : undefined,
@@ -78,6 +80,12 @@ export function topology(projectId?: string): Topology {
       },
     ],
   };
+}
+
+function deployOf(serviceId: string): TopoService["deploy"] {
+  tickDeploys();
+  const d = db.deployments.find((d) => d.serviceId === serviceId);
+  return d && (d.status === "running" || d.status === "failed") ? { status: d.status, startedAt: d.createdAt } : undefined;
 }
 
 /** A gentle, stable-looking usage curve per service. */

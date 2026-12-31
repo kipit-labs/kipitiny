@@ -28,6 +28,18 @@ func (s *Store) ListDeployments(ctx context.Context, serviceID string, limit int
 	return ds, mapErr(err)
 }
 
+func (s *Store) LatestDeployments(ctx context.Context) (map[string]domain.Deployment, error) {
+	var ds []domain.Deployment
+	// IDs are ULIDs: the highest is the newest.
+	err := s.db.NewSelect().Model(&ds).ExcludeColumn("config").
+		Where("id IN (SELECT MAX(id) FROM deployments GROUP BY service_id)").Scan(ctx)
+	out := make(map[string]domain.Deployment, len(ds))
+	for _, d := range ds {
+		out[d.ServiceID] = d
+	}
+	return out, mapErr(err)
+}
+
 func (s *Store) DeleteDeployment(ctx context.Context, id string) error {
 	return deleteByID(ctx, s.db, "deployments", id)
 }

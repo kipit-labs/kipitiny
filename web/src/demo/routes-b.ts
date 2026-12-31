@@ -1,7 +1,7 @@
 import { usage } from "./stats";
 import type { Restore, EmailSettings, Deployment, ServiceUsage, UptimeCheck, UptimeInput, JobRun } from "@/api";
 import { files } from "./files";
-import { backingUp, backupKindOf, progressed, restoring, runs, startBackup, tickDeploys, uptime, verifyStarts, verifying, type Route } from "./ops";
+import { backingUp, backupKindOf, progressed, restoring, runs, scheduled, startBackup, tickDeploys, uptime, verifyStarts, verifying, type Route } from "./ops";
 import { HttpError, MASK, db, demoTags, emailView, invalid, isDb, jobFrom, jobOf, jobState, jobView, newId, notFound, now, projectOf, save, serviceOf, took, view } from "./state";
 import { serviceStats } from "./stats";
 import { newBackup, scheduleFrom, viaFiles } from "./views";
@@ -51,9 +51,9 @@ export const routesB: Route[] = [
     /^\/services\/([^/]+)\/deploy$/,
     ({ m }): Deployment => {
       const s = serviceOf(m[1]);
-      const d: Deployment = { id: newId("dep"), serviceId: s.id, status: "succeeded", image: s.image, triggeredBy: "user:demo", createdAt: now(), finishedAt: now() };
+      const d: Deployment = { id: newId("dep"), serviceId: s.id, status: "running", image: s.image, triggeredBy: "user:demo", createdAt: now() };
       db.deployments.unshift(d);
-      s.currentDeploymentId = d.id;
+      scheduled.push({ serviceId: s.id, id: d.id, start: Date.now(), end: Date.now() + 6000 });
       s.stopped = false;
       s.sleeping = false;
       s.routePending = false;

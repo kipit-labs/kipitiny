@@ -147,6 +147,13 @@ func TestProjectsAndServices(t *testing.T) {
 	if err != nil || len(ds) != 1 {
 		t.Fatalf("list deployments: %v %v", ds, err)
 	}
+	next, err := s.CreateDeployment(ctx, domain.Deployment{ServiceID: svc.ID, Status: domain.DeploymentRunning})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if latest, err := s.LatestDeployments(ctx); err != nil || len(latest) != 1 || latest[svc.ID].ID != next.ID || latest[svc.ID].Status != domain.DeploymentRunning {
+		t.Fatalf("latest deployments: %v %v", latest, err)
+	}
 
 	if err := s.DeleteProject(ctx, p.ID); err != nil {
 		t.Fatal(err)
