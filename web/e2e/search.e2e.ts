@@ -66,6 +66,24 @@ test("the search's preview deploys a service and opens its sections from the key
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(`${service}?tab=terminal`);
 
+  // The arrows too: right goes in, but from inside the text; left comes back.
+  dialog = await search(page, phone);
+  const input = dialog.getByRole("combobox", { name: "Search" });
+  await page.keyboard.type(`${shop} web`);
+  await expect(preview.getByText("traefik/whoami:v1.10")).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowRight");
+  await expect(input).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(preview.getByRole("link", { name: "Logs" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(preview.getByRole("link", { name: "Terminal" })).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(input).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(`${service}?tab=logs`);
+
   dialog = await search(page, phone);
   await page.keyboard.type(`${shop} web`);
   await preview.getByRole("button", { name: "Deploy" }).click();

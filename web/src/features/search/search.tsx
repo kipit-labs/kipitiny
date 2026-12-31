@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { CornerDownLeft, DatabaseBackup, FolderKanban, Rocket, Search as SearchIcon, SlidersHorizontal, UserRound, Waypoints, type LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@kipit-labs/kipitidy/command";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@kipit-labs/kipitidy/dialog";
@@ -190,9 +190,32 @@ function Results({ onClose }: { onClose: () => void }) {
     if (topology.isSuccess) selectBest.current();
   }, [topology.isSuccess]);
 
+  const input = useRef<HTMLInputElement>(null);
+  const preview = useRef<HTMLDivElement>(null);
+  // The domain's link leaves kipitiny: only Tab goes there.
+  const actions = () => [...(preview.current?.querySelectorAll<HTMLElement>("a:not([target]), button:not(:disabled)") ?? [])];
+  const onInputKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    const { selectionStart, value } = e.currentTarget;
+    // Before the end of the text, the arrow moves in it.
+    if (e.key !== "ArrowRight" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || selectionStart !== value.length) return;
+    e.preventDefault();
+    actions()[0]?.focus();
+  };
+  const onPreviewKey = (e: ReactKeyboardEvent) => {
+    // The list's keys (Enter opens the selected row) stay out of the preview's buttons.
+    if (["Enter", "Home", "End"].includes(e.key)) e.stopPropagation();
+    if (!["ArrowUp", "ArrowDown", "ArrowLeft"].includes(e.key)) return;
+    e.stopPropagation();
+    e.preventDefault();
+    if (e.key === "ArrowLeft") return input.current?.focus();
+    const all = actions();
+    const i = all.indexOf(document.activeElement as HTMLElement);
+    all[Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1))]?.focus();
+  };
+
   return (
     <Command value={at} onValueChange={setAt} filter={(_, search, [name = "", ...rest] = []) => rank(search, name, rest)}>
-      <CommandInput aria-label="Search" value={typed} onValueChange={setTyped} placeholder="Search services, projects and pages" className="pointer-coarse:text-base" />
+      <CommandInput ref={input} onKeyDown={onInputKey} aria-label="Search" value={typed} onValueChange={setTyped} placeholder="Search services, projects and pages" className="pointer-coarse:text-base" />
       <div className="grid md:h-[min(27rem,70svh)] md:grid-cols-[minmax(0,1fr)_17rem]">
         <CommandList className="max-h-[60svh] md:max-h-none">
           <CommandEmpty>{topology.isPending ? <Spinner className="mx-auto" /> : "Nothing matches."}</CommandEmpty>
@@ -218,15 +241,14 @@ function Results({ onClose }: { onClose: () => void }) {
               ),
           )}
         </CommandList>
-        {/* The list's keys (Enter opens the selected row) stay out of the preview's buttons. */}
-        <div role="region" aria-label="Preview" className="overflow-y-auto border-l p-4 max-md:hidden" onKeyDown={(e) => ["Enter", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key) && e.stopPropagation()}>
+        <div ref={preview} role="region" aria-label="Preview" className="overflow-y-auto border-l p-4 max-md:hidden" onKeyDown={onPreviewKey}>
           {current?.preview}
         </div>
       </div>
       <div className="flex items-center gap-4 border-t px-3 pt-2 pb-1 text-xs text-muted-foreground max-md:hidden">
         <span className="flex items-center gap-1.5"><Kbd>↑↓</Kbd> move</span>
         <span className="flex items-center gap-1.5"><Kbd><CornerDownLeft className="size-2.5" /></Kbd> open</span>
-        <span className="flex items-center gap-1.5"><Kbd>Tab</Kbd> to the preview</span>
+        <span className="flex items-center gap-1.5"><Kbd>←→</Kbd> to the preview and back</span>
         <span className="ml-auto flex items-center gap-1.5"><Kbd>Esc</Kbd> close</span>
       </div>
     </Command>
