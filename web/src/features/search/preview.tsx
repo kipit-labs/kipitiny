@@ -68,7 +68,7 @@ export function ServicePreview({ svc, project, onClose }: { svc: TopoService; pr
         <dt>Domain</dt>
         <dd>
           {svc.domain ? (
-            <a href={`https://${svc.domain}`} target="_blank" rel="noreferrer" className="flex items-center justify-end gap-1 hover:underline">
+            <a href={`https://${svc.domain}`} target="_blank" rel="noreferrer" className="flex items-center justify-end gap-1 rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
               <span className="truncate">{svc.domain}</span>
               <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
             </a>
