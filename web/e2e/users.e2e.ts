@@ -63,13 +63,16 @@ test("invite a member to view one project: they see only it, read-only", async (
 
     // The map shows the project and its service, without what changes them.
     await member.goto("/map");
+    await main.getByRole("button", { name: "Lines", exact: true }).click();
+    await expect(member.getByText("HTTP routing")).toBeVisible();
+    await expect(member.getByText(/^Drag a card's bottom dot/)).toHaveCount(0);
+    await member.keyboard.press("Escape");
     await main.getByText("web", { exact: true }).click();
     const details = main.getByRole("complementary", { name: "Details" });
     await expect(details.getByRole("link", { name: "Open service" })).toBeVisible();
     await expect(details.getByRole("button", { name: /^(Deploy|Restart|Stop)$/ })).toHaveCount(0);
     await expect(main.getByRole("button", { name: `Add a service to ${shop}` })).toHaveCount(0);
     await expect(main.getByRole("img", { name: line })).toBeAttached();
-    await expect(main.getByText(/^Drag a bottom dot/)).toHaveCount(0);
 
     // The manager's own backups are for admins, and the storages for those who may see them.
     await member.goto("/backups?tab=manager");
