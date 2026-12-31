@@ -54,6 +54,11 @@ order: 3
   containers, `bash` when the image has it, else `sh`. The *Servers* page
   opens a root shell on a server itself. Admin only; every session is recorded
   in the audit log.
+- **Search** (Ctrl K, or ⌘ K on a Mac; **Search** in the sidebar) finds the
+  services, projects and pages you can see, by name, project, domain or image.
+  Add the start of a section to go straight to it: `api lo` opens the logs of
+  `api`. On a large screen the selected service shows its state, links to its
+  sections and a Deploy button; Tab moves there.
 - **Map** (in the sidebar for the whole install, and a tab of each project): a
   canvas of
   what runs where, how traffic gets in (Traefik's entrypoints or a Cloudflare

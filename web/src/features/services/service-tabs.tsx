@@ -4,7 +4,7 @@ import type { SideTabsGroup } from "@kipit-labs/kipitidy/side-tabs";
 export const serviceTabs = ["overview", "deployments", "logs", "terminal", "data", "files", "objects", "environment", "jobs", "backups", "analytics", "errors", "settings"] as const;
 type ServiceTab = (typeof serviceTabs)[number];
 
-const icons: Record<ServiceTab, LucideIcon> = {
+export const serviceTabIcons: Record<ServiceTab, LucideIcon> = {
   overview: LayoutDashboard,
   deployments: Rocket,
   logs: ScrollText,
@@ -31,6 +31,6 @@ const sections: [string, ServiceTab[]][] = [
 /** The tabs a service has, by theme, for its side menu. */
 export function serviceSections(tabs: (readonly [ServiceTab, string, ...unknown[]])[]): SideTabsGroup[] {
   return sections
-    .map(([title, ids]) => ({ title, tabs: tabs.filter(([v]) => ids.includes(v)).map(([value, label]) => ({ value, label, icon: icons[value] })) }))
+    .map(([title, ids]) => ({ title, tabs: tabs.filter(([v]) => ids.includes(v)).map(([value, label]) => ({ value, label, icon: serviceTabIcons[value] })) }))
     .filter((s) => s.tabs.length > 0);
 }

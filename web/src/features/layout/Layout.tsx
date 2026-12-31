@@ -44,6 +44,7 @@ import { friendlyError } from "@/lib/errors";
 import { BrandingPreview, defaultBrandName, useApplyBranding, useBranding } from "@/lib/branding";
 import { takeSSOParam } from "@/lib/sso";
 import { AcceptInvite, Login, Setup } from "../auth/Auth";
+import { Search, SearchButton } from "../search/search";
 import { settingsGroups, settingsPages, useSettingsAccess } from "../settings";
 import { invitePath } from "../settings/Users";
 import { usePageTitle } from "@kipit-labs/kipitidy/page-title";
@@ -79,6 +80,7 @@ const nav = [
 ];
 
 function App({ username, avatarId }: { username: string; avatarId?: string }) {
+  const [searching, setSearching] = useState(false);
   // Back from a single sign-on provider (linking an identity, confirming a change).
   useEffect(() => {
     const error = takeSSOParam("sso-error");
@@ -102,6 +104,7 @@ function App({ username, avatarId }: { username: string; avatarId?: string }) {
       <Sidebar variant="inset">
         <SidebarHeader>
           <Brand />
+          <SearchButton onOpen={() => setSearching(true)} />
         </SidebarHeader>
         <SidebarContent>
           <Nav />
@@ -118,6 +121,7 @@ function App({ username, avatarId }: { username: string; avatarId?: string }) {
         <SaveBarHost>
           <Outlet />
           <UnsavedGuard />
+          <Search open={searching} onOpenChange={setSearching} />
         </SaveBarHost>
       </SidebarInset>
     </SidebarProvider>
