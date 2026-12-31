@@ -12,6 +12,12 @@ const groups: Record<string, string> = {
   "Audit log": "Access",
 };
 
+/** Clicks a link of a sidebar group once the group is open: a click while it slides scrolls to the link, then misses it. */
+export async function clickInGroup(link: Locator) {
+  await link.evaluate((e) => Promise.allSettled(document.getAnimations().flatMap((a) => (a.effect instanceof KeyframeEffect && a.effect.target?.contains(e) ? [a.finished] : []))));
+  await link.click();
+}
+
 /** Follows a sidebar link, opening the sidebar first where it's collapsed (on a phone), then the group it's in. */
 export async function sidebar(page: Page, name: string | RegExp) {
   const nav = page.getByRole("link", { name, exact: true, disabled: false }).or(page.getByRole("button", { name }));
@@ -21,7 +27,7 @@ export async function sidebar(page: Page, name: string | RegExp) {
   await expect(toggle).toBeVisible();
   if (!(await nav.or(group).filter({ visible: true }).count())) await toggle.click();
   if (groups[String(name)] && (await group.getAttribute("aria-expanded")) === "false") await group.click();
-  await nav.filter({ visible: true }).first().click();
+  await clickInGroup(nav.filter({ visible: true }).first());
 }
 
 /** The picker a phone has instead of the menu at a service's side. */

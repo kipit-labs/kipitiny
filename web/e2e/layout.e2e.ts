@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { firstDeploy, newApp, newProject, openTab, overlaps, settled, toast } from "./steps";
+import { clickInGroup, firstDeploy, newApp, newProject, openTab, overlaps, settled, toast } from "./steps";
 
 test("on a phone the sidebar opens on demand and no page scrolls sideways", async ({ page, phone, account: _ }) => {
   test.skip(!phone, "phone layout");
@@ -151,7 +151,7 @@ test("the sidebar's groups fold, and the shown page's is open", async ({ page, p
   await expect(access).toHaveAttribute("aria-expanded", "false");
   await expect(users).toHaveCount(0);
   await access.click();
-  await users.click();
+  await clickInGroup(users);
   await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();
   await page.reload();
   await expect(users).toBeVisible();
