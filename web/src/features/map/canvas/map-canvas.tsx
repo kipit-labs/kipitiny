@@ -20,6 +20,7 @@ import { buildGraph, focusOn, nodeKey, shownEdges, untangle, type EdgeKind, type
 import { useCanvasEdits } from "./edit";
 import "./canvas.css";
 import { nodeTypes } from "./nodes";
+import { MapMenu } from "./menu";
 import { NodePanel } from "./panel";
 import { ServiceSheet } from "./service-sheet";
 
@@ -52,12 +53,13 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
   // The service whose sheet is open is in the URL: Back closes it, a reload keeps it.
   const [params, setParams] = useSearchParams();
   const openId = params.get("service");
-  const openService = (id: string | null, state?: unknown) =>
+  const openService = (id: string | null, state?: unknown, tab?: string) =>
     setParams(
       // The page's own tab stays; the sheet's tab, section, folder… go with it.
       (p) => {
         for (const k of [...p.keys()]) if (k !== "tab") p.delete(k);
         if (id) p.set("service", id);
+        if (tab) p.set("service-tab", tab);
         return p;
       },
       { state, replace: !id },
@@ -205,52 +207,60 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
         </div>
       </div>
       <div className="relative min-h-0 flex-1">
-        <ReactFlow
-          nodes={shown.nodes}
-          edges={shown.edges}
-          onNodeMouseEnter={(_, n) => setHovered(n.id)}
-          onNodeMouseLeave={() => setHovered(null)}
-          nodeTypes={nodeTypes}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onNodeDragStop={onDragStop}
-          onNodeClick={(_, n) => select(n.id)}
-          onPaneClick={() => setSelected(null)}
-          onMoveStart={(e) => {
-            if (e) moved.current = true; // by hand: without an event, it is the code
+        <MapMenu
+          nodes={nodes}
+          onOpen={(id, tab) => {
+            setSelected(`svc:${id}`);
+            openService(id, undefined, tab);
           }}
-          isValidConnection={edits.isValidConnection}
-          onConnect={edits.onConnect}
-          onConnectEnd={edits.onConnectEnd}
-          onBeforeDelete={edits.onBeforeDelete}
-          deleteKeyCode={["Backspace", "Delete"]}
-          // The dots lines are drawn from.
-          className={cn(!canDraw && "[&_.react-flow__handle]:pointer-events-none! [&_.react-flow__handle]:opacity-0!")}
-          connectionLineStyle={{ strokeWidth: 2, strokeDasharray: "4 4" }}
-          colorMode={dark ? "dark" : "light"}
-          fitView
-          fitViewOptions={{ padding: { top: "32px", right: "32px", bottom: "56px", left: "32px" }, maxZoom: 1 }}
-          minZoom={0.1}
-          proOptions={{ hideAttribution: true }}
         >
-          <KeepInSight id={sheet ? `svc:${openId}` : null} moved={moved} />
-          {view3d && (
-            // Over the flat map, under its panels.
-            <div className="absolute inset-0 z-[5] bg-background">
-              <Suspense fallback={<Spinner className="absolute top-1/2 left-1/2" />}>
-                <Map3D nodes={nodes} edges={lines} dark={dark} selected={selected} onSelect={select} />
-              </Suspense>
-            </div>
-          )}
-          <Background gap={24} size={1} />
-          {!view3d && <Controls showInteractive={false} orientation="horizontal" />}
-          {!view3d && <Overview />}
-          {view3d && (
-            <Panel position="bottom-center" className="w-max max-w-[calc(100%-8rem)] rounded-md px-2 py-1 text-center text-[11px] text-muted-foreground backdrop-blur max-sm:hidden">
-              Drag to pan, right-drag to turn, scroll to zoom. Click an object for its details. 3D again to edit.
-            </Panel>
-          )}
-        </ReactFlow>
+          <ReactFlow
+            nodes={shown.nodes}
+            edges={shown.edges}
+            onNodeMouseEnter={(_, n) => setHovered(n.id)}
+            onNodeMouseLeave={() => setHovered(null)}
+            nodeTypes={nodeTypes}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onNodeDragStop={onDragStop}
+            onNodeClick={(_, n) => select(n.id)}
+            onPaneClick={() => setSelected(null)}
+            onMoveStart={(e) => {
+              if (e) moved.current = true; // by hand: without an event, it is the code
+            }}
+            isValidConnection={edits.isValidConnection}
+            onConnect={edits.onConnect}
+            onConnectEnd={edits.onConnectEnd}
+            onBeforeDelete={edits.onBeforeDelete}
+            deleteKeyCode={["Backspace", "Delete"]}
+            // The dots lines are drawn from.
+            className={cn(!canDraw && "[&_.react-flow__handle]:pointer-events-none! [&_.react-flow__handle]:opacity-0!")}
+            connectionLineStyle={{ strokeWidth: 2, strokeDasharray: "4 4" }}
+            colorMode={dark ? "dark" : "light"}
+            fitView
+            fitViewOptions={{ padding: { top: "32px", right: "32px", bottom: "56px", left: "32px" }, maxZoom: 1 }}
+            minZoom={0.1}
+            proOptions={{ hideAttribution: true }}
+          >
+            <KeepInSight id={sheet ? `svc:${openId}` : null} moved={moved} />
+            {view3d && (
+              // Over the flat map, under its panels.
+              <div className="absolute inset-0 z-[5] bg-background">
+                <Suspense fallback={<Spinner className="absolute top-1/2 left-1/2" />}>
+                  <Map3D nodes={nodes} edges={lines} dark={dark} selected={selected} onSelect={select} />
+                </Suspense>
+              </div>
+            )}
+            <Background gap={24} size={1} />
+            {!view3d && <Controls showInteractive={false} orientation="horizontal" />}
+            {!view3d && <Overview />}
+            {view3d && (
+              <Panel position="bottom-center" className="w-max max-w-[calc(100%-8rem)] rounded-md px-2 py-1 text-center text-[11px] text-muted-foreground backdrop-blur max-sm:hidden">
+                Drag to pan, right-drag to turn, scroll to zoom. Click an object for its details. 3D again to edit.
+              </Panel>
+            )}
+          </ReactFlow>
+        </MapMenu>
         {opened && <NodePanel node={opened} servers={servers} onClose={() => setPanel(false)} />}
       </div>
       {sheet?.kind === "service" && <ServiceSheet key={sheet.svc.id} data={sheet} servers={servers} onClose={(state) => openService(null, state)} />}

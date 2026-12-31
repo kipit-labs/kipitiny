@@ -68,6 +68,9 @@ order: 3
   typed by hand draws none. One to a stopped service is red.
   While a service deploys, its card says so and for how long; a failed deploy
   stays on it until the next one succeeds.
+  Right-click a service (a long press on a phone) to open its logs, terminal or
+  another section beside the map, visit its domain, deploy, restart or stop it;
+  right-click a project to open it.
   Point at a card to see what it is tied to: its lines carry the names of the
   variables, and the rest fades.
   A port published on the server shows on its app, with a line straight from
