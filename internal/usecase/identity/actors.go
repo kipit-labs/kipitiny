@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -57,6 +58,9 @@ func Authenticated(ctx context.Context) error {
 // tokenPrefix makes tokens recognisable (e.g. by secret scanners).
 const tokenPrefix = "kpt_"
 
+// agentID is any agent's: the UI knows their names and logos.
+var agentID = regexp.MustCompile(`^[a-z0-9-]{0,32}$`)
+
 type NewToken struct {
 	domain.APIToken
 	// Token is shown once, at creation.
@@ -66,7 +70,9 @@ type NewToken struct {
 // TokenInput is a new token: its name, and when Restricted the
 // features and project permissions it gets, within its creator's.
 type TokenInput struct {
-	Name       string              `json:"name"`
+	Name string `json:"name"`
+	// Agent is the AI agent a new token is for, if any; an edit keeps the token's.
+	Agent      string              `json:"agent"`
 	Restricted bool                `json:"restricted"`
 	Features   []string            `json:"features"`
 	Grants     map[string][]string `json:"grants"`
@@ -77,7 +83,10 @@ func (c *Identity) CreateAPIToken(ctx context.Context, in TokenInput) (NewToken,
 	if !ok || a.Kind != "user" {
 		return NewToken{}, ErrUnauthorized
 	}
-	t := domain.APIToken{UserID: a.UserID}
+	if !agentID.MatchString(in.Agent) {
+		return NewToken{}, fmt.Errorf("%w: an agent's ID is up to 32 lowercase letters, digits and dashes", domain.ErrInvalid)
+	}
+	t := domain.APIToken{UserID: a.UserID, Agent: in.Agent}
 	if err := c.setTokenAccess(ctx, a, &t, in); err != nil {
 		return NewToken{}, err
 	}

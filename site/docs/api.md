@@ -1,10 +1,24 @@
 ---
 title: MCP server, API tokens and audit
-description: Connect AI agents like Claude Code to kipitiny over MCP, with restricted API tokens and an audit log
+description: Connect AI agents like Claude Code, Codex or Cursor to kipitiny over MCP, with restricted API tokens and an audit log
 order: 14
 ---
 
-Create tokens in *Settings*. A token does what you may, or only what you
+## Connect an agent
+
+*Access › API tokens & MCP › Connect an agent* asks which agent you use and what
+it may do, then gives the command or the settings to copy, with a token made for
+it: **Claude Code**, **Codex**, **Cursor**, **VS Code** (GitHub Copilot),
+**opencode**, **Gemini CLI**, or any other client that speaks MCP over HTTP. The
+token is shown only then. Its card keeps the agent's logo; revoke it there to
+disconnect the agent.
+
+Most agents keep the token in their settings, readable by whoever reads your
+files: give it only the [access it needs](#restricted-tokens).
+
+## Tokens
+
+For CI and scripts, *Create token* on the same page. A token does what you may, or only what you
 [restrict it to](#restricted-tokens): for CI, give it *deploy* on the projects
 it ships (see [Deploy from CI](/docs/deploys#deploy-from-ci)). Tokens work as
 `Authorization: Bearer kpt_…` on `/api` and on the built-in **MCP** endpoint

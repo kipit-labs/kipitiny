@@ -185,6 +185,8 @@ type APIToken struct {
 	// UserID owns the token, which never does more than its owner may.
 	UserID    string `bun:"user_id,nullzero" json:"userId"`
 	TokenHash string `bun:"token_hash" json:"-"`
+	// Agent is the ID of the AI agent it was made for, or empty; it only picks the logo shown.
+	Agent string `bun:"agent" json:"agent,omitempty"`
 	// Restricted limits the token to Features and Grants (project IDs to
 	// permissions), within its owner's; otherwise it has all of them.
 	Restricted bool                `bun:"restricted" json:"restricted"`

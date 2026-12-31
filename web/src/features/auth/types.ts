@@ -8,6 +8,8 @@ export type ApiToken = {
   id: string;
   name: string;
   userId?: string;
+  /** The AI agent it was made for, by ID. */
+  agent?: string;
   restricted: boolean;
   features: Feature[];
   grants: Grants;
@@ -15,7 +17,7 @@ export type ApiToken = {
   lastUsedAt?: string;
 };
 
-export type TokenInput = Pick<ApiToken, "name" | "restricted" | "features" | "grants">;
+export type TokenInput = Pick<ApiToken, "name" | "agent" | "restricted" | "features" | "grants">;
 
 /** An OpenID Connect provider users sign in with; clientSecret reads back masked. */
 export type SSOProvider = { id: string; name: string; issuer: string; clientId: string; clientSecret: string; createdAt: string };
