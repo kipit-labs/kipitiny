@@ -120,6 +120,8 @@ type TopoService struct {
 	SignIn *TopoSignIn `json:"signIn,omitempty"`
 	// Provider: other apps, of any project, sign in with it.
 	Provider bool `json:"provider,omitempty"`
+	// Deploy is its last deployment, when it's running or failed.
+	Deploy *TopoDeploy `json:"deploy,omitempty"`
 	// Networks are the IDs of the networks created by hand it joins.
 	Networks    []string `json:"networks"`
 	HostNetwork bool     `json:"hostNetwork,omitempty"`
@@ -139,6 +141,11 @@ type TopoService struct {
 type TopoLink struct {
 	To   string   `json:"to"`
 	Keys []string `json:"keys"`
+}
+
+type TopoDeploy struct {
+	Status    domain.DeploymentStatus `json:"status"`
+	StartedAt time.Time               `json:"startedAt"`
 }
 
 // TopoSignIn is the sign-in provider of an app: a service of any project, on any server, or, without a project, one
@@ -190,6 +197,11 @@ func (c *Deployer) Topology(ctx context.Context, projectID string) (Topology, er
 		return Topology{}, err
 	}
 
+	latest, err := c.store.LatestDeployments(ctx)
+	if err != nil {
+		return Topology{}, err
+	}
+
 	out := Topology{Servers: make([]ServerTopology, len(servers))}
 	done := make(chan struct{})
 	for i, sv := range servers {
@@ -203,7 +215,7 @@ func (c *Deployer) Topology(ctx context.Context, projectID string) (Topology, er
 			defer func() { done <- struct{}{} }()
 			ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 			defer cancel()
-			out.Servers[i] = c.serverTopology(ctx, sv, mine, svcs, gitPaths, signIns)
+			out.Servers[i] = c.serverTopology(ctx, sv, mine, svcs, gitPaths, signIns, latest)
 		}()
 	}
 	for range servers {
@@ -247,7 +259,7 @@ func (c *Deployer) topoSignIns(ctx context.Context, svcs []domain.Service) (map[
 	return out, nil
 }
 
-func (c *Deployer) serverTopology(ctx context.Context, sv domain.Server, projects []domain.Project, svcs []domain.Service, gitPaths map[string]string, signIns map[string]*TopoSignIn) ServerTopology {
+func (c *Deployer) serverTopology(ctx context.Context, sv domain.Server, projects []domain.Project, svcs []domain.Service, gitPaths map[string]string, signIns map[string]*TopoSignIn, latest map[string]domain.Deployment) ServerTopology {
 	t := ServerTopology{ID: sv.ID, Name: sv.Name, Kind: sv.Kind, Traefik: c.cfg.Traefik.Enabled, Entrypoints: []Entrypoint{}, Networks: []TopoNetwork{}, Projects: []TopoProject{}}
 	if t.Traefik {
 		t.Tunnel = c.mgr.TunnelToken(sv) != ""
@@ -315,6 +327,9 @@ func (c *Deployer) serverTopology(ctx context.Context, sv domain.Server, project
 				Replicas: s.Replicas, Stopped: s.Stopped, Sleeping: s.Sleeping, Maintenance: network.HTTPRouted(s) && s.InMaintenance(p), Preview: s.Preview, Uses: usedDatabases(links, own), Links: links, SignIn: signIns[s.ID], Provider: p.ParentID == "" && providerKind(s) != "", Networks: s.Networks, HostNetwork: s.HostNetwork,
 				PublishedPorts: s.PublishedPorts, RoutePending: c.routePending(ctx, s), Containers: []TopoNode{},
 				NetworkIssues: networkIssues(p, s, byService[s.ID]),
+			}
+			if d := latest[s.ID]; d.Status == domain.DeploymentRunning || d.Status == domain.DeploymentFailed {
+				ts.Deploy = &TopoDeploy{Status: d.Status, StartedAt: d.CreatedAt}
 			}
 			if s.Domain != "" {
 				ts.DNS = c.mgr.DNSStatusOf(ctx, s.Domain)

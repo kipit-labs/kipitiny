@@ -7,6 +7,7 @@ import { StateBadge, stateColors } from "@/components/common";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { ServiceIcon } from "@/components/service-icon";
 import { TagChips, TagFilter, type useTagFilter } from "@/components/tags";
+import { StopImpact } from "@/features/services/stop-impact";
 import { needsAttention } from "@/features/map/topology";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Checkbox } from "@kipit-labs/kipitidy/checkbox";
@@ -184,10 +185,12 @@ export function ServicesTable({
             </Button>
           }
           title={`Stop ${n} service${n === 1 ? "" : "s"}?`}
-          description={`Offline until started again: ${sel.chosen.map((s) => s.name).join(", ")}.`}
+          description="They stay offline until they're started again."
           confirmLabel="Stop"
           onConfirm={() => act("Stop", "stop")}
-        />
+        >
+          <StopImpact services={sel.chosen} />
+        </ConfirmDialog>
         <Button size="sm" variant="outline" disabled={bulk.isPending} onClick={() => act("Restart", "restart")}>
           <RotateCw data-icon="inline-start" />
           Restart

@@ -11,6 +11,9 @@ type DeploymentRepository interface {
 	GetDeployment(ctx context.Context, id string) (Deployment, error)
 	// ListDeployments returns the newest first; limit <= 0 returns all.
 	ListDeployments(ctx context.Context, serviceID string, limit int) ([]Deployment, error)
+	// LatestDeployments returns the newest of each service, by service ID,
+	// without its Config.
+	LatestDeployments(ctx context.Context) (map[string]Deployment, error)
 	DeleteDeployment(ctx context.Context, id string) error
 	// FinishDeployment sets the final status, error and finish time.
 	FinishDeployment(ctx context.Context, id string, status DeploymentStatus, errMsg string) error

@@ -30,6 +30,8 @@ export type TopoService = {
   signIn?: { id: string; name: string; projectName: string };
   /** Other apps, of any project, sign in with it. */
   provider?: boolean;
+  /** Its last deployment, when it's running or failed. */
+  deploy?: { status: "running" | "failed"; startedAt: string };
   /** IDs of the networks created by hand it joins. */
   networks: string[];
   hostNetwork?: boolean;

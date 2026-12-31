@@ -34,6 +34,7 @@ import { FloatingSelect } from "@kipit-labs/kipitidy/floating-select";
 import { issueRing, issueText, needsAttention, serviceIssue } from "@/features/map/topology";
 import { memoryOf, useUsage } from "@/features/services/usage";
 import { formatBytes, liveState, timeAgo } from "@/lib/format";
+import { StopImpact } from "@/features/services/stop-impact";
 import { cn } from "@/lib/utils";
 import { useAccess } from "@/lib/access";
 import { useTab } from "@/hooks/use-tab";
@@ -206,7 +207,9 @@ export function Projects() {
                     description={`Offline until started again: ${sel.chosen.map((p) => p.name).join(", ")}.`}
                     confirmLabel="Stop"
                     onConfirm={() => act("Stop", "stop")}
-                  />
+                  >
+                    <StopImpact services={sel.chosen.flatMap((p) => servicesOf(p.id))} />
+                  </ConfirmDialog>
                   <Button size="sm" variant="outline" disabled={bulk.isPending} onClick={() => maintenance(true)}>
                     <Construction data-icon="inline-start" />
                     Maintenance on

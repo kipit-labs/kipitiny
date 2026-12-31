@@ -45,6 +45,7 @@ import { Deployments } from "@/features/services/deployments";
 import { EnvironmentCard } from "@/features/services/environment-card";
 import { ConnectionCard, ContainerRow } from "@/features/services/overview";
 import { SignInSection } from "@/features/sign-in/sign-in-card";
+import { StopImpact } from "@/features/services/stop-impact";
 import { ServiceTabs } from "@/features/services/service-tabs";
 import { ServiceTerminal } from "@/features/services/service-terminal";
 
@@ -79,13 +80,14 @@ export function Service({ sheet }: { sheet?: { id: string; onClose: (state?: unk
   // Refresh containers as soon as a deploy finishes.
   const wasDeploying = useRef(false);
   useEffect(() => {
-    if (wasDeploying.current && !deploying) qc.invalidateQueries({ queryKey: ["service", id] });
+    if (wasDeploying.current && !deploying) for (const queryKey of [["service", id], ["topology"]]) qc.invalidateQueries({ queryKey });
     wasDeploying.current = deploying;
   }, [deploying, id, qc]);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["service", id] });
     qc.invalidateQueries({ queryKey: ["deployments", id] });
+    qc.invalidateQueries({ queryKey: ["topology"] });
   };
   const deploy = useMutation({
     meta: { error: "Couldn't start the deployment" },
@@ -100,7 +102,10 @@ export function Service({ sheet }: { sheet?: { id: string; onClose: (state?: unk
   const action = useMutation({
     meta: { error: "Couldn't change the service state" },
     mutationFn: (a: "start" | "stop" | "restart") => api.serviceAction(id, a),
-    onSuccess: (svc) => qc.setQueryData(["service", id], svc),
+    onSuccess: (svc) => {
+      qc.setQueryData(["service", id], svc);
+      qc.invalidateQueries({ queryKey: ["topology"] });
+    },
   });
   const remove = useMutation({
     meta: { error: "Couldn't delete the service" },
@@ -167,7 +172,9 @@ export function Service({ sheet }: { sheet?: { id: string; onClose: (state?: unk
                     description="It stays offline until it's started again."
                     confirmLabel="Stop"
                     onConfirm={() => action.mutate("stop")}
-                  />
+                  >
+                    <StopImpact services={[svc]} />
+                  </ConfirmDialog>
                 )}
               </>
             )}
