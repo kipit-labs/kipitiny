@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Background, Controls, getNodesBounds, MiniMap, Panel, ReactFlow, ReactFlowProvider, useEdgesState, useNodesState, useStore, type Edge, type Node, type OnNodeDrag } from "@xyflow/react";
+import { Background, Controls, getNodesBounds, MiniMap, Panel, ReactFlow, ReactFlowProvider, useEdgesState, useNodesState, useNodesInitialized, useReactFlow, useStore, useStoreApi, type Edge, type Node, type OnNodeDrag } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { Box, FolderPlus, Network, Plus, RotateCcw, Spline } from "lucide-react";
 import { useTheme } from "next-themes";
 import { lazy, Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@kipit-labs/kipitidy/popover";
@@ -20,6 +21,7 @@ import { useCanvasEdits } from "./edit";
 import "./canvas.css";
 import { nodeTypes } from "./nodes";
 import { NodePanel } from "./panel";
+import { ServiceSheet } from "./service-sheet";
 
 // Its own chunk: three.js is only downloaded by who opens the 3D view.
 const Map3D = lazy(() => import("./map3d"));
@@ -47,9 +49,27 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
   const [selected, setSelected] = useState<string | null>(null);
   // Closing the panel keeps the selection: its sign-in lines may run under the panel.
   const [panel, setPanel] = useState(false);
+  // The service whose sheet is open is in the URL: Back closes it, a reload keeps it.
+  const [params, setParams] = useSearchParams();
+  const openId = params.get("service");
+  const openService = (id: string | null, state?: unknown) =>
+    setParams(
+      // The page's own tab stays; the sheet's tab, section, folder… go with it.
+      (p) => {
+        for (const k of [...p.keys()]) if (k !== "tab") p.delete(k);
+        if (id) p.set("service", id);
+        return p;
+      },
+      { state, replace: !id },
+    );
   const select = (id: string | null) => {
     setSelected(id);
+    if (id?.startsWith("svc:")) {
+      if (id.slice(4) !== openId) openService(id.slice(4));
+      return;
+    }
     setPanel(true);
+    if (openId) openService(null);
   };
   // The kinds of line turned off in the legend, for this visit.
   const [hidden, setHidden] = useState<EdgeKind[]>([]);
@@ -116,13 +136,14 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
 
   const lines = shownEdges(edges, selected, hidden).map(edits.withAccess);
   // What the pointed (or opened) card is tied to stands out, the rest fades.
-  const shown = focusOn(nodes, lines, hovered ?? (panel ? selected : null));
-  const opened = panel && nodes.find((n) => n.id === selected);
+  const shown = focusOn(nodes, lines, hovered ?? (openId ? `svc:${openId}` : panel ? selected : null));
+  const sheet = nodes.find((n) => n.id === `svc:${openId}`)?.data;
+  const opened = !openId && panel && !selected?.startsWith("svc:") && nodes.find((n) => n.id === selected);
   const dark = resolvedTheme === "dark";
 
   if (!saved) return <div className={cn("rounded-xl border bg-muted/20", className)} />;
   return (
-    <div className={cn("flex flex-col overflow-hidden rounded-xl border", className)}>
+    <div className={cn("relative flex flex-col overflow-hidden rounded-xl border", className)}>
       {/* Above the canvas, not over it: whatever its width, it covers no node and no other button. */}
       <div className="flex flex-wrap items-center gap-3 px-3 py-2">
         <Legend
@@ -208,6 +229,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
           minZoom={0.1}
           proOptions={{ hideAttribution: true }}
         >
+          <KeepInSight id={sheet ? `svc:${openId}` : null} />
           {view3d && (
             // Over the flat map, under its panels.
             <div className="absolute inset-0 z-[5] bg-background">
@@ -227,12 +249,33 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
         </ReactFlow>
         {opened && <NodePanel node={opened} servers={servers} onClose={() => setPanel(false)} />}
       </div>
+      {sheet?.kind === "service" && <ServiceSheet key={sheet.svc.id} data={sheet} servers={servers} onClose={(state) => openService(null, state)} />}
       <Dialog open={adding === "network"} onOpenChange={(o) => !o && setAdding(null)}>
         <DialogContent>{adding === "network" && <CreateNetworkForm onDone={() => setAdding(null)} />}</DialogContent>
       </Dialog>
       {edits.dialogs}
     </div>
   );
+}
+
+/** Brings the service just opened into the part of the map its sheet leaves free. */
+function KeepInSight({ id }: { id: string | null }) {
+  const flow = useReactFlow();
+  const store = useStoreApi();
+  // Before that, the map's first fit would undo the move.
+  const ready = useNodesInitialized();
+  useEffect(() => {
+    const n = id && ready && flow.getInternalNode(id);
+    if (!n) return;
+    const { width, height } = store.getState();
+    const { x, y } = n.internals.positionAbsolute;
+    const zoom = Math.min(Math.max(flow.getZoom(), 0.7), 1);
+    // As wide as the sheet's classes make it.
+    const free = width - Math.min(width * 0.62, 896);
+    void flow.setViewport({ x: free / 2 - (x + (n.width ?? 0) / 2) * zoom, y: height / 2 - (y + (n.height ?? 0) / 2) * zoom, zoom }, { duration: 300 });
+    // Once per service: after that the map is the user's to move.
+  }, [id, ready, flow, store]);
+  return null;
 }
 
 /** The whole map in small, once some of it is out of sight: until then it would only cover nodes. */

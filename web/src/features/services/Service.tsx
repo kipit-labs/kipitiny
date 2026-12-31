@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Clock, Construction, ExternalLink, Globe, Layers, Play, Rocket, RotateCcw, Square, Trash2, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Activity, Clock, Construction, ExternalLink, Globe, Layers, Maximize2, Play, Rocket, RotateCcw, Square, Trash2, TriangleAlert, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { portLabel } from "@/features/services/reach";
-import { ServiceIcon } from "@/components/service-icon";
+import { ServiceIcon, ServiceIconTile } from "@/components/service-icon";
 import { Empty, ErrorText, StateBadge } from "@/components/common";
 import { Notice } from "@/components/notice";
 import { DangerZone } from "@kipit-labs/kipitidy/danger-zone";
@@ -24,7 +24,7 @@ import { Spinner } from "@kipit-labs/kipitidy/spinner";
 import { Card } from "@kipit-labs/kipitidy/card";
 import { AnalyticsTab } from "@/features/analytics/analytics-tab";
 import { DeployErrorsBanner, ErrorsTab } from "@/features/services/errors-tab";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kipit-labs/kipitidy/tabs";
+import { Tabs, TabsContent } from "@kipit-labs/kipitidy/tabs";
 import { useAccess } from "@/lib/access";
 import { FilesTab } from "@/features/files/files-tab";
 import { hasObjects } from "@/features/objects/objects";
@@ -45,10 +45,13 @@ import { Deployments } from "@/features/services/deployments";
 import { EnvironmentCard } from "@/features/services/environment-card";
 import { ConnectionCard, ContainerRow } from "@/features/services/overview";
 import { SignInSection } from "@/features/sign-in/sign-in-card";
+import { ServiceTabs } from "@/features/services/service-tabs";
 import { ServiceTerminal } from "@/features/services/service-terminal";
 
-export function Service() {
-  const { id = "" } = useParams();
+/** The service's page; with sheet, the same content in the map's side sheet. */
+export function Service({ sheet }: { sheet?: { id: string; onClose: (state?: unknown) => void; connections: ReactNode } }) {
+  const params = useParams();
+  const id = sheet?.id ?? params.id ?? "";
   const qc = useQueryClient();
   const navigate = useNavigate();
 
@@ -67,7 +70,7 @@ export function Service() {
   const [selected, setSelected] = useState<string | null>(null);
   const unsaved = useUnsaved();
   const [deployingSaved, setDeployingSaved] = useState(false);
-  const [tab, setTab] = useTab(["overview", "deployments", "logs", "terminal", "data", "files", "objects", "environment", "jobs", "backups", "analytics", "errors", "settings"], "overview");
+  const [tab, setTab] = useTab(["overview", "deployments", "logs", "terminal", "data", "files", "objects", "environment", "jobs", "backups", "analytics", "errors", "settings"], "overview", sheet ? "service-tab" : "tab");
   const git = useProjectGit(service.data?.projectId ?? "");
   const gitManaged = !!git.data;
   const { can } = useAccess();
@@ -102,7 +105,7 @@ export function Service() {
   const remove = useMutation({
     meta: { error: "Couldn't delete the service" },
     mutationFn: (confirm: string) => api.deleteService(id, confirm),
-    onSuccess: () => navigate(`/projects/${service.data?.projectId}`, deleted),
+    onSuccess: () => (sheet ? sheet.onClose(deleted.state) : navigate(`/projects/${service.data?.projectId}`, deleted)),
   });
 
   const svc = service.data;
@@ -114,7 +117,7 @@ export function Service() {
   if (!svc)
     return (
       <>
-        <PageHeader crumbs={crumbs} />
+        {!sheet && <PageHeader crumbs={crumbs} />}
         <PageBody>{service.error ? <ErrorText error={service.error} /> : <Loading />}</PageBody>
       </>
     );
@@ -131,11 +134,7 @@ export function Service() {
   const running = active.filter((c) => c.state === "running").length;
   const last = deployments.data?.[0];
 
-  return (
-    <>
-      <PageHeader
-        crumbs={crumbs}
-        actions={
+  const actions = (
           <>
             <ComposeDialog projectId={svc.projectId} service={svc.name} />
             {svc.preview === "only" && <span className="text-sm text-muted-foreground">Runs in previews only</span>}
@@ -187,9 +186,64 @@ export function Service() {
               onConfirm={() => deploy.mutate()}
             />
           </>
-        }
-      />
-      <PageBody>
+  );
+
+  const tabs = (
+    [
+      ["overview", "Overview", true],
+      ["deployments", "Deployments", true],
+      ["logs", "Logs", true],
+      ["terminal", "Terminal", may("terminal")],
+      ["data", "Data", hasData && may("data")],
+      ["files", "Files", may("files")],
+      ["objects", "Objects", hasObjects(svc) && may("data")],
+      ["environment", "Environment", true],
+      ["jobs", "Jobs", svc.kind === "app"],
+      ["backups", "Backups", canBackup(svc)],
+      ["analytics", "Analytics", svc.analytics],
+      ["errors", "Errors", svc.errors],
+      ["settings", "Settings", may("settings") || may("delete")],
+    ] as const
+  ).filter(([, , shown]) => shown);
+  // What the sheet, too narrow for all of them, keeps out of its menu.
+  const main = ["overview", "deployments", "logs", isDb ? "data" : "terminal", "environment", "settings"];
+
+  return (
+    <>
+      {sheet ? (
+        <header className="space-y-3 border-b px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
+          <div className="flex items-start gap-3">
+            <ServiceIconTile service={svc} />
+            <div className="min-w-0 flex-1">
+              <h2 className="flex items-center gap-2 font-medium">
+                <span className="truncate">{svc.name}</span>
+                <StateBadge state={state} />
+              </h2>
+              <p className="truncate font-mono text-xs text-muted-foreground">
+                {svc.domain ? (
+                  <a href={`https://${svc.domain}`} target="_blank" rel="noreferrer" className="hover:underline">
+                    {svc.domain}
+                  </a>
+                ) : (
+                  svc.image
+                )}
+              </p>
+            </div>
+            <Button asChild variant="ghost" size="icon-sm" title="Open the full page">
+              <Link to={`/services/${svc.id}`} aria-label="Open the full page">
+                <Maximize2 />
+              </Link>
+            </Button>
+            <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={() => sheet.onClose()}>
+              <X />
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        </header>
+      ) : (
+        <PageHeader crumbs={crumbs} actions={actions} />
+      )}
+      <PageBody className={cn(sheet && "py-4 sm:px-5 lg:px-5")}>
         {project.data && inMaintenance(svc, project.data) && (
           <p role="status" className="flex flex-wrap items-center gap-x-2 text-sm text-amber-600 dark:text-amber-400">
             <span className="flex min-w-0 items-start gap-2">
@@ -236,7 +290,7 @@ export function Service() {
             )}
           </Notice>
         )}
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className={cn("grid grid-cols-2 gap-4 md:grid-cols-4", sheet && "hidden")}>
           <Card size="sm" className="gap-1.5 px-3">
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <ServiceIcon service={svc} fallback={Activity} className="size-3.5" />
@@ -294,22 +348,9 @@ export function Service() {
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList variant="line" className="max-w-full justify-start overflow-x-auto overflow-y-hidden pb-1.5 [scrollbar-width:none]">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="deployments">Deployments</TabsTrigger>
-            <TabsTrigger value="logs">Logs</TabsTrigger>
-            {may("terminal") && <TabsTrigger value="terminal">Terminal</TabsTrigger>}
-            {hasData && may("data") && <TabsTrigger value="data">Data</TabsTrigger>}
-            {may("files") && <TabsTrigger value="files">Files</TabsTrigger>}
-            {hasObjects(svc) && may("data") && <TabsTrigger value="objects">Objects</TabsTrigger>}
-            <TabsTrigger value="environment">Environment</TabsTrigger>
-            {svc.kind === "app" && <TabsTrigger value="jobs">Jobs</TabsTrigger>}
-            {canBackup(svc) && <TabsTrigger value="backups">Backups</TabsTrigger>}
-            {svc.analytics && <TabsTrigger value="analytics">Analytics</TabsTrigger>}
-            {svc.errors && <TabsTrigger value="errors">Errors</TabsTrigger>}
-            {(may("settings") || may("delete")) && <TabsTrigger value="settings">Settings</TabsTrigger>}
-          </TabsList>
+          <ServiceTabs tabs={tabs} main={sheet && main} tab={tab} onTab={setTab} />
           <TabsContent value="overview" className="space-y-6">
+            {sheet?.connections}
             {svc.containers.length > 0 && <ServiceUsageSection serviceId={svc.id} />}
             {svc.kind === "app" && <UptimeSection svc={svc} gitPath={git.data?.path} />}
             {svc.kind === "app" && may("env") && project.data && <SignInSection key={svc.id} svc={svc} projectName={project.data.name} gitManaged={gitManaged} canDeploy={may("deploy")} busy={busy} />}

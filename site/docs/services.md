@@ -76,9 +76,10 @@ order: 3
   *3D* shows the same map as small 3D models, to look around (drag to pan,
   right-drag to rotate); it opens in 3D by default once picked in
   **Preferences** (user menu), per user and on every browser.
-  Click a node for its details,
-  each container's addresses on the networks it is actually attached to, and
-  Deploy, Restart or Stop. You can also edit from it:
+  Click a service to open it beside the map: its whole page, with what it uses,
+  what uses it and each container's addresses on the networks it is actually
+  attached to. Its address in the browser opens the same view. Click any other
+  node for its details. You can also edit from the map:
   - drag a service's bottom dot onto a network to make it join (right away),
     or onto a database of its project to add a secret variable referencing it
     (`DATABASE_URL={{ db.<name>.URL }}`, applied on its next deploy);

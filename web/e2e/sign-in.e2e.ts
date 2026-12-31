@@ -310,11 +310,11 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   await expect(main.getByTitle(`Signs in with ${id}`)).toBeVisible();
   await expect(main.getByTitle("Sign-in provider, for every project").filter({ hasText: "1 app" }).first()).toBeVisible();
 
-  // Selecting the app draws its line and says who it signs in with; the line stays once the panel over the map is closed.
+  // Selecting the app draws its line and says who it signs in with; the line stays once its sheet is closed.
   // Clicked through the DOM: with the projects of other tests on the map, a node may sit under the minimap.
   await main.getByTitle(`Signs in with ${id}`).dispatchEvent("click");
-  const panel = main.getByRole("complementary", { name: "Details" });
-  await expect(panel.getByRole("link", { name: id, exact: true })).toBeVisible();
+  const panel = main.getByRole("complementary", { name: chat });
+  await expect(panel.getByRole("definition").getByRole("link", { name: id, exact: true })).toBeVisible();
   await panel.getByRole("button", { name: "Close" }).click();
   await expect(panel).toBeHidden();
   const line = main.getByRole("group", { name: `Edge from svc:${svc.id} to svc:${provider.id}` });
@@ -322,7 +322,7 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
 
   // The provider's panel leads to its apps.
   await main.getByText(id, { exact: true }).first().dispatchEvent("click");
-  await panel.getByRole("link", { name: chat, exact: true }).click();
+  await main.getByRole("complementary", { name: id }).getByRole("definition").getByRole("link", { name: chat, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/services/${svc.id}`));
 
   // The app's page says the link isn't in use: its redeploy failed.
