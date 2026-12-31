@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CanvasPoint, ServerTopology, TopoProject, TopoService } from "@/api";
-import { SVC_H, SVC_W, buildGraph, layoutKey, nodeKey, plugText, shownEdges, untangle, type MapNode } from "./build";
+import { SVC_H, SVC_W, buildGraph, focusOn, layoutKey, nodeKey, plugText, shownEdges, untangle, type MapNode } from "./build";
 
 const svc = (id: string, more: Partial<TopoService> = {}): TopoService => ({
   id,
@@ -8,11 +8,14 @@ const svc = (id: string, more: Partial<TopoService> = {}): TopoService => ({
   kind: "app",
   image: "nginx",
   replicas: 1,
-  uses: [],
+  ...using(),
+  links: [],
   networks: [],
   containers: [],
   ...more,
 });
+/** An app's databases, as the manager tells them. */
+const using = (...ids: string[]) => ({ uses: ids, links: ids.map((to) => ({ to, keys: ["DATABASE_URL"] })) });
 const project = (id: string, services: TopoService[], more: Partial<TopoProject> = {}): TopoProject => ({ id, name: id, network: `kt-${id}`, services, ...more });
 const server = (id: string, projects: TopoProject[], more: Partial<ServerTopology> = {}): ServerTopology => ({
   id,
@@ -50,22 +53,48 @@ describe("layoutKey", () => {
   });
 });
 
+describe("focusOn", () => {
+  const g = build([server("local", [project("p1", [svc("web", using("pg")), svc("other"), svc("pg", { kind: "postgres" })])])]);
+
+  it("fades what isn't tied to the node, and names the variables on its lines", () => {
+    const f = focusOn(g.nodes, g.edges, "svc:pg");
+    expect(f.nodes.filter((n) => n.className === "map-dim").map((n) => n.id)).toEqual(["svc:other"]);
+    expect(f.edges[0]).toMatchObject({ label: "DATABASE_URL", className: "map-edge-db map-focus" });
+  });
+
+  it("changes nothing without a node, or for one without lines", () => {
+    expect(focusOn(g.nodes, g.edges, null)).toEqual(g);
+    expect(focusOn(g.nodes, g.edges, "svc:other")).toEqual(g);
+  });
+});
+
 describe("buildGraph", () => {
   it("is empty without servers", () => {
     expect(build([])).toEqual({ nodes: [], edges: [] });
   });
 
   it("frames a project's services, apps over the databases they use", () => {
-    const g = build([server("local", [project("p1", [svc("pg", { kind: "postgres" }), svc("web", { uses: ["pg"] })])])]);
+    const g = build([server("local", [project("p1", [svc("pg", { kind: "postgres" }), svc("web", { ...using("pg") })])])]);
     expect(ids(g.nodes)).toEqual(["project:p1", "svc:web", "svc:pg"]);
     expect(node(g.nodes, "svc:web")).toMatchObject({ parentId: "project:p1", position: { x: PAD, y: HEAD }, width: SVC_W, height: SVC_H });
     expect(node(g.nodes, "svc:pg").position).toEqual({ x: PAD, y: DB_ROW });
-    expect(g.edges).toEqual([expect.objectContaining({ id: "db:svc:web:svc:pg", source: "svc:web", target: "svc:pg", selectable: true, deletable: true, animated: true })]);
+    expect(g.edges).toEqual([expect.objectContaining({ id: "db:svc:web:svc:pg", source: "svc:web", target: "svc:pg", selectable: true, deletable: true })]);
+  });
+
+  it("draws the apps an app calls, under the cards", () => {
+    const g = build([server("local", [project("p1", [svc("web", { links: [{ to: "api", keys: ["API_URL"] }] }), svc("api")])])]);
+    expect(g.edges).toEqual([expect.objectContaining({ id: "app:svc:web:svc:api", sourceHandle: "app", targetHandle: "app", deletable: false, data: { kind: "app", keys: ["API_URL"] } })]);
+  });
+
+  it("marks a line to a stopped service as broken, unless the app is stopped too", () => {
+    const line = (stopped: boolean) => build([server("local", [project("p1", [svc("web", { ...using("pg"), stopped }), svc("pg", { kind: "postgres", stopped: true })])])]).edges[0].className;
+    expect(line(false)).toContain("map-edge-broken");
+    expect(line(true)).not.toContain("map-edge-broken");
   });
 
   it("puts public apps first and a database between the apps that use it", () => {
     const g = build([
-      server("local", [project("p1", [svc("worker", { uses: ["pg"] }), svc("web", { domain: "a.example", port: 80, uses: ["pg"] }), svc("pg", { kind: "postgres" })])]),
+      server("local", [project("p1", [svc("worker", { ...using("pg") }), svc("web", { domain: "a.example", port: 80, ...using("pg") }), svc("pg", { kind: "postgres" })])]),
     ]);
     expect(node(g.nodes, "svc:web").position.x).toBe(PAD);
     expect(node(g.nodes, "svc:worker").position.x).toBe(PAD + COL);
@@ -75,7 +104,7 @@ describe("buildGraph", () => {
   it("spreads databases wanted at the same place and puts unused ones after", () => {
     const g = build([
       server("local", [
-        project("p1", [svc("web", { uses: ["a", "b"] }), svc("a", { kind: "postgres" }), svc("b", { kind: "redis" }), svc("c", { kind: "redis" })]),
+        project("p1", [svc("web", { ...using("a", "b") }), svc("a", { kind: "postgres" }), svc("b", { kind: "redis" }), svc("c", { kind: "redis" })]),
       ]),
     ]);
     const x = (id: string) => node(g.nodes, `svc:${id}`).position.x;
@@ -145,7 +174,7 @@ describe("buildGraph", () => {
     const g = build([s]);
     expect(node(g.nodes, "net:n1").data).toMatchObject({ kind: "network", members: 1 });
     expect(node(g.nodes, "net:n2").data).toMatchObject({ members: 0 });
-    expect(g.edges).toEqual([expect.objectContaining({ id: "net:svc:web:net:n1", animated: false, deletable: true })]);
+    expect(g.edges).toEqual([expect.objectContaining({ id: "net:svc:web:net:n1", deletable: true })]);
     expect(node(g.nodes, "project:p1").data).toMatchObject({ net: { name: "kt-p1" } });
     expect(ids(build([s], {}, new Map(), "p1").nodes)).not.toContain("net:n2");
   });
@@ -157,7 +186,7 @@ describe("buildGraph", () => {
     it("are reached straight from the Internet, around Traefik and the tunnel", () => {
       for (const tunnel of [false, true]) {
         const g = build([server("local", [project("games", [mc])], { traefik: true, tunnel })]);
-        expect(g.edges).toContainEqual(expect.objectContaining({ id: "port:internet:local:svc:mc", sourceHandle: "direct", targetHandle: "port", animated: true, deletable: false }));
+        expect(g.edges).toContainEqual(expect.objectContaining({ id: "port:internet:local:svc:mc", sourceHandle: "direct", targetHandle: "port", deletable: false }));
         expect(node(g.nodes, "internet:local").data).toMatchObject({ routed: true });
       }
     });
@@ -183,9 +212,9 @@ describe("buildGraph", () => {
       expect(g.edges).toEqual([]);
     });
 
-    it("are unknown in the host network: a still line", () => {
+    it("are unknown in the host network: a dotted line", () => {
       const g = build([server("local", [project("ops", [svc("agent", { hostNetwork: true })])])]);
-      expect(g.edges).toEqual([expect.objectContaining({ id: "port:internet:local:svc:agent", animated: false })]);
+      expect(g.edges).toEqual([expect.objectContaining({ id: "port:internet:local:svc:agent", className: "map-edge-port map-edge-host" })]);
     });
 
     it("are named on the app in a few characters", () => {
@@ -196,7 +225,7 @@ describe("buildGraph", () => {
   });
 
   it("hides the kinds of line turned off in the legend, selected or not", () => {
-    const s = server("local", [project("p1", [svc("web", { domain: "a.example", port: 80, uses: ["pg"], signIn: { id: "pg", name: "pg", projectName: "p1" } }), svc("pg", { kind: "postgres" })])], { traefik: true });
+    const s = server("local", [project("p1", [svc("web", { domain: "a.example", port: 80, ...using("pg"), signIn: { id: "pg", name: "pg", projectName: "p1" } }), svc("pg", { kind: "postgres" })])], { traefik: true });
     const { edges } = build([s]);
     const kinds = (...args: [string | null, Parameters<typeof shownEdges>[2]?]) => [...new Set(shownEdges(edges, ...args).map((e) => e.data?.kind))];
     expect(kinds(null)).toEqual(["web", "db"]);
@@ -248,7 +277,7 @@ describe("buildGraph", () => {
     });
 
     it("shows those lines only for what is selected", () => {
-      const { edges } = build([server("a", [project("chat", [svc("chat", { signIn, uses: ["pg"] }), svc("pg", { kind: "postgres" })]), kipitid])]);
+      const { edges } = build([server("a", [project("chat", [svc("chat", { signIn, ...using("pg") }), svc("pg", { kind: "postgres" })]), kipitid])]);
       const shown = (selected: string | null, es = edges) => shownEdges(es, selected).map((e) => e.id);
       expect(shown(null)).toEqual(["db:svc:chat:svc:pg"]);
       expect(shown("svc:pg")).toEqual(["db:svc:chat:svc:pg"]);
@@ -275,7 +304,7 @@ describe("untangle", () => {
     );
 
   it("moves nothing in the automatic layout", () => {
-    const g = build([server("a", [project("p1", [svc("web", { uses: ["pg"] }), svc("pg", { kind: "postgres" })]), project("p2", [svc("x")])]), server("b", [])]);
+    const g = build([server("a", [project("p1", [svc("web", { ...using("pg") }), svc("pg", { kind: "postgres" })]), project("p2", [svc("x")])]), server("b", [])]);
     expect(untangle(g.nodes, () => 0).moved).toEqual([]);
   });
 

@@ -55,6 +55,10 @@ export function topology(projectId?: string): Topology {
                 maintenance: inMaintenance(s, p) || undefined,
                 volume: isDb(s) ? `kipitiny-${s.id}-data` : undefined,
                 uses: used(s, p),
+                links: db.services.flatMap((d) => {
+                  const keys = d.projectId === p.id ? Object.keys(s.env).filter((k) => new RegExp(`(db|app)\\.${d.name}\\.`).test(s.env[k])) : [];
+                  return keys.length ? [{ to: d.id, keys }] : [];
+                }),
                 signIn: topoSignIn(s.id),
                 provider: isProvider(s) || undefined,
                 networks: s.networks,

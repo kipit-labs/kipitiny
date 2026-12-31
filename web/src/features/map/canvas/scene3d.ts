@@ -8,7 +8,7 @@ import { isDirect, plugText, type EdgeKind, type MapNode } from "./build";
 import { cable } from "./cable3d";
 import { cabinet, cloud, disks, floor, FLOOR, gateway, globe, hub, manager, seed, socket, type Model } from "./models3d";
 
-const edgeColor: Record<EdgeKind, number> = { web: 0x0ea5e9, tunnel: 0xf97316, port: 0xf59e0b, db: 0x4169e1, net: 0x8b5cf6, signin: 0xec4899 };
+const edgeColor: Record<EdgeKind, number> = { web: 0x0ea5e9, tunnel: 0xf97316, port: 0xf59e0b, db: 0x4169e1, net: 0x8b5cf6, signin: 0xec4899, app: 0x10b981 };
 /** The lines requests come in by, from the Internet. */
 const isIngress = (e: Edge) => ["web", "tunnel"].includes((e.data as { kind: EdgeKind }).kind);
 
@@ -143,7 +143,7 @@ export function build(root: THREE.Group, nodes: MapNode[], edges: Edge[], dark: 
       const to = byId.get(e.target)!;
       const path = cable({ ...abs(from), w: from.width ?? 0, h: from.height ?? 0 }, { ...abs(to), w: to.width ?? 0, h: to.height ?? 0 }, !!e.sourceHandle);
       const m = new THREE.MeshBasicMaterial({ color: edgeColor.port });
-      if (e.animated) {
+      if (!(to.data.kind === "service" && to.data.svc.hostNetwork)) {
         root.add(new THREE.Mesh(new THREE.TubeGeometry(path, Math.ceil(path.getLength() / 4), 1.8, 6), m), packet(path, e.id, kind, false));
       } else {
         // Host network: its ports aren't known.

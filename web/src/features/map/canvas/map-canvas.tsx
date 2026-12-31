@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Background, Controls, getNodesBounds, MiniMap, Panel, ReactFlow, ReactFlowProvider, useEdgesState, useNodesState, useStore, type Edge, type Node, type OnNodeDrag } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { Box, FolderPlus, Network, Plus, RotateCcw } from "lucide-react";
+import { Box, FolderPlus, Network, Plus, RotateCcw, Spline } from "lucide-react";
 import { useTheme } from "next-themes";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Button } from "@kipit-labs/kipitidy/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@kipit-labs/kipitidy/popover";
 import { Spinner } from "@kipit-labs/kipitidy/spinner";
 import { Dialog, DialogContent } from "@kipit-labs/kipitidy/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@kipit-labs/kipitidy/dropdown-menu";
@@ -14,7 +15,7 @@ import { CreateNetworkForm } from "@/features/settings/Networks";
 import { useAccess } from "@/lib/access";
 import { cn } from "@/lib/utils";
 import { api, type CanvasPoint, type ServerTopology } from "@/api";
-import { buildGraph, nodeKey, shownEdges, untangle, type EdgeKind, type MapNode } from "./build";
+import { buildGraph, focusOn, nodeKey, shownEdges, untangle, type EdgeKind, type MapNode } from "./build";
 import { useCanvasEdits } from "./edit";
 import "./canvas.css";
 import { nodeTypes } from "./nodes";
@@ -52,6 +53,8 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
   };
   // The kinds of line turned off in the legend, for this visit.
   const [hidden, setHidden] = useState<EdgeKind[]>([]);
+  /** The card under the pointer. */
+  const [hovered, setHovered] = useState<string | null>(null);
   const [adding, setAdding] = useState<"project" | "network" | null>(null);
   const auth = useQuery({ queryKey: ["auth"], queryFn: api.authState, staleTime: Infinity });
   // The user's preferred view opens; the 3D button only switches this visit.
@@ -97,7 +100,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
   const onDragStop: OnNodeDrag<MapNode> = (_, __, dragged) => {
     const latest = new Map(dragged.map((n) => [n.id, n]));
     const { nodes: fitted, moved } = untangle(
-      nodes.map((n) => latest.get(n.id) ?? n),
+      nodes.map((n) => ({ ...n, position: latest.get(n.id)?.position ?? n.position })),
       (n) => (latest.has(n.id) ? 0 : 1),
     );
     setNodes(fitted);
@@ -112,6 +115,8 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
   };
 
   const lines = shownEdges(edges, selected, hidden).map(edits.withAccess);
+  // What the pointed (or opened) card is tied to stands out, the rest fades.
+  const shown = focusOn(nodes, lines, hovered ?? (panel ? selected : null));
   const opened = panel && nodes.find((n) => n.id === selected);
   const dark = resolvedTheme === "dark";
 
@@ -119,10 +124,12 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
   return (
     <div className={cn("flex flex-col overflow-hidden rounded-xl border", className)}>
       {/* Above the canvas, not over it: whatever its width, it covers no node and no other button. */}
-      <div className="flex flex-wrap items-center gap-3 border-b bg-card px-3 py-2">
-        <div className="max-sm:hidden">
-          <Legend hidden={hidden} onToggle={(kind) => setHidden(hidden.includes(kind) ? hidden.filter((k) => k !== kind) : [...hidden, kind])} />
-        </div>
+      <div className="flex flex-wrap items-center gap-3 px-3 py-2">
+        <Legend
+          hidden={hidden}
+          hint={canDraw ? "Drag a card's bottom dot onto a database or network, its pink dot onto a sign-in provider. Delete removes the selected line." : undefined}
+          onToggle={(kind) => setHidden(hidden.includes(kind) ? hidden.filter((k) => k !== kind) : [...hidden, kind])}
+        />
         <div className="ml-auto flex items-center gap-1">
           <Button
             variant={view3d ? "secondary" : "ghost"}
@@ -177,8 +184,10 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
       </div>
       <div className="relative min-h-0 flex-1">
         <ReactFlow
-          nodes={nodes}
-          edges={lines}
+          nodes={shown.nodes}
+          edges={shown.edges}
+          onNodeMouseEnter={(_, n) => setHovered(n.id)}
+          onNodeMouseLeave={() => setHovered(null)}
           nodeTypes={nodeTypes}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
@@ -207,14 +216,12 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
               </Suspense>
             </div>
           )}
-          <Background gap={20} size={1.5} />
-          {!view3d && <Controls showInteractive={false} />}
+          <Background gap={24} size={1} />
+          {!view3d && <Controls showInteractive={false} orientation="horizontal" />}
           {!view3d && <Overview />}
-          {(view3d || canDraw) && (
-            <Panel position="bottom-center" className="w-max max-w-[calc(100%-8rem)] rounded-md bg-card/80 px-2 py-1 text-center text-[11px] text-muted-foreground backdrop-blur max-sm:hidden">
-              {view3d
-                ? "Drag to pan, right-drag to turn, scroll to zoom. Click an object for its details. 3D again to edit."
-                : "Drag a bottom dot onto a database or network, a pink dot onto a sign-in provider. Delete removes the selected line."}
+          {view3d && (
+            <Panel position="bottom-center" className="w-max max-w-[calc(100%-8rem)] rounded-md px-2 py-1 text-center text-[11px] text-muted-foreground backdrop-blur max-sm:hidden">
+              Drag to pan, right-drag to turn, scroll to zoom. Click an object for its details. 3D again to edit.
             </Panel>
           )}
         </ReactFlow>
@@ -252,31 +259,43 @@ const legend: [EdgeKind, string][] = [
   ["tunnel", "Cloudflare tunnel"],
   ["port", "Direct port"],
   ["db", "Uses database"],
+  ["app", "Calls another app"],
   ["net", "On a network"],
   ["signin", "Signs in with (select one)"],
 ];
 
 /** What each line is; a click hides or shows its kind. */
-function Legend({ hidden, onToggle }: { hidden: EdgeKind[]; onToggle: (kind: EdgeKind) => void }) {
+function Legend({ hidden, hint, onToggle }: { hidden: EdgeKind[]; hint?: string; onToggle: (kind: EdgeKind) => void }) {
   return (
-    <ul className="-mx-1.5 flex flex-wrap gap-1 text-xs text-muted-foreground">
-      {legend.map(([kind, label]) => (
-        <li key={kind}>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-pressed={!hidden.includes(kind)}
-            title={hidden.includes(kind) ? "Show these lines" : "Hide these lines"}
-            onClick={() => onToggle(kind)}
-            className={cn("h-6 gap-1.5 px-1.5 text-xs font-normal", hidden.includes(kind) && "line-through opacity-50")}
-          >
-            <svg aria-hidden width="20" height="6" className={`h-1.5! w-5! map-legend-${kind}`}>
-              <path d="M0,3 H20" strokeWidth={2} />
-            </svg>
-            {label}
-          </Button>
-        </li>
-      ))}
-    </ul>
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="sm" className="text-muted-foreground">
+          <Spline data-icon="inline-start" />
+          Lines{hidden.length > 0 && ` (${legend.length - hidden.length}/${legend.length})`}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-64 space-y-2 p-2">
+        <ul className="space-y-0.5 text-xs text-muted-foreground">
+          {legend.map(([kind, label]) => (
+            <li key={kind}>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-pressed={!hidden.includes(kind)}
+                title={hidden.includes(kind) ? "Show these lines" : "Hide these lines"}
+                onClick={() => onToggle(kind)}
+                className={cn("h-7 w-full justify-start gap-2.5 px-2 text-xs font-normal", hidden.includes(kind) && "line-through opacity-50")}
+              >
+                <svg aria-hidden width="20" height="6" className={`h-1.5! w-5! map-legend-${kind}`}>
+                  <path d="M0,3 H20" strokeWidth={2} />
+                </svg>
+                {label}
+              </Button>
+            </li>
+          ))}
+        </ul>
+        {hint && <p className="border-t px-2 pt-2 text-xs text-muted-foreground">{hint}</p>}
+      </PopoverContent>
+    </Popover>
   );
 }
