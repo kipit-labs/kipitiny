@@ -164,15 +164,20 @@ test("a service's menu folds to icons, and stays so", async ({ page, phone, acco
   await newProject(page, account.project("menu"));
   await newApp(page, "web", "traefik/whoami:v1.10");
   const logs = page.getByRole("tab", { name: "Logs", exact: true });
-  await expect(logs).toHaveText("Logs");
-  await page.getByRole("button", { name: "Fold menu" }).click();
-  await expect(logs).toHaveText("");
+  // The text stays in the page, faded out, so that the menu can slide.
+  const shows = async (text: boolean) => {
+    await expect(logs.getByText("Logs")).toHaveCSS("opacity", text ? "1" : "0");
+    await expect.poll(async () => (await logs.boundingBox())!.width > 40).toBe(text);
+  };
+  await shows(true);
+  await page.getByRole("button", { name: "Fold menu", exact: true }).click();
+  await shows(false);
   await page.reload();
-  await expect(logs).toHaveText("");
+  await shows(false);
   await logs.click();
   await expect(page.getByRole("tabpanel", { name: "Logs" })).toBeVisible();
   await page.getByRole("button", { name: "Unfold menu" }).click();
-  await expect(logs).toHaveText("Logs");
+  await shows(true);
 });
 
 test("the About page updates the manager and follows it, like the sidebar", async ({ page, phone, account: _ }) => {
