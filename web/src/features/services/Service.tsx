@@ -46,7 +46,7 @@ import { EnvironmentCard } from "@/features/services/environment-card";
 import { ConnectionCard, ContainerRow } from "@/features/services/overview";
 import { SignInSection } from "@/features/sign-in/sign-in-card";
 import { StopImpact } from "@/features/services/stop-impact";
-import { ServiceTabs } from "@/features/services/service-tabs";
+import { ServiceTabs, serviceTabs } from "@/features/services/service-tabs";
 import { ServiceTerminal } from "@/features/services/service-terminal";
 
 /** The service's page; with sheet, the same content in the map's side sheet. */
@@ -71,7 +71,7 @@ export function Service({ sheet }: { sheet?: { id: string; onClose: (state?: unk
   const [selected, setSelected] = useState<string | null>(null);
   const unsaved = useUnsaved();
   const [deployingSaved, setDeployingSaved] = useState(false);
-  const [tab, setTab] = useTab(["overview", "deployments", "logs", "terminal", "data", "files", "objects", "environment", "jobs", "backups", "analytics", "errors", "settings"], "overview", sheet ? "service-tab" : "tab");
+  const [tab, setTab] = useTab(serviceTabs, "overview", sheet ? "service-tab" : "tab");
   const git = useProjectGit(service.data?.projectId ?? "");
   const gitManaged = !!git.data;
   const { can } = useAccess();
@@ -212,9 +212,6 @@ export function Service({ sheet }: { sheet?: { id: string; onClose: (state?: unk
       ["settings", "Settings", may("settings") || may("delete")],
     ] as const
   ).filter(([, , shown]) => shown);
-  // What the sheet, too narrow for all of them, keeps out of its menu.
-  const main = ["overview", "deployments", "logs", isDb ? "data" : "terminal", "environment", "settings"];
-
   return (
     <>
       {sheet ? (
@@ -354,8 +351,8 @@ export function Service({ sheet }: { sheet?: { id: string; onClose: (state?: unk
           </Card>
         </div>
 
-        <Tabs value={tab} onValueChange={setTab}>
-          <ServiceTabs tabs={tabs} main={sheet && main} tab={tab} onTab={setTab} />
+        <Tabs value={tab} onValueChange={setTab} orientation="vertical" className="max-md:flex-col *:data-[slot=tabs-content]:min-w-0">
+          <ServiceTabs tabs={tabs} tight={!!sheet} tab={tab} onTab={setTab} />
           <TabsContent value="overview" className="space-y-6">
             {sheet?.connections}
             {svc.containers.length > 0 && <ServiceUsageSection serviceId={svc.id} />}

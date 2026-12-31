@@ -70,7 +70,7 @@ const router = createBrowserRouter([
       { path: "preferences", element: <PreferencesPage /> },
       { path: "backups", element: <Backups /> },
       { path: "backups/:id", element: <Backup /> },
-      ...settingsPages.filter((p) => p.page).map((p) => ({ path: p.slug, element: <SettingsShell slug={p.slug} /> })),
+      ...settingsPages.map((p) => ({ path: p.slug, element: <SettingsShell slug={p.slug} /> })),
       { path: "servers/:id", element: <ServerPage /> },
       // Layout renders the invite page itself, signed in or not.
       { path: "invite", element: null },

@@ -4,7 +4,7 @@ description: Manage remote Docker hosts over SSH from one manager
 order: 10
 ---
 
-*Infrastructure › Servers* adds remote Docker hosts over SSH. The manager reaches the
+*Servers* adds remote Docker hosts over SSH. The manager reaches the
 remote Docker **socket** through an SSH channel (pure Go, no `ssh` binary, the
 daemon never listens on TCP) with its own ed25519 key, shown in the form to add
 to `authorized_keys`. The server's host key is pinned on first connection.

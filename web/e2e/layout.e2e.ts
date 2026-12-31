@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { firstDeploy, newApp, newProject, overlaps, settled, toast } from "./steps";
+import { firstDeploy, newApp, newProject, openTab, overlaps, settled, toast } from "./steps";
 
 test("on a phone the sidebar opens on demand and no page scrolls sideways", async ({ page, phone, account: _ }) => {
   test.skip(!phone, "phone layout");
@@ -51,6 +51,10 @@ test("on a phone an app's page leads back to its project, and a linked tab is in
   expect(new Set(buttons.map((b) => b.y)).size).toBe(1);
   expect(Math.max(...buttons.map((b) => b.x + b.width))).toBeLessThanOrEqual(width - 8);
 
+  // An app's own sections are in a picker, on the one a link names.
+  await page.goto(`${new URL(page.url()).pathname}?tab=logs`);
+  await expect(page.getByRole("combobox", { name: "Section" })).toHaveText("Logs");
+
   await page.getByRole("main").getByRole("link", { name: shop, exact: true }).click();
   await expect(page.getByRole("heading", { name: shop, level: 1 })).toBeVisible();
   await page.goto(`${new URL(page.url()).pathname}?tab=settings`);
@@ -61,7 +65,7 @@ test("on a phone an app's page leads back to its project, and a linked tab is in
 async function workingDir(page: Page, project: string, dir: string) {
   await newProject(page, project);
   await newApp(page, "web", "traefik/whoami:v1.10");
-  await page.getByRole("tab", { name: "Settings" }).click();
+  await openTab(page, "Settings");
   await page.getByRole("tab", { name: "Advanced" }).click();
   await page.getByLabel("Working directory").fill(dir);
   await page.getByRole("button", { name: "Save container settings" }).click();
@@ -109,8 +113,66 @@ test("the sidebar follows the download of an update", async ({ page, phone, acco
   await expect(bar).toBeHidden();
 
   update = { updating: false, error: "update to 99.0.0 failed: no space left on device" };
-  await expect(page.getByText("no space left on device")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Update now" })).toBeVisible();
+  await page.getByRole("link", { name: /^Update failed/ }).click();
+  await expect(page.getByRole("main").getByText("no space left on device")).toBeVisible();
+});
+
+test("the sidebar offers an update, whose dialog asks about what it does first", async ({ page, phone, account: _ }) => {
+  await page.route("**/api/status", async (route) => {
+    const response = await route.fetch();
+    const status = await response.json();
+    const notices = [{ version: "99.0.0", level: "warning", text: "Traefik restarts once." }];
+    await route.fulfill({ response, json: { ...status, update: { ...status.update, latest: "99.0.0", available: true, canApply: true, notices } } });
+  });
+  const checks = [
+    { id: "docker", state: "ok", detail: "It answers" },
+    { id: "backup", state: "warn", detail: "The last manager backup is 4 days old" },
+  ];
+  await page.route("**/api/update/preflight", (route) => route.fulfill({ json: { ready: true, checks } }));
+  await page.reload();
+  if (phone) await page.getByRole("button", { name: "Toggle sidebar" }).click();
+  await page.getByRole("button", { name: /^Update available/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Update to 99.0.0" });
+  await expect(dialog.getByText("No recent manager backup")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "1 other check passed" })).toBeVisible();
+  const update = dialog.getByRole("button", { name: "Update now" });
+  await expect(update).toBeDisabled();
+  await dialog.getByRole("checkbox", { name: "Now is a good time for this" }).click();
+  await expect(update).toBeEnabled();
+  await dialog.getByRole("link", { name: "Back up first" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/backups\?tab=manager/);
+});
+
+test("the sidebar's groups fold, and the shown page's is open", async ({ page, phone, account: _ }) => {
+  test.skip(phone, "a phone's sidebar closes at each page");
+  const access = page.getByRole("button", { name: "Access", exact: true });
+  const users = page.getByRole("link", { name: "Users", exact: true, disabled: false }); // not the breadcrumb
+  await expect(access).toHaveAttribute("aria-expanded", "false");
+  await expect(users).toHaveCount(0);
+  await access.click();
+  await users.click();
+  await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();
+  await page.reload();
+  await expect(users).toBeVisible();
+  await access.click();
+  await expect(users).toHaveCount(0);
+});
+
+test("a service's menu folds to icons, and stays so", async ({ page, phone, account }) => {
+  test.skip(phone, "a phone has a picker instead");
+  await newProject(page, account.project("menu"));
+  await newApp(page, "web", "traefik/whoami:v1.10");
+  const logs = page.getByRole("tab", { name: "Logs", exact: true });
+  await expect(logs).toHaveText("Logs");
+  await page.getByRole("button", { name: "Fold menu" }).click();
+  await expect(logs).toHaveText("");
+  await page.reload();
+  await expect(logs).toHaveText("");
+  await logs.click();
+  await expect(page.getByRole("tabpanel", { name: "Logs" })).toBeVisible();
+  await page.getByRole("button", { name: "Unfold menu" }).click();
+  await expect(logs).toHaveText("Logs");
 });
 
 test("the About page updates the manager and follows it, like the sidebar", async ({ page, phone, account: _ }) => {
@@ -131,7 +193,7 @@ test("the About page updates the manager and follows it, like the sidebar", asyn
   await page.goto("/about");
   const main = page.getByRole("main");
   await main.getByRole("button", { name: "Update now" }).click();
-  await page.getByRole("dialog", { name: "Update to 99.0.0?" }).getByRole("button", { name: "Update now" }).click();
+  await page.getByRole("dialog", { name: "Update to 99.0.0" }).getByRole("button", { name: "Update now" }).click();
   const bar = page.getByRole("progressbar", { name: "Image download" });
   await expect(main.getByRole("progressbar", { name: "Image download" })).toHaveAttribute("aria-valuenow", "25");
   await expect(main.getByRole("button", { name: "Update now" })).toHaveCount(0);

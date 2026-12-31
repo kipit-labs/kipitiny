@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { deployImage, newProject, sidebar } from "./steps";
+import { deployImage, newProject, openTab, sidebar } from "./steps";
 
 test("taking an app offline asks first, starting it doesn't", async ({ page, account }) => {
   const shop = account.project("shop");
@@ -51,7 +51,7 @@ test("taking an app offline asks first, starting it doesn't", async ({ page, acc
   await start.click();
   await expect(stop).toBeEnabled({ timeout: 30_000 });
 
-  await page.getByRole("tab", { name: "Settings" }).click();
+  await openTab(page, "Settings");
   const where = page.getByRole("tabpanel", { name: "General" }).getByRole("radio", { name: "Previews only" });
   await where.click();
   const previews = page.getByRole("alertdialog", { name: "Run web in previews only?" });

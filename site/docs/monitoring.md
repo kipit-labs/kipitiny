@@ -38,10 +38,10 @@ an event when one runs out of room:
 - **Disk low** (`server.disk_low`): less than **10%** free for a minute on the
   filesystem holding a server's Docker data (images, containers, volumes),
   then `server.disk_ok` once there is more again. Clean up in
-  [System › Cleanup](/docs/cleanup) or grow the disk.
+  [Infrastructure › Cleanup](/docs/cleanup) or grow the disk.
 
 The thresholds apply to every service and server; change them in
-*Integrations › Notifications › Resource alerts*. Limits are set per service in
+*Alerts › Notifications › Resource alerts*. Limits are set per service in
 the compose file (`mem_limit`, `cpus`; see [Compose](/docs/compose)). Like
 service health, the alert state is kept in memory: after a manager restart an
 ongoing problem is reported again.
@@ -86,7 +86,7 @@ a project synced from git can only set it there.
 
 ## Status page
 
-*Integrations › Status page* (admins) publishes a page on a domain of its own,
+*Alerts › Status page* (admins) publishes a page on a domain of its own,
 such as `status.example.com`, that tells anyone whether your apps are up. No
 sign-in, no script, nothing to deploy.
 
@@ -108,7 +108,7 @@ serves it: when the manager's server is down, so is the page.
 
 ## Email
 
-*Integrations › Email* sets the SMTP servers kipitiny sends email through, its
+*Alerts › Email* sets the SMTP servers kipitiny sends email through, its
 email providers: your provider's relay (Amazon SES, Postmark, Resend, Gmail,
 Office 365…), not a mail server of its own. Saving checks that kipitiny can
 connect and sign in; **Send a test** mails an address you type.
@@ -145,7 +145,7 @@ credentials and is never shown again.
 
 ## Notifications
 
-*Integrations › Notifications* sends events to channels. A channel is either:
+*Alerts › Notifications* sends events to channels. A channel is either:
 
 - a **Discord** webhook (`https://discord.com/api/webhooks/…`);
 - **Email** to one or more recipients (comma-separated), through one of the
@@ -185,7 +185,7 @@ A push channel shows its events as notifications on every device where an
 admin turned them on, like an app's, even with the manager closed. Members
 get none, since events are about every project.
 
-1. In *Integrations › Notifications*, add a **Push** channel and pick its events.
+1. In *Alerts › Notifications*, add a **Push** channel and pick its events.
 2. On each device, open *Account › Push notifications*, choose **Turn on for
    this device** and allow notifications when the browser asks.
 

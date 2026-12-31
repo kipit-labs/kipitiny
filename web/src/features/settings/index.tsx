@@ -1,10 +1,9 @@
-import { Activity, Bell, BookOpen, ChartNoAxesColumn, Brush, Fingerprint, GitFork, HardDrive, Globe, Info, KeyRound, KeySquare, LogIn, Mail, Network, Package, Palette, ScrollText, Server, Users, type LucideIcon } from "lucide-react";
+import { Activity, Bell, ChartNoAxesColumn, Brush, Fingerprint, GitFork, HardDrive, Globe, Info, KeyRound, KeySquare, LogIn, Mail, Network, Package, Palette, ScrollText, Server, Users, type LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import type { Feature } from "@/api";
 import { EmptyState } from "@kipit-labs/kipitidy/empty-state";
 import { SignInProviders } from "@/features/sign-in/SignInProviders";
 import { useAccess } from "@/lib/access";
-import { docsUrl } from "@/lib/docs";
 import { Version } from "./About";
 import { Analytics } from "./Analytics";
 import { Appearance } from "./Appearance";
@@ -25,8 +24,9 @@ import { Storage } from "./Storage";
 import { TokensPage } from "./Tokens";
 import { UsersPage } from "./Users";
 
-export const settingsGroups = ["Infrastructure", "Integrations", "Access", "System"] as const;
-type SettingsGroup = (typeof settingsGroups)[number];
+export const settingsGroups = ["Infrastructure", "Connections", "Alerts", "Access", "System"] as const;
+/** "Main" pages are listed with the everyday ones, above the groups that fold. */
+type SettingsGroup = "Main" | (typeof settingsGroups)[number];
 
 type SettingsPage = {
   slug: string;
@@ -36,13 +36,14 @@ type SettingsPage = {
   icon: LucideIcon;
   /** Who sees it besides admins: members with this feature, or every user; nobody else when absent. */
   access?: Feature | "everyone";
-} & ({ page: ComponentType; href?: never } | { href: (version?: string) => string; page?: never });
+  page: ComponentType;
+};
 
 export const settingsPages: SettingsPage[] = [
   {
     slug: "servers",
     access: "servers",
-    group: "Infrastructure",
+    group: "Main",
     label: "Servers",
     icon: Server,
     page: Servers,
@@ -66,7 +67,7 @@ export const settingsPages: SettingsPage[] = [
   {
     slug: "storage",
     access: "storage",
-    group: "Integrations",
+    group: "Connections",
     label: "Storage",
     icon: HardDrive,
     page: Storage,
@@ -74,7 +75,7 @@ export const settingsPages: SettingsPage[] = [
   {
     slug: "git-providers",
     access: "git-providers",
-    group: "Integrations",
+    group: "Connections",
     label: "Git providers",
     icon: GitFork,
     page: GitProviders,
@@ -82,7 +83,7 @@ export const settingsPages: SettingsPage[] = [
   {
     slug: "registries",
     access: "registries",
-    group: "Integrations",
+    group: "Connections",
     label: "Registries",
     icon: Package,
     page: Registries,
@@ -90,7 +91,7 @@ export const settingsPages: SettingsPage[] = [
   {
     slug: "password-managers",
     access: "secret-providers",
-    group: "Integrations",
+    group: "Connections",
     label: "Password managers",
     icon: KeyRound,
     page: PasswordManagers,
@@ -98,7 +99,7 @@ export const settingsPages: SettingsPage[] = [
   {
     slug: "sign-in-providers",
     access: "sign-in-providers",
-    group: "Integrations",
+    group: "Connections",
     label: "Sign-in providers",
     icon: Fingerprint,
     page: SignInProviders,
@@ -114,28 +115,28 @@ export const settingsPages: SettingsPage[] = [
   {
     slug: "notifications",
     access: "notifications",
-    group: "Integrations",
+    group: "Alerts",
     label: "Notifications",
     icon: Bell,
     page: Notifications,
   },
   {
     slug: "email",
-    group: "Integrations",
+    group: "Alerts",
     label: "Email",
     icon: Mail,
     page: Email,
   },
   {
     slug: "analytics",
-    group: "Integrations",
+    group: "Main",
     label: "Analytics",
     icon: ChartNoAxesColumn,
     page: Analytics,
   },
   {
     slug: "status-page",
-    group: "Integrations",
+    group: "Alerts",
     label: "Status page",
     icon: Activity,
     page: StatusPage,
@@ -149,18 +150,10 @@ export const settingsPages: SettingsPage[] = [
   },
   {
     slug: "cleanup",
-    group: "System",
+    group: "Infrastructure",
     label: "Cleanup",
     icon: Brush,
     page: Cleanup,
-  },
-  {
-    slug: "docs",
-    access: "everyone",
-    group: "System",
-    label: "Docs",
-    icon: BookOpen,
-    href: docsUrl,
   },
   {
     slug: "users",

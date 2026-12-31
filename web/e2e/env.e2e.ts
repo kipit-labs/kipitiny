@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { firstDeploy, newApp, newProject, sidebar } from "./steps";
+import { firstDeploy, newApp, newProject, openTab, sidebar } from "./steps";
 
 const SECRET = "s3cret-e2e-value";
 
@@ -21,7 +21,7 @@ test("add a variable and a secret, deploy, and the app gets both", async ({ page
   await newProject(page, account.project("env"));
   await newApp(page, "web", "nginx:1.29-alpine");
 
-  await page.getByRole("tab", { name: "Environment" }).click();
+  await openTab(page, "Environment");
   const env = page.getByRole("tabpanel", { name: "Environment" });
   await addEntry(page, "Variable", "GREETING", "hello from e2e");
   await addEntry(page, "Secret", "API_TOKEN", SECRET);
@@ -40,14 +40,14 @@ test("add a variable and a secret, deploy, and the app gets both", async ({ page
   await expect(env.getByRole("textbox", { name: "Environment" })).not.toHaveValue(new RegExp(SECRET));
 
   // The app prints its environment as it starts.
-  await page.getByRole("tab", { name: "Settings" }).click();
+  await openTab(page, "Settings");
   await page.getByRole("tab", { name: "Advanced" }).click();
   await page.getByRole("tabpanel", { name: "Advanced" }).getByLabel("Command").fill(`sh -c 'env; exec nginx -g "daemon off;"'`);
   await page.getByRole("button", { name: "Save container settings" }).click();
   await expect(page.getByText("Container settings saved")).toBeVisible();
   await firstDeploy(page);
 
-  await page.getByRole("tab", { name: "Logs" }).click();
+  await openTab(page, "Logs");
   const logs = page.getByRole("tabpanel", { name: "Logs" });
   await expect(logs.getByText("GREETING=hello from e2e")).toBeVisible();
   await expect(logs.getByText(`API_TOKEN=${SECRET}`)).toBeVisible();
@@ -59,7 +59,7 @@ test("show a saved secret, rename it with its value, and find who saw it in the 
   const shared = await page.request.put(`/api${new URL(page.url()).pathname}/env`, { data: { env: { HOST: "db.internal" }, secrets: [] } });
   expect(shared.ok(), await shared.text()).toBeTruthy();
   await newApp(page, "web", "nginx:1.29-alpine");
-  await page.getByRole("tab", { name: "Environment" }).click();
+  await openTab(page, "Environment");
   const env = page.getByRole("tabpanel", { name: "Environment" });
   const name = (key: string) => env.getByRole("textbox", { name: `Name of ${key}`, exact: true });
   const value = (key: string) => env.getByRole("textbox", { name: `Value of ${key}`, exact: true });

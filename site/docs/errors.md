@@ -14,8 +14,7 @@ container.
 
 ## Turning it on
 
-1. Turn [analytics](/docs/analytics#turning-it-on) on in **Integrations ›
-   Analytics**: its domain also receives the errors.
+1. Turn [analytics](/docs/analytics#turning-it-on) on in **Analytics**: its domain also receives the errors.
 2. In an app's **Settings › Networking**, turn on **Error tracking** (or set
    `errors: true` in its [`x-kipitiny`](/docs/compose#x-kipitiny-per-service) block).
    The app gets its own **DSN**, the address its SDK reports to:

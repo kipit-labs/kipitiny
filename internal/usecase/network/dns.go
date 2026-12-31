@@ -321,7 +321,7 @@ func (c *Network) publicIP(ctx context.Context, sv domain.Server) (string, error
 	}
 	ip, err := detectPublicIP(ctx, sv)
 	if err != nil {
-		return "", fmt.Errorf("can't tell %s's public IP (%w): set it in Infrastructure › Servers", sv.Name, err)
+		return "", fmt.Errorf("can't tell %s's public IP (%w): set it on the Servers page", sv.Name, err)
 	}
 	s.mu.Lock()
 	if s.ips == nil {

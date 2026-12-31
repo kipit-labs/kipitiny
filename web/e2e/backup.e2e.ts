@@ -1,11 +1,11 @@
 import type { Page } from "@playwright/test";
 
 import { PASSWORD, adminAPI, expect, otherPage, test } from "./fixtures";
-import { newProject } from "./steps";
+import { newProject, openTab } from "./steps";
 
 /** Runs SQL in the open database's console, in write mode when it changes data. */
 async function sql(page: Page, query: string, write = false) {
-  await page.getByRole("tab", { name: "Data" }).click();
+  await openTab(page, "Data");
   const panel = page.getByRole("tabpanel", { name: "Data" });
   await panel.getByRole("radio", { name: "Console" }).click();
   const writes = panel.getByRole("radio", { name: "Allow writes" });
@@ -33,7 +33,7 @@ test("back up a database, lose a row, restore it", async ({ page, account }) => 
   await sql(page, "create table orders (item text); insert into orders values ('boots');", true);
   await expect(page.getByRole("tabpanel", { name: "Data" }).getByRole("button", { name: /^Run/ })).toBeEnabled();
 
-  await page.getByRole("tab", { name: "Backups" }).click();
+  await openTab(page, "Backups");
   // The daily schedule the form offered.
   await expect(page.getByRole("tabpanel", { name: "Backups" }).getByText("Daily at 03:00 UTC → Local disk")).toBeVisible();
   await expect(page.getByText("keep 7 daily, 4 weekly, 6 monthly")).toBeVisible();
@@ -47,7 +47,7 @@ test("back up a database, lose a row, restore it", async ({ page, account }) => 
   const lost = await sql(page, "select count(*) as left from orders;");
   await expect(lost.getByRole("cell", { name: "0", exact: true })).toBeVisible();
 
-  await page.getByRole("tab", { name: "Backups" }).click();
+  await openTab(page, "Backups");
   await page.getByRole("tabpanel", { name: "Backups" }).getByRole("link").first().click();
   await page.getByRole("button", { name: "Restore", exact: true }).click();
   const confirm = page.getByRole("alertdialog", { name: /^Restore the backup of .*\d:\d\d/ });
@@ -74,7 +74,7 @@ test("go back to the moment before a row was lost", async ({ page, account }) =>
   await form.getByRole("button", { name: "Create & deploy" }).click();
   await expect(page.getByRole("main").getByText("healthy", { exact: true })).toBeVisible({ timeout: 90_000 });
 
-  await page.getByRole("tab", { name: "Backups" }).click();
+  await openTab(page, "Backups");
   const recovery = page.getByRole("region", { name: "Point-in-time recovery" });
   await recovery.getByRole("button", { name: "Turn on" }).click();
   await page.getByRole("dialog", { name: "Turn on point-in-time recovery" }).getByRole("button", { name: "Turn on" }).click();
@@ -87,7 +87,7 @@ test("go back to the moment before a row was lost", async ({ page, account }) =>
   await sql(page, "select pg_sleep(1.1); delete from entries;", true);
   await expect((await sql(page, "select count(*) as left from entries;")).getByRole("cell", { name: "0", exact: true })).toBeVisible();
 
-  await page.getByRole("tab", { name: "Backups" }).click();
+  await openTab(page, "Backups");
   await recovery.getByRole("button", { name: "Go back to…" }).click();
   const dialog = page.getByRole("dialog");
   const time = await page.evaluate((iso) => new Date(iso).toTimeString().slice(0, 8), moment.toISOString());
@@ -129,7 +129,7 @@ test("schedule backups with a preset, then on a cron of one's own", async ({ pag
   await form.getByRole("switch", { name: "Back up every day" }).click();
   await form.getByRole("button", { name: "Create & deploy" }).click();
   await expect(page.getByRole("main").getByText("healthy", { exact: true })).toBeVisible({ timeout: 90_000 });
-  await page.getByRole("tab", { name: "Backups" }).click();
+  await openTab(page, "Backups");
   const backups = page.getByRole("tabpanel", { name: "Backups" });
   await expect(backups.getByText("No schedule: this service is only backed up manually.")).toBeVisible();
 

@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
-import { deployImage, newProject, sidebar } from "./steps";
+import { deployImage, newProject, openTab, sidebar, tabNames } from "./steps";
 
 // Every page and every tab, opened once: a render error shows the router's error page instead of throwing, so the
 // page fixture's uncaught-error check alone wouldn't see it. The journeys test what pages do; this, that they open.
@@ -13,13 +13,11 @@ async function renders(page: Page, where: Locator) {
   await expect(page.getByRole("heading", { name: "Unexpected Application Error!" })).toHaveCount(0);
 }
 
-/** Opens every tab of the page's first tab list, in order. */
+/** Opens every section of the open service, or every tab of the open project, in order. */
 async function everyTab(page: Page, skip: string[] = []) {
-  const tabs = page.getByRole("main").getByRole("tablist").first().getByRole("tab");
-  await expect(tabs.first()).toBeVisible();
-  for (const name of await tabs.allInnerTexts()) {
+  for (const name of await tabNames(page)) {
     if (skip.includes(name)) continue;
-    await page.getByRole("main").getByRole("tablist").first().getByRole("tab", { name, exact: true }).click();
+    await openTab(page, name);
     await renders(page, page.getByRole("tabpanel", { name, exact: true }));
   }
   // On a phone the tab list scrolls, not the page.
@@ -95,7 +93,7 @@ for (const title of ["PostgreSQL", "MySQL", "MongoDB", "Redis"]) {
     await newDatabase(page, title);
     await everyTab(page, ["Terminal"]);
     // The data tab opens on its browser; the console is the backup journey's.
-    await page.getByRole("tab", { name: "Data", exact: true }).click();
+    await openTab(page, "Data");
     const data = page.getByRole("tabpanel", { name: "Data" });
     await data.getByRole("radio", { name: "Browse" }).click();
     await renders(page, data);

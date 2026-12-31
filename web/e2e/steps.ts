@@ -2,14 +2,51 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect } from "./fixtures";
 
-/** Follows a sidebar link, opening the sidebar first where it's collapsed (on a phone). */
+/** The folding group of the sidebar each page opened by the tests is in. */
+const groups: Record<string, string> = {
+  Cleanup: "Infrastructure",
+  "Sign-in providers": "Connections",
+  "Status page": "Alerts",
+  Users: "Access",
+  "API tokens & MCP": "Access",
+  "Audit log": "Access",
+};
+
+/** Follows a sidebar link, opening the sidebar first where it's collapsed (on a phone), then the group it's in. */
 export async function sidebar(page: Page, name: string | RegExp) {
   const nav = page.getByRole("link", { name, exact: true, disabled: false }).or(page.getByRole("button", { name }));
+  const group = page.getByRole("button", { name: groups[String(name)] ?? "Infrastructure", exact: true });
   const toggle = page.getByRole("button", { name: "Toggle sidebar" });
   // The layout first: counting links on a page still loading would collapse a desktop's open sidebar.
   await expect(toggle).toBeVisible();
-  if (!(await nav.filter({ visible: true }).count())) await toggle.click();
+  if (!(await nav.or(group).filter({ visible: true }).count())) await toggle.click();
+  if (groups[String(name)] && (await group.getAttribute("aria-expanded")) === "false") await group.click();
   await nav.filter({ visible: true }).first().click();
+}
+
+/** The picker a phone has instead of the menu at a service's side. */
+const picker = (within: Page | Locator) => within.getByRole("combobox", { name: "Section" });
+
+/** Opens a section of the open service, or a tab of the open project. */
+export async function openTab(page: Page, name: string, within: Page | Locator = page) {
+  const tab = within.getByRole("tab", { name, exact: true });
+  await expect(picker(within).or(tab).first()).toBeVisible();
+  if (await picker(within).isVisible()) {
+    await picker(within).click();
+    await page.getByRole("option", { name, exact: true }).click();
+  } else await tab.click();
+}
+
+/** The names of the open service's sections, or of the open project's tabs, in order. */
+export async function tabNames(page: Page) {
+  const tabs = page.getByRole("main").getByRole("tablist").first().getByRole("tab");
+  await expect(picker(page).or(tabs).first()).toBeVisible();
+  if (!(await picker(page).isVisible())) return tabs.allInnerTexts();
+  await picker(page).click();
+  const names = await page.getByRole("option").allInnerTexts();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("option")).toHaveCount(0);
+  return names;
 }
 
 /** Creates a project from the Projects page and opens it. */

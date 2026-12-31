@@ -344,9 +344,9 @@ func (c *Identity) ResolveSecrets(ctx context.Context, refs []string) (map[strin
 		}
 		if conn == nil {
 			if _, name, ok := strings.Cut(scheme, "+"); ok {
-				return nil, fmt.Errorf("%s has no connection named %s (Integrations › Password managers)", k.info.Name, name)
+				return nil, fmt.Errorf("%s has no connection named %s (Connections › Password managers)", k.info.Name, name)
 			}
-			return nil, fmt.Errorf("%s isn't connected (Integrations › Password managers)", k.info.Name)
+			return nil, fmt.Errorf("%s isn't connected (Connections › Password managers)", k.info.Name)
 		}
 		name := c.secretConnectionView(*conn).label()
 		p := c.secretProvider(k, conn.Name)

@@ -136,7 +136,7 @@ func (c *Projects) GitHubAppInstalled(ctx context.Context, installationID int64,
 				return p.ID, nil
 			}
 		}
-		return "", fmt.Errorf("%w: unknown installation; connect it from Integrations › Git providers", ErrInvalid)
+		return "", fmt.Errorf("%w: unknown installation; connect it from Connections › Git providers", ErrInvalid)
 	}
 	flow, err := c.takeGitFlow(state, gitStepInstall)
 	if err != nil {

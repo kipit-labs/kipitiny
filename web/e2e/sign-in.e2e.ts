@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import type { Locator } from "@playwright/test";
 
 import { expect, test as base } from "./fixtures";
-import { sidebar, toast } from "./steps";
+import { openTab, sidebar, toast } from "./steps";
 
 type Kipitid = {
   /** Its URL, which the manager next to this process reaches. */
@@ -89,11 +89,11 @@ test("link an app kipitiny doesn't know, with the settings its documentation giv
   await expect(main.getByRole("switch", { name: `Only sign in with ${id}` })).toBeChecked();
   expect(kipitid.lastClient).toMatchObject({ profile: "oidc", redirectURIs: [`https://${rss}.localhost:8443/oauth2/callback`] });
   await toast(page, `${rss} is linked to ${id}`);
-  await page.getByRole("tab", { name: "Environment" }).click();
+  await openTab(page, "Environment");
   await expect(main.getByText("Set by sign-in")).toHaveCount(3);
 
   // Not a kipit app: it runs without its provider, so a plain confirmation unlinks it.
-  await page.getByRole("tab", { name: "Overview" }).click();
+  await openTab(page, "Overview");
   await main.getByRole("button", { name: "Unlink" }).click();
   await page.getByRole("alertdialog", { name: `Unlink ${rss} from ${id}?` }).getByRole("button", { name: "Unlink" }).click();
   await expect(main.getByRole("button", { name: "Link to a provider" })).toBeVisible();
@@ -261,7 +261,7 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   await only.click();
   await expect(only).toBeChecked();
   await toast(page, `${id} is the only way in`);
-  await page.getByRole("tab", { name: "Environment" }).click();
+  await openTab(page, "Environment");
   await expect(main.getByText("Set by sign-in")).toHaveCount(3);
   await expect(main.getByRole("textbox", { name: "Name of KIPITCHAT_LOCAL_LOGIN" })).toBeVisible();
   await expect(main.getByRole("textbox", { name: "Name of KIPITCHAT_OIDC_ISSUER" })).toHaveCount(0);
@@ -283,7 +283,7 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   await expect(main.getByRole("button", { name: "Link", exact: true })).toBeVisible();
   expect([...kipitid.clients]).toEqual([]);
   await toast(page, `${chat} no longer signs in with ${id}`);
-  await page.getByRole("tab", { name: "Environment" }).click();
+  await openTab(page, "Environment");
   await expect(main.getByText("No variables or secrets yet.")).toBeVisible();
 
   // The providers page links apps of every project, once unlinking has redeployed this one: until then it is refused, and
@@ -329,5 +329,5 @@ test("link an app to a sign-in provider, make it the only way in, then unlink it
   const failed = main.getByRole("alert").filter({ hasText: `no one can sign in with ${id}` });
   await expect(failed).toBeVisible({ timeout: 30_000 });
   await failed.getByRole("link", { name: "See the deployment" }).click();
-  await expect(page.getByRole("tab", { name: "Deployments" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "Deployments" })).toBeVisible();
 });

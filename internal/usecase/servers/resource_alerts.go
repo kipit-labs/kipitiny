@@ -180,7 +180,7 @@ func (c *Servers) alertResources(ctx context.Context, now time.Time, svcs map[st
 			}
 			fields := []notify.Field{{Name: "Server", Value: name}, {Name: "Free", Value: fmt.Sprintf("%.1f%% of %s", a.percent, bytesIEC(uint64(a.limit)))}}
 			e := notify.Event{Type: a.event, Level: notify.Error, Title: name + " is running out of disk space",
-				Message: fmt.Sprintf("Less than %d%% free on the filesystem holding Docker's data. Clean up in System › Cleanup, or grow the disk.", th.DiskFreePercent), Fields: fields}
+				Message: fmt.Sprintf("Less than %d%% free on the filesystem holding Docker's data. Clean up in Infrastructure › Cleanup, or grow the disk.", th.DiskFreePercent), Fields: fields}
 			if a.event == domain.EventDiskOK {
 				e.Level, e.Title, e.Message = notify.Success, name+" has disk space again", fmt.Sprintf("Back above %d%% free.", th.DiskFreePercent)
 			}

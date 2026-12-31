@@ -32,7 +32,7 @@ const (
 
 // ErrNoEmail is returned when something should be emailed but no email
 // provider is set up.
-var ErrNoEmail = fmt.Errorf("%w: email isn't set up; add an email provider in Integrations › Email", domain.ErrInvalid)
+var ErrNoEmail = fmt.Errorf("%w: email isn't set up; add an email provider in Alerts › Email", domain.ErrInvalid)
 
 // EmailView lists the providers, passwords masked, and the one invites use.
 type EmailView struct {
@@ -211,7 +211,7 @@ func (c *Monitoring) emailProvider(ctx context.Context, id string) (domain.Email
 	if id != "" {
 		p, err := c.store.GetEmailProvider(ctx, id)
 		if errors.Is(err, domain.ErrNotFound) {
-			return p, fmt.Errorf("%w: the email provider was removed; pick another in Integrations › Notifications", domain.ErrInvalid)
+			return p, fmt.Errorf("%w: the email provider was removed; pick another in Alerts › Notifications", domain.ErrInvalid)
 		}
 		return p, err
 	}
