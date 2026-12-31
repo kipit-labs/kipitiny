@@ -103,12 +103,17 @@ test("a service opens beside the map: in the address, closed by Back or Escape, 
   const card = map.getByText("traefik/whoami:v1.10");
   const sheet = map.getByRole("complementary", { name: "web" });
 
+  const at = async () => Math.round((await card.boundingBox())!.x);
+  await settled(card);
+  const before = await at();
   await card.click();
   await expect(sheet.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
   await expect(page).toHaveURL(new RegExp(`[?&]service=${id}`));
   await page.goBack();
   await expect(sheet).toHaveCount(0);
   await expect(card).toBeVisible();
+  // The map moved to keep the card in sight, and back.
+  await expect.poll(at).toBe(before);
 
   // A reload keeps the service and its tab.
   await card.click();

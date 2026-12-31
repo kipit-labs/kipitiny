@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Background, Controls, getNodesBounds, MiniMap, Panel, ReactFlow, ReactFlowProvider, useEdgesState, useNodesState, useNodesInitialized, useReactFlow, useStore, useStoreApi, type Edge, type Node, type OnNodeDrag } from "@xyflow/react";
+import { Background, Controls, getNodesBounds, MiniMap, Panel, ReactFlow, ReactFlowProvider, useEdgesState, useNodesState, useNodesInitialized, useReactFlow, useStore, useStoreApi, type Edge, type Node, type OnNodeDrag, type Viewport } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { Box, FolderPlus, Network, Plus, RotateCcw, Spline } from "lucide-react";
 import { useTheme } from "next-themes";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type RefObject } from "react";
 import { useSearchParams } from "react-router";
 import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Button } from "@kipit-labs/kipitidy/button";
@@ -75,6 +75,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
   const [hidden, setHidden] = useState<EdgeKind[]>([]);
   /** The card under the pointer. */
   const [hovered, setHovered] = useState<string | null>(null);
+  const moved = useRef(false);
   const [adding, setAdding] = useState<"project" | "network" | null>(null);
   const auth = useQuery({ queryKey: ["auth"], queryFn: api.authState, staleTime: Infinity });
   // The user's preferred view opens; the 3D button only switches this visit.
@@ -215,6 +216,9 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
           onNodeDragStop={onDragStop}
           onNodeClick={(_, n) => select(n.id)}
           onPaneClick={() => setSelected(null)}
+          onMoveStart={(e) => {
+            if (e) moved.current = true; // by hand: without an event, it is the code
+          }}
           isValidConnection={edits.isValidConnection}
           onConnect={edits.onConnect}
           onConnectEnd={edits.onConnectEnd}
@@ -229,7 +233,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
           minZoom={0.1}
           proOptions={{ hideAttribution: true }}
         >
-          <KeepInSight id={sheet ? `svc:${openId}` : null} />
+          <KeepInSight id={sheet ? `svc:${openId}` : null} moved={moved} />
           {view3d && (
             // Over the flat map, under its panels.
             <div className="absolute inset-0 z-[5] bg-background">
@@ -258,15 +262,23 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
   );
 }
 
-/** Brings the service just opened into the part of the map its sheet leaves free. */
-function KeepInSight({ id }: { id: string | null }) {
+/** Brings the service just opened into the part of the map its sheet leaves free, and the map back once closed, unless moved by hand meanwhile. */
+function KeepInSight({ id, moved }: { id: string | null; moved: RefObject<boolean> }) {
+  const before = useRef<Viewport | null>(null);
   const flow = useReactFlow();
   const store = useStoreApi();
   // Before that, the map's first fit would undo the move.
   const ready = useNodesInitialized();
   useEffect(() => {
-    const n = id && ready && flow.getInternalNode(id);
+    if (!id) {
+      if (before.current && !moved.current) void flow.setViewport(before.current, { duration: 300 });
+      before.current = null;
+      return;
+    }
+    const n = ready && flow.getInternalNode(id);
     if (!n) return;
+    if (!before.current || moved.current) before.current = flow.getViewport();
+    moved.current = false;
     const { width, height } = store.getState();
     const { x, y } = n.internals.positionAbsolute;
     const zoom = Math.min(Math.max(flow.getZoom(), 0.7), 1);
@@ -274,7 +286,7 @@ function KeepInSight({ id }: { id: string | null }) {
     const free = width - Math.min(width * 0.62, 896);
     void flow.setViewport({ x: free / 2 - (x + (n.width ?? 0) / 2) * zoom, y: height / 2 - (y + (n.height ?? 0) / 2) * zoom, zoom }, { duration: 300 });
     // Once per service: after that the map is the user's to move.
-  }, [id, ready, flow, store]);
+  }, [id, ready, flow, store, moved]);
   return null;
 }
 
