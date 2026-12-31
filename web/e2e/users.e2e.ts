@@ -68,6 +68,12 @@ test("invite a member to view one project: they see only it, read-only", async (
     await expect(member.getByText("HTTP routing")).toBeVisible();
     await expect(member.getByText(/^Drag a card's bottom dot/)).toHaveCount(0);
     await member.keyboard.press("Escape");
+    await main.getByText("web", { exact: true }).click({ button: "right" });
+    const menu = member.getByRole("menu");
+    await expect(menu.getByRole("menuitem", { name: "Logs" })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: /^(Terminal|Settings|Deploy|Restart|Stop)$/ })).toHaveCount(0);
+    await member.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
     await main.getByText("web", { exact: true }).click();
     const details = main.getByRole("complementary", { name: "web" });
     await expect(details.getByRole("link", { name: "Open the full page" })).toBeVisible();
