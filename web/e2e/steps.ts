@@ -40,6 +40,8 @@ export async function openTab(page: Page, name: string, within: Page | Locator =
   if (await picker(within).isVisible()) {
     await picker(within).click();
     await page.getByRole("option", { name, exact: true }).click();
+    // Text typed while the section still renders is lost.
+    await expect(page.getByRole("option")).toHaveCount(0);
   } else await tab.click();
 }
 
