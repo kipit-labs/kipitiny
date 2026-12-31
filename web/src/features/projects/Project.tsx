@@ -1,3 +1,4 @@
+import { ProjectLogs } from "./project-logs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, Construction, Database, GitBranch, GitPullRequestArrow, Layers, Trash2, TriangleAlert } from "lucide-react";
 import { lazy, Suspense, useEffect } from "react";
@@ -41,7 +42,7 @@ export function Project() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const project = useQuery({ queryKey: ["project", id], queryFn: () => api.project(id) });
-  const [tab, setTab] = useTab(["services", "map", "environment", "git", "previews", "settings"], "services");
+  const [tab, setTab] = useTab(["services", "map", "logs", "environment", "git", "previews", "settings"], "services");
   const git = useProjectGit(id);
   const gitManaged = !!git.data;
   const { can } = useAccess();
@@ -207,6 +208,7 @@ export function Project() {
           <TabsList variant="line" className="max-w-full justify-start overflow-x-auto overflow-y-hidden pb-1.5 [scrollbar-width:none]">
             <TabsTrigger value="services">Services</TabsTrigger>
             <TabsTrigger value="map">Map</TabsTrigger>
+            <TabsTrigger value="logs">Logs</TabsTrigger>
             <TabsTrigger value="environment">Environment</TabsTrigger>
             {may("git") && !parentId && <TabsTrigger value="git">Git</TabsTrigger>}
             {project.data && !parentId && <TabsTrigger value="previews">Previews</TabsTrigger>}
@@ -243,6 +245,9 @@ export function Project() {
           </TabsContent>
           <TabsContent value="map" className="space-y-6">
             {tab === "map" && <ProjectMap projectId={id} />}
+          </TabsContent>
+          <TabsContent value="logs">
+            {tab === "logs" && services.data && <ProjectLogs key={id} projectId={id} name={project.data?.name ?? id} services={services.data} />}
           </TabsContent>
           <TabsContent value="environment" className="space-y-6">
             {project.data && <SharedVariables key={project.data.id} project={project.data} canEdit={may("env")} />}

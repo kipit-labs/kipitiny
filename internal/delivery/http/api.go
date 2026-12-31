@@ -80,6 +80,7 @@ func New(c *app.App, log *slog.Logger) *API {
 	handle("POST /api/projects/{id}/git/sync", a.syncProjectGit)
 	handle("POST /api/hooks/projects/{id}", a.gitHook)
 	handle("GET /api/projects/{id}/topology", a.topology)
+	handle("GET /api/projects/{id}/logs", a.streamProjectLogs)
 	handle("GET /api/projects/{id}/previews", a.listPreviews)
 	handle("PUT /api/projects/{id}/previews/{name}", a.deployPreview)
 	handle("DELETE /api/projects/{id}/previews/{name}", a.closePreview)

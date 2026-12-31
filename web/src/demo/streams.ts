@@ -1,4 +1,4 @@
-import { demoService } from "./backend";
+import { demoProjectServices, demoService } from "./backend";
 
 /*
  * The two things the UI reads without fetch: service logs (EventSource) and
@@ -39,7 +39,7 @@ function logLine(kind: string, image: string, at: Date): string {
   return JSON.stringify({ level: "info", time: iso, msg: route, status: route.startsWith("POST /v1/sessions") && Math.random() < 0.2 ? 401 : 200, ms: 2 + Math.floor(Math.random() * 40) });
 }
 
-const isLogs = (url: URL) => /\/api\/services\/[^/]+\/logs$/.test(url.pathname);
+const isLogs = (url: URL) => /\/api\/(services|projects)\/[^/]+\/logs$/.test(url.pathname);
 
 /** An EventSource whose messages are generated log lines; other URLs use the real one. */
 export function fakeEventSource(Real: typeof EventSource): typeof EventSource {
@@ -60,27 +60,33 @@ export function fakeEventSource(Real: typeof EventSource): typeof EventSource {
       const u = new URL(String(url), location.href);
       this.url = u.href;
       if (!isLogs(u)) return new Real(url, init) as never;
-      const svc = demoService(u.pathname.split("/").at(-2)!);
+      const [what, id] = u.pathname.split("/").slice(-3);
+      const all = (what === "projects" ? demoProjectServices(id) : [id]).flatMap((id) => {
+        const svc = demoService(id);
+        return svc?.containers.length ? [{ ...svc, id }] : [];
+      });
       const tail = Number(u.searchParams.get("tail")) || 200;
       this.timers.push(
         setTimeout(() => {
           this.readyState = 1;
           this.onopen?.(new Event("open"));
-          if (!svc || svc.containers.length === 0) return this.finish();
+          if (all.length === 0) return what === "projects" ? undefined : this.finish();
           const start = Date.now() - 3_600_000;
           const history = Math.min(tail, 120);
-          for (let i = 0; i < history; i++) this.emit(svc, new Date(start + (i / history) * 3_590_000));
-          const live = () => {
-            this.emit(svc, new Date());
-            this.timers.push(setTimeout(live, 800 + Math.random() * 2200));
-          };
-          live();
+          for (let i = 0; i < history; i++) for (const svc of all) this.emit(svc, new Date(start + (i / history) * 3_590_000));
+          for (const svc of all) {
+            const live = () => {
+              this.emit(svc, new Date());
+              this.timers.push(setTimeout(live, 800 + Math.random() * 2200));
+            };
+            live();
+          }
         }, 80),
       );
     }
 
-    private emit(svc: NonNullable<ReturnType<typeof demoService>>, at: Date) {
-      const data = JSON.stringify({ container: pick(svc.containers), time: at.toISOString(), text: logLine(svc.kind, svc.image, at) });
+    private emit(svc: NonNullable<ReturnType<typeof demoService>> & { id: string }, at: Date) {
+      const data = JSON.stringify({ service: svc.id, container: pick(svc.containers), time: at.toISOString(), text: logLine(svc.kind, svc.image, at) });
       const e = new MessageEvent("message", { data });
       this.onmessage?.(e);
       this.dispatchEvent(e);

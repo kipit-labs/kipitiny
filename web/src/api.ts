@@ -465,6 +465,7 @@ export const api = {
   createInvite: (a: InviteInput) => request<Invite & { token: string; emailError?: string }>("/invites", json("POST", a)),
   deleteInvite: (id: string) => request<void>(`/invites/${id}`, { method: "DELETE" }),
 
+  projectLogsUrl: (projectId: string) => `/api/projects/${projectId}/logs`,
   logsUrl: (serviceId: string, tail = 200) => `/api/services/${serviceId}/logs?tail=${tail}`,
   terminalUrl: (serviceId: string, container: string, shell: string) =>
     `/api/services/${serviceId}/terminal?${new URLSearchParams({ container, shell })}`,

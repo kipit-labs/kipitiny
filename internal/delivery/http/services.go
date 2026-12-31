@@ -8,6 +8,8 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"sync"
+	"time"
 
 	"github.com/kipit-labs/kipitiny/internal/usecase/deploy"
 	"github.com/kipit-labs/kipitiny/internal/usecase/monitoring"
@@ -237,6 +239,20 @@ func (a *API) deploymentLog(w http.ResponseWriter, r *http.Request) {
 // event tells the client the streams closed (e.g. containers were replaced),
 // so it can reconnect deliberately instead of EventSource's blind retry.
 func (a *API) streamLogs(w http.ResponseWriter, r *http.Request) {
+	a.serveLogs(w, r, a.core.StreamLogs)
+}
+
+// streamProjectLogs is streamLogs for every service of a project. It goes on
+// through deploys, so it has no end of its own.
+func (a *API) streamProjectLogs(w http.ResponseWriter, r *http.Request) {
+	a.serveLogs(w, r, a.core.StreamProjectLogs)
+}
+
+// logsPing keeps the connection of quiet services open through proxies, which
+// close idle ones (Cloudflare after 100 s).
+const logsPing = 30 * time.Second
+
+func (a *API) serveLogs(w http.ResponseWriter, r *http.Request, stream func(ctx context.Context, id string, tail int, emit func(servers.LogLine)) error) {
 	rc := http.NewResponseController(w)
 	tail, _ := strconv.Atoi(r.URL.Query().Get("tail"))
 
@@ -244,25 +260,39 @@ func (a *API) streamLogs(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("X-Accel-Buffering", "no")
 
+	var mu sync.Mutex // the lines and the pings
 	started := false
-	start := func() {
-		if !started {
-			w.WriteHeader(http.StatusOK)
-			started = true
-		}
-	}
-	err := a.core.StreamLogs(r.Context(), r.PathValue("id"), tail, func(l servers.LogLine) {
-		start()
-		b, _ := json.Marshal(l)
-		fmt.Fprintf(w, "data: %s\n\n", b)
+	send := func(format string, args ...any) {
+		mu.Lock()
+		defer mu.Unlock()
+		started = true
+		fmt.Fprintf(w, format, args...)
 		_ = rc.Flush()
+	}
+	done := make(chan struct{})
+	var pings sync.WaitGroup
+	pings.Go(func() {
+		tick := time.NewTicker(logsPing)
+		defer tick.Stop()
+		for {
+			select {
+			case <-tick.C:
+				send(": still here\n\n")
+			case <-done:
+				return
+			}
+		}
 	})
+	err := stream(r.Context(), r.PathValue("id"), tail, func(l servers.LogLine) {
+		b, _ := json.Marshal(l)
+		send("data: %s\n\n", b)
+	})
+	close(done)
+	pings.Wait()
 	if err != nil && !started {
 		w.Header().Set("Content-Type", "application/json")
 		a.fail(w, err)
 		return
 	}
-	start()
-	fmt.Fprint(w, "event: end\ndata: {}\n\n")
-	_ = rc.Flush()
+	send("event: end\ndata: {}\n\n")
 }

@@ -13,6 +13,8 @@ import (
 )
 
 type LogLine struct {
+	// Service is the ID of the one it comes from, in a project's logs.
+	Service   string    `json:"service,omitempty"`
 	Container string    `json:"container"`
 	Time      time.Time `json:"time"`
 	Text      string    `json:"text"`
@@ -68,7 +70,15 @@ func (c *Servers) StreamLogs(ctx context.Context, serviceID string, tail int, em
 	var wg sync.WaitGroup
 	for i, ct := range follow {
 		wg.Go(func() {
-			if err := followContainer(ctx, dk, ct, since[i], lines); err != nil && ctx.Err() == nil {
+			err := followContainer(ctx, dk, ct, since[i], func(l LogLine) bool {
+				select {
+				case lines <- l:
+					return true
+				case <-ctx.Done():
+					return false
+				}
+			})
+			if err != nil && ctx.Err() == nil {
 				c.log.Debug("log stream ended", "container", containerName(ct), "err", err)
 			}
 		})
@@ -88,25 +98,126 @@ func (c *Servers) StreamLogs(ctx context.Context, serviceID string, tail int, em
 	}
 }
 
-// followContainer streams lines logged after since (the last backlog line),
-// or all of them when the backlog was empty.
-func followContainer(ctx context.Context, dk domain.ContainerRuntime, ct domain.Container, since time.Time, out chan<- LogLine) error {
+// followContainer sends lines logged after since (the last backlog line), or
+// all of them when the backlog was empty, until send returns false.
+func followContainer(ctx context.Context, dk domain.ContainerRuntime, ct domain.Container, since time.Time, send func(LogLine) bool) error {
 	opts := domain.LogOptions{Follow: true}
 	if !since.IsZero() {
 		// Docker's since is inclusive: the last backlog line comes back.
 		opts.Since = since.Format(time.RFC3339Nano)
 	}
 	return readLogs(ctx, dk, ct, opts, func(l LogLine) bool {
-		if !l.Time.After(since) {
-			return true
-		}
-		select {
-		case out <- l:
-			return true
-		case <-ctx.Done():
-			return false
-		}
+		return !l.Time.After(since) || send(l)
 	})
+}
+
+// projectLogsEvery is how often a project's logs look for containers a deploy
+// or a restart started since.
+var projectLogsEvery = 3 * time.Second
+
+// StreamProjectLogs follows the logs of every service of a project, calling
+// emit for each line (from a single goroutine): the last tail lines of each
+// container first, merged in time order, then live lines as they arrive. It
+// takes in the containers started meanwhile, and returns when ctx is cancelled.
+func (c *Servers) StreamProjectLogs(ctx context.Context, projectID string, tail int, emit func(LogLine)) error {
+	if tail <= 0 || tail > maxLogTail {
+		tail = 200
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	// read is how far a container's logs were read, and whether they are followed.
+	type read struct {
+		last time.Time
+		live bool
+	}
+	type ended struct {
+		id   string
+		last time.Time
+	}
+	known := map[string]*read{}
+	lines, ends := make(chan LogLine, 64), make(chan ended)
+
+	look := func() error {
+		svcs, err := c.store.ListServices(ctx, projectID)
+		if err != nil {
+			return err
+		}
+		var backlog []LogLine
+		for _, svc := range svcs {
+			cts, err := c.mgr.ActiveContainers(ctx, svc)
+			if err != nil {
+				// Its server may be unreachable; the others still stream.
+				c.log.Debug("list containers for logs failed", "service", svc.Name, "err", err)
+				continue
+			}
+			dk := c.DockerFor(svc.ServerID)
+			for _, ct := range cts {
+				r := known[ct.ID]
+				if r == nil {
+					old, err := containerLogs(ctx, dk, ct, domain.LogOptions{Tail: strconv.Itoa(tail)})
+					if err != nil {
+						c.log.Debug("log backlog failed", "container", containerName(ct), "err", err)
+						continue
+					}
+					r = &read{}
+					known[ct.ID] = r
+					for i := range old {
+						old[i].Service = svc.ID
+						r.last = old[i].Time
+					}
+					backlog = append(backlog, old...)
+				}
+				if r.live || ct.State != domain.StateRunning {
+					continue
+				}
+				r.live = true
+				go func(last time.Time) {
+					err := followContainer(ctx, dk, ct, last, func(l LogLine) bool {
+						l.Service, last = svc.ID, l.Time
+						select {
+						case lines <- l:
+							return true
+						case <-ctx.Done():
+							return false
+						}
+					})
+					if err != nil && ctx.Err() == nil {
+						c.log.Debug("log stream ended", "container", containerName(ct), "err", err)
+					}
+					select {
+					case ends <- ended{ct.ID, last}:
+					case <-ctx.Done():
+					}
+				}(r.last)
+			}
+		}
+		sortLines(backlog)
+		for _, l := range backlog {
+			emit(l)
+		}
+		return nil
+	}
+
+	if err := look(); err != nil && ctx.Err() == nil {
+		return err
+	}
+	tick := time.NewTicker(projectLogsEvery)
+	defer tick.Stop()
+	for {
+		select {
+		case l := <-lines:
+			emit(l)
+		case e := <-ends:
+			*known[e.id] = read{last: e.last}
+		case <-tick.C:
+			if err := look(); err != nil && ctx.Err() == nil {
+				c.log.Debug("look for new logs failed", "project", projectID, "err", err)
+			}
+		case <-ctx.Done():
+			return nil
+		}
+	}
 }
 
 // RecentLogs returns the last lines of every active container of a service,

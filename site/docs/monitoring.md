@@ -61,6 +61,18 @@ time order (the last 200 lines first, then live; up to 2000 kept on the page).
 - **Pause** freezes the view while new lines keep arriving; **wrap**, a
   **download** of the lines shown, and **clear** complete the toolbar.
 
+A project's **Logs** tab follows several services at once, one pane each (up to
+three at first). A pane can also follow **All services** of the project.
+
+- **Add** a pane beside or below another, pick its service in its header, and
+  close it; the last one stays.
+- **Move** a pane by dragging its header: onto a side of another pane, onto its
+  middle to swap them, or to an edge of the area to take that whole side.
+  **Resize** by dragging the line between two. Both work with the arrow keys once
+  the handle or the line has the focus.
+- The layout is kept in your browser, for each project. On a phone the panes
+  stack.
+
 Deployment logs (on **Deployments**) are coloured the same way, with failures
 and successes highlighted.
 

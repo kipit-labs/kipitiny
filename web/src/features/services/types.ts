@@ -336,7 +336,8 @@ export type Job = JobInput & {
   lastRun?: JobRun;
 };
 
-export type LogLine = { container: string; time: string; text: string };
+/** service: the ID of the one it comes from, in a project's logs. */
+export type LogLine = { container: string; time: string; text: string; service?: string };
 
 /** A service's resource use at one moment, summed over its running replicas. */
 export type Usage = {

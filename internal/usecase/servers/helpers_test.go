@@ -47,6 +47,7 @@ type fakeManager struct {
 	ops     sync.WaitGroup
 	running int
 	busy    []string
+	active  func(domain.Service) []domain.Container
 	mu      sync.Mutex
 	events  []notify.Event
 }
@@ -95,8 +96,11 @@ func (f *fakeManager) ReconcileService(context.Context, domain.Project, domain.S
 func (f *fakeManager) TrackHealth(domain.Project, domain.Service, []domain.Container, time.Time) {}
 func (f *fakeManager) ForgetHealth(string, map[string]bool)                                      {}
 
-func (f *fakeManager) ActiveContainers(context.Context, domain.Service) ([]domain.Container, error) {
-	return nil, nil
+func (f *fakeManager) ActiveContainers(_ context.Context, svc domain.Service) ([]domain.Container, error) {
+	if f.active == nil {
+		return nil, nil
+	}
+	return f.active(svc), nil
 }
 
 func (f *fakeManager) WakeFor(context.Context, domain.Service) error { return nil }
