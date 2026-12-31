@@ -141,3 +141,43 @@ test("a service opens beside the map: in the address, closed by Back or Escape, 
   await expect(sheet).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Map", exact: true })).toHaveAttribute("aria-selected", "true");
 });
+
+test("on a phone the map opens readable, in two columns that no drag moves", async ({ page, account, phone }) => {
+  test.skip(!phone, "a wide screen shows the map as it was laid out");
+  await newProject(page, account.project("tall"));
+  const projectId = new URL(page.url()).pathname.split("/").pop()!;
+  for (const data of [{ name: "web", port: 80, domain: `${account.username}-tall.localhost` }, { name: "api" }, { name: "jobs" }, { name: "mail" }, { name: "cron" }, { name: "db", kind: "postgres" }]) {
+    const res = await page.request.post(`/api/projects/${projectId}/services`, { data: "kind" in data ? data : { kind: "app", image: "traefik/whoami:v1.10", ...data } });
+    expect(res.ok(), await res.text()).toBe(true);
+  }
+  await page.getByRole("main").getByRole("tab", { name: "Map", exact: true }).click();
+  const map = page.getByRole("tabpanel", { name: "Map" });
+  const internet = map.getByText("Internet", { exact: true });
+  // The page's figures load above the map and push it down: both are measured each time.
+  await expect.poll(async () => (await internet.boundingBox())!.y - (await map.boundingBox())!.y, "the map starts at its top").toBeLessThan(120);
+  await expect(page.getByText("Need attention")).toBeVisible();
+  const frame = await settled(map);
+  for (const name of ["web", "api", "jobs", "db"]) {
+    const card = map.getByRole("group").filter({ has: page.getByText(name, { exact: true }) }).last();
+    const box = await settled(card);
+    expect(box.width, `${name} is too small to read`).toBeGreaterThan(145);
+    expect(box.x, name).toBeGreaterThanOrEqual(frame.x);
+    expect(box.x + box.width, name).toBeLessThanOrEqual(frame.x + frame.width);
+  }
+
+  // Dragging a card moves the map, not the card.
+  const layout = async () => (await page.request.get("/api/canvas")).json();
+  const before = await layout();
+  const web = map.getByText("web", { exact: true });
+  await web.scrollIntoViewIfNeeded();
+  const [at, top] = [await settled(web), await settled(internet)];
+  await page.mouse.move(at.x + 5, at.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 5, at.y - 80, { steps: 5 });
+  await page.mouse.up();
+  await expect(page).not.toHaveURL(/service=/);
+  const moved = [await settled(web), await settled(internet)];
+  expect(moved[1].y).toBeLessThan(top.y);
+  expect(moved[0].y - moved[1].y).toBeCloseTo(at.y - top.y, 0);
+  expect(await layout()).toEqual(before);
+});
