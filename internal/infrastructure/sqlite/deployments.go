@@ -3,6 +3,8 @@ package sqlite
 import (
 	"context"
 
+	"github.com/uptrace/bun"
+
 	"github.com/kipit-labs/kipitiny/internal/domain"
 	"github.com/kipit-labs/kipitiny/internal/ids"
 )
@@ -38,6 +40,19 @@ func (s *Store) LatestDeployments(ctx context.Context) (map[string]domain.Deploy
 		out[d.ServiceID] = d
 	}
 	return out, mapErr(err)
+}
+
+func (s *Store) RecentDeployments(ctx context.Context, projectIn []string, limit int) ([]domain.Deployment, error) {
+	ds := []domain.Deployment{}
+	// IDs are ULIDs: their order is the deployments'.
+	q := s.db.NewSelect().Model(&ds).ExcludeColumn("config").Order("id DESC").Limit(limit)
+	if projectIn != nil {
+		if len(projectIn) == 0 {
+			return ds, nil
+		}
+		q = q.Where("service_id IN (SELECT id FROM services WHERE project_id IN (?))", bun.List(projectIn))
+	}
+	return ds, mapErr(q.Scan(ctx))
 }
 
 func (s *Store) DeleteDeployment(ctx context.Context, id string) error {

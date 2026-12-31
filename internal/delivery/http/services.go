@@ -204,6 +204,15 @@ func (a *API) listDeployments(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, ds)
 }
 
+func (a *API) recentDeployments(w http.ResponseWriter, r *http.Request) {
+	ds, err := a.core.RecentDeployments(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, ds)
+}
+
 func (a *API) getDeployment(w http.ResponseWriter, r *http.Request) {
 	d, err := a.core.GetDeployment(r.Context(), r.PathValue("id"))
 	if err != nil {

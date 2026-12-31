@@ -14,6 +14,7 @@ import { AccountPage } from "./features/account/Account";
 import { PreferencesPage } from "./features/account/Preferences";
 import { Backup } from "./features/backups/Backup";
 import { Backups } from "./features/backups/Backups";
+import { DeploymentsPage } from "./features/deployments/DeploymentsPage";
 import { Layout } from "./features/layout/Layout";
 import { MapPage } from "./features/map/MapPage";
 import { Project } from "./features/projects/Project";
@@ -68,6 +69,7 @@ const router = createBrowserRouter([
       { path: "docs/*", element: <DocsRedirect /> },
       { path: "account", element: <AccountPage /> },
       { path: "preferences", element: <PreferencesPage /> },
+      { path: "deployments", element: <DeploymentsPage /> },
       { path: "backups", element: <Backups /> },
       { path: "backups/:id", element: <Backup /> },
       ...settingsPages.map((p) => ({ path: p.slug, element: <SettingsShell slug={p.slug} /> })),

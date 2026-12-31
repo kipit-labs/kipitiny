@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FolderKanban,
   LogOut,
+  Rocket,
   SlidersHorizontal,
   UserRound,
   Waypoints,
@@ -74,6 +75,7 @@ export function Layout() {
 const nav = [
   { to: "/projects", label: "Projects", icon: FolderKanban },
   { to: "/map", label: "Map", icon: Waypoints },
+  { to: "/deployments", label: "Deployments", icon: Rocket },
   { to: "/backups", label: "Backups", icon: DatabaseBackup },
 ];
 

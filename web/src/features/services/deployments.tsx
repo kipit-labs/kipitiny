@@ -31,7 +31,7 @@ export function Deployments({
   const qc = useQueryClient();
   const [open, setOpen] = useState<Set<string>>(() => {
     const live = deployments[0]?.status === "running" ? deployments[0].id : null;
-    return new Set([focus, live].filter((x) => x !== null));
+    return new Set([focus ?? live].filter((x) => x !== null));
   });
   useEffect(() => {
     if (focus) setOpen((s) => new Set(s).add(focus));
@@ -240,6 +240,6 @@ function imageRepo(image: string) {
 }
 
 /** The image without its pinned digest: name:tag stays readable. */
-function shortImage(image: string) {
+export function shortImage(image: string) {
   return image.split("@")[0];
 }

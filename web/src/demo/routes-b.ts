@@ -81,6 +81,19 @@ export const routesB: Route[] = [
   ["POST", /^\/services\/([^/]+)\/files\/copy$/, ({ m, body }) => viaFiles(() => files.transfer(serviceOf(m[1]), body.from, body.to, true))],
   ["POST", /^\/services\/([^/]+)\/files\/delete$/, ({ m, body }) => viaFiles(() => files.remove(serviceOf(m[1]), body.paths ?? []))],
   ["GET", /^\/services\/([^/]+)\/deployments$/, ({ m }) => (tickDeploys(), db.deployments.filter((d) => d.serviceId === m[1]))],
+  [
+    "GET",
+    /^\/deployments$/,
+    () => {
+      tickDeploys();
+      return db.deployments
+        .flatMap((d) => {
+          const s = db.services.find((s) => s.id === d.serviceId);
+          return s ? [{ ...d, serviceName: s.name, serviceKind: s.kind, serviceIcon: s.icon, projectId: s.projectId, projectName: db.projects.find((p) => p.id === s.projectId)?.name ?? "" }] : [];
+        })
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    },
+  ],
   ["GET", /^\/deployments\/([^/]+)\/log$/, () => "Pulling image…\nStarting replicas…\nHealthy.\nDeployment succeeded (this is a demo: nothing really ran)."],
   ["GET", /^\/services\/([^/]+)\/stats$/, ({ m }) => serviceStats(serviceOf(m[1]))],
   [

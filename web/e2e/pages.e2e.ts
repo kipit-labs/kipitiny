@@ -38,6 +38,7 @@ async function newDatabase(page: Page, title: string) {
 const pages = [
   "/projects",
   "/map",
+  "/deployments",
   "/backups",
   "/account",
   "/preferences",

@@ -17,6 +17,8 @@ gets ready, the new containers are removed and the old version keeps serving.
   container before any replica starts; a failure aborts the deploy.
 - Old replicas are stopped one by one and kept (stopped) until the next deploy so
   their logs stay readable. **Roll back** redeploys an earlier image.
+  **Deployments** in the sidebar lists the latest 200 of every project you can see,
+  by status or project; click one to read its log.
 - Databases are recreated in place (a volume can't be shared by two servers).
 - Apps with **published ports** can't run two versions side by side (the port is
   taken), so the old replica stops before the new one starts: a short downtime.

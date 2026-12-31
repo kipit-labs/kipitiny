@@ -226,6 +226,28 @@ function redis(): DemoRedisKey[] {
 }
 
 /** A week of nightly backups, each restore-tested, plus the manager's own. */
+const after = (time: string, seconds: number) => new Date(Date.parse(time) + seconds * 1000).toISOString();
+
+/** What came before the running versions, newest first: a failed release and those that went well. */
+function olderDeployments(): Deployment[] {
+  const made = (id: string, serviceId: string, image: string, createdAt: string, seconds: number, more: Partial<Deployment> = {}): Deployment => ({
+    id: `dep-old-${id}`,
+    serviceId,
+    image,
+    status: "succeeded",
+    triggeredBy: "token:github-actions",
+    createdAt,
+    finishedAt: after(createdAt, seconds),
+    ...more,
+  });
+  return [
+    made("1", "api", "node:22-alpine", at(2, 11), 61, { status: "failed", error: "replica 1 isn't healthy: GET /healthz answers 500", gitCommit: "9c41e07d" }),
+    made("2", "web", "nginx:1.27-alpine", at(3, 16), 12, { gitCommit: "2fb8a610" }),
+    made("3", "api", "node:22-alpine", at(3, 15), 23, { gitCommit: "2fb8a610" }),
+    made("4", "db", "postgres:17-alpine", at(5, 8), 18, { triggeredBy: "user:alice" }),
+  ];
+}
+
 function backups(): Backup[] {
   const out: Backup[] = [];
   const r = rng(99);
@@ -354,7 +376,7 @@ export function seed(): DemoDb {
     ],
     services,
     networks: [],
-    deployments: services.map((s) => ({ id: `dep-${s.id}`, serviceId: s.id, status: "succeeded", image: s.image, triggeredBy: "user:demo", createdAt: at(2, 14), finishedAt: at(2, 14) })),
+    deployments: services.map((s) => ({ id: `dep-${s.id}`, serviceId: s.id, status: "succeeded", image: s.image, triggeredBy: "user:demo", createdAt: at(2, 14), finishedAt: after(at(2, 14), 14) }) as Deployment).concat(olderDeployments()),
     canvas: {},
     tables: tables(),
     redis: redis(),

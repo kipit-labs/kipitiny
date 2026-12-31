@@ -296,6 +296,15 @@ export type Deployment = {
   finishedAt?: string;
 };
 
+/** A deployment with the service it is of, whatever its project. */
+export type RecentDeployment = Deployment & {
+  serviceName: string;
+  serviceKind: ServiceKind;
+  serviceIcon?: string;
+  projectId: string;
+  projectName: string;
+};
+
 export type JobInput = {
   name: string;
   /** Run with sh -c in the app's image. */

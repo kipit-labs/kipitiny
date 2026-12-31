@@ -321,6 +321,11 @@ func TestAPIDeployImageApp(t *testing.T) {
 	if len(cts) != 1 || !strings.HasPrefix(cts[0].Image, "traefik/whoami:v1.10@sha256:") || cts[0].State != "running" {
 		t.Errorf("containers on the daemon: %+v", cts)
 	}
+	var recent []struct{ ServiceID, ServiceName, ProjectName, Status string }
+	admin.do(http.MethodGet, "/api/deployments", nil, &recent, http.StatusOK)
+	if len(recent) != 1 || recent[0].ServiceID != web.ID || recent[0].ServiceName != "web" || recent[0].ProjectName != "shop" || recent[0].Status != string(domain.DeploymentSucceeded) {
+		t.Errorf("recent deployments: %+v", recent)
+	}
 }
 
 // sql runs a query in the database's console, as the Data tab does.

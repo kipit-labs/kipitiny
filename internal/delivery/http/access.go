@@ -68,6 +68,7 @@ var routeAccess = map[string]access{
 	"GET /api/templates/logos":           anyone,
 	"POST /api/templates/{id}/install":   anyone,
 	"GET /api/backups":                   anyone,
+	"GET /api/deployments":               anyone,
 	"POST /api/projects":                 feature(identity.FeatureCreateProjects),
 	"GET /api/projects":                  anyone,
 	// Core lists the tags of the visible projects and checks who may color one.
