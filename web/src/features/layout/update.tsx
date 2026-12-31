@@ -106,16 +106,16 @@ export function UpdateNotice() {
   if (!update || (!update.available && !updating)) return null;
   if (update.download || updating)
     return (
-      <div className="px-2 text-xs">
+      <div className="px-2 text-xs group-data-[collapsible=icon]:[&_span]:sr-only">
         <UpdateProgress />
       </div>
     );
-  const row = "flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs font-medium outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring";
+  const row = "flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs font-medium outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0";
   const line = (
     <>
       <CircleArrowUp className={cn("-ml-0.5 size-3.5 shrink-0", update.error ? "text-destructive" : "text-sky-500")} />
-      <span>{update.error ? "Update failed" : "Update available"}</span>
-      <span className="ml-auto truncate font-mono text-[11px] font-normal text-muted-foreground">{update.latest}</span>
+      <span className="group-data-[collapsible=icon]:sr-only">{update.error ? "Update failed" : "Update available"}</span>
+      <span className="ml-auto truncate font-mono text-[11px] font-normal text-muted-foreground group-data-[collapsible=icon]:hidden">{update.latest}</span>
     </>
   );
   if (!update.canApply || update.error)

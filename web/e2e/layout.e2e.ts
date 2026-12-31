@@ -211,3 +211,26 @@ test("the About page updates the manager and follows it, like the sidebar", asyn
   await expect(main.getByText("no space left on device")).toBeVisible();
   await expect(main.getByRole("button", { name: "Update now" })).toBeVisible();
 });
+
+test("the sidebar shrinks to icons, whose groups open beside it, and stays so", async ({ page, phone, account: _ }) => {
+  test.skip(phone, "a phone's sidebar is a sheet");
+  const side = page.locator("[data-sidebar=sidebar]");
+  const width = async () => Math.round((await settled(side)).width);
+  await expect(side.getByRole("link", { name: "Projects" })).toBeVisible();
+  expect(await width()).toBeGreaterThan(150);
+  await page.getByRole("button", { name: "Toggle sidebar" }).click();
+  await expect.poll(width).toBeLessThan(80);
+
+  // The names stay for screen readers, and show on hover.
+  await side.getByRole("link", { name: "Map" }).hover();
+  await expect(page.getByRole("tooltip", { name: "Map" })).toBeVisible();
+  await side.getByRole("button", { name: "Access", exact: true }).click();
+  const group = page.getByRole("dialog");
+  await group.getByRole("link", { name: "Users" }).click();
+  await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();
+  await expect(group).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();
+  await expect.poll(width).toBeLessThan(80);
+});

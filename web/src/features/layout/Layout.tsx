@@ -1,14 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Bell,
   BookOpen,
+  Boxes,
   DatabaseBackup,
   ExternalLink,
   FolderKanban,
   LogOut,
+  Plug,
   Rocket,
+  Settings,
   SlidersHorizontal,
   UserRound,
+  Users,
   Waypoints,
+  type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
@@ -89,7 +95,8 @@ function App({ username, avatarId }: { username: string; avatarId?: string }) {
     if (takeSSOParam("sso-confirmed")) toast.success("Confirmed", { description: "Sensitive changes go through for the next 10 minutes." });
   }, []);
   return (
-    <SidebarProvider>
+    // The kit keeps how it was left in this cookie.
+    <SidebarProvider defaultOpen={!document.cookie.includes("sidebar_state=false")}>
       <a
         href="#content"
         onClick={(e) => {
@@ -101,7 +108,7 @@ function App({ username, avatarId }: { username: string; avatarId?: string }) {
       >
         Skip to content
       </a>
-      <Sidebar variant="inset">
+      <Sidebar variant="inset" collapsible="icon">
         <SidebarHeader>
           <Brand />
           <SearchButton onOpen={() => setSearching(true)} />
@@ -136,30 +143,31 @@ function MainNav() {
     <SidebarMenu>
       {nav.map(({ to, label, icon: Icon }) => (
         <SidebarMenuItem key={to}>
-          <SidebarMenuButton asChild isActive={pathname.startsWith(to)}>
+          <SidebarMenuButton asChild tooltip={label} isActive={pathname.startsWith(to)}>
             <NavLink to={to} onClick={() => setOpenMobile(false)}>
               <Icon />
-              {label}
+              <span>{label}</span>
             </NavLink>
           </SidebarMenuButton>
         </SidebarMenuItem>
       ))}
       {settingsPages.filter((p) => p.group === "Main" && allowed(p)).map((p) => (
-        <PageLink key={p.slug} page={p} />
+        <PageLink key={p.slug} page={p} tooltip />
       ))}
     </SidebarMenu>
   );
 }
 
-function PageLink({ page: { slug, label, icon: Icon } }: { page: (typeof settingsPages)[number] }) {
+/** tooltip: the label, once the sidebar shows icons alone. */
+function PageLink({ page: { slug, label, icon: Icon }, tooltip }: { page: (typeof settingsPages)[number]; tooltip?: boolean }) {
   const { pathname } = useLocation();
   const { setOpenMobile } = useSidebar();
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={inPage(pathname, slug)}>
+      <SidebarMenuButton asChild tooltip={tooltip ? label : undefined} isActive={inPage(pathname, slug)}>
         <NavLink to={`/${slug}`} onClick={() => setOpenMobile(false)}>
           <Icon />
-          {label}
+          <span>{label}</span>
         </NavLink>
       </SidebarMenuButton>
     </SidebarMenuItem>
@@ -167,6 +175,8 @@ function PageLink({ page: { slug, label, icon: Icon } }: { page: (typeof setting
 }
 
 const inPage = (pathname: string, slug: string) => pathname === `/${slug}` || pathname.startsWith(`/${slug}/`);
+
+const groupIcons: Record<(typeof settingsGroups)[number], LucideIcon> = { Infrastructure: Boxes, Connections: Plug, Alerts: Bell, Access: Users, System: Settings };
 
 /** The everyday pages, then the settings in groups that fold. */
 function Nav() {
@@ -181,9 +191,10 @@ function Nav() {
       </SidebarGroup>
       {settingsGroups.map((group) => {
         const pages = settingsPages.filter((p) => p.group === group && allowed(p));
+        const Icon = groupIcons[group];
         return (
           pages.length > 0 && (
-            <SidebarFold key={group} label={group} active={pages.some((p) => inPage(pathname, p.slug))}>
+            <SidebarFold key={group} label={group} icon={<Icon />} active={pages.some((p) => inPage(pathname, p.slug))}>
               <SidebarMenu>
                 {pages.map((p) => (
                   <PageLink key={p.slug} page={p} />
@@ -212,9 +223,9 @@ function DockerStatus() {
   if (!admin) return null;
   return (
     <Tip content={status.data?.dockerError}>
-      <div className="flex items-center gap-2 px-2 text-xs text-muted-foreground">
+      <div className="flex items-center gap-2 px-2 text-xs text-muted-foreground group-data-[collapsible=icon]:justify-center">
         <span className={cn("size-2 shrink-0 rounded-full", docker ? "bg-emerald-500" : "bg-red-500")} />
-        <span className="truncate">
+        <span className="truncate group-data-[collapsible=icon]:sr-only">
           {docker ? `Docker ${docker.version}` : "Docker unreachable"}
         </span>
       </div>

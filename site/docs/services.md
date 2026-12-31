@@ -59,6 +59,8 @@ order: 3
   Add the start of a section to go straight to it: `api lo` opens the logs of
   `api`. On a large screen the selected service shows its state, links to its
   sections and a Deploy button; → moves there, ← back.
+- **Sidebar**: the button at the top of the page, or Ctrl B (⌘ B on a Mac),
+  shrinks it to icons, for more room. Your browser remembers it.
 - **Map** (in the sidebar for the whole install, and a tab of each project): a
   canvas of
   what runs where, how traffic gets in (Traefik's entrypoints or a Cloudflare
