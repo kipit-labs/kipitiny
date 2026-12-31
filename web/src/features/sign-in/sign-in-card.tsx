@@ -144,7 +144,7 @@ function Linked({ svc, projectName, link, gitManaged, canDeploy, busy, canRestri
         {linkNotRunning(link, deployments.data ?? []) && (
           <p role="alert" className="text-sm text-amber-600 dark:text-amber-400">
             The deploy after linking failed: no one can sign in with {provider} until one succeeds.{" "}
-            <Link to="?tab=deployments" className="underline underline-offset-2">
+            <Link to={`/services/${svc.id}?tab=deployments`} className="underline underline-offset-2">
               See the deployment
             </Link>
           </p>

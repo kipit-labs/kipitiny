@@ -82,11 +82,58 @@ test("pointing at a card names the variables on its lines", async ({ page, accou
   const web = await create({ name: "web", kind: "app", image: "traefik/whoami:v1.10", env: { STORE_URL: "{{ db.db.URL }}" } });
   await page.getByRole("main").getByRole("tab", { name: "Map", exact: true }).click();
   const map = page.getByRole("tabpanel", { name: "Map" });
-  await expect(map.getByRole("group", { name: `Edge from svc:${web} to svc:${db}` })).toBeAttached();
+  const line = map.getByRole("group", { name: `Edge from svc:${web} to svc:${db}` });
+  await expect(line).toBeAttached();
   await expect(map.getByText("STORE_URL")).toHaveCount(0);
 
   // A finger doesn't point: opening the card does the same.
   const card = map.getByText("web", { exact: true });
   await (phone ? card.click() : card.hover());
-  await expect(map.getByText("STORE_URL")).toBeVisible();
+  await expect(line.getByText("STORE_URL")).toBeVisible();
+});
+
+test("a service opens beside the map: in the address, closed by Back or Escape, its unsaved changes asked about", async ({ page, account }) => {
+  await newProject(page, account.project("beside"));
+  await newApp(page, "web", "traefik/whoami:v1.10");
+  const id = new URL(page.url()).pathname.split("/").pop()!;
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: account.project("beside") }).filter({ visible: true }).click();
+  await main.getByRole("tab", { name: "Map", exact: true }).click();
+  const map = page.getByRole("tabpanel", { name: "Map" });
+  const card = map.getByText("traefik/whoami:v1.10");
+  const sheet = map.getByRole("complementary", { name: "web" });
+
+  await card.click();
+  await expect(sheet.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(new RegExp(`[?&]service=${id}`));
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(card).toBeVisible();
+
+  // A reload keeps the service and its tab.
+  await card.click();
+  await sheet.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Jobs" }).click();
+  await page.reload();
+  await expect(sheet.getByRole("tab", { name: "Jobs" })).toHaveAttribute("aria-selected", "true");
+
+  // Closing asks before it drops an edit.
+  await sheet.getByRole("tab", { name: "Settings" }).click();
+  await sheet.getByLabel("Image", { exact: true }).fill("traefik/whoami:v1.11");
+  await expect(sheet.getByRole("region", { name: "Unsaved changes" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  const ask = page.getByRole("alertdialog", { name: "Discard your unsaved changes?" });
+  await ask.getByRole("button", { name: "Keep editing" }).click();
+  await expect(sheet.getByLabel("Image", { exact: true })).toHaveValue("traefik/whoami:v1.11");
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await ask.getByRole("button", { name: "Discard" }).click();
+  // By its text: the question hides the sheet from role locators until it is gone.
+  await expect(card).toHaveCount(1);
+
+  // The page's own tab is still the map; Escape closes the sheet too.
+  await card.click();
+  await expect(sheet).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Map", exact: true })).toHaveAttribute("aria-selected", "true");
 });
