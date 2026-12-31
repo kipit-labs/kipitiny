@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@kipit-labs/kipitidy/confirm-dialog";
 import { Button } from "@kipit-labs/kipitidy/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@kipit-labs/kipitidy/popover";
 import { Spinner } from "@kipit-labs/kipitidy/spinner";
+import { useIsMobile } from "@kipit-labs/kipitidy/use-mobile";
 import { Dialog, DialogContent } from "@kipit-labs/kipitidy/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@kipit-labs/kipitidy/dropdown-menu";
 import { NewProjectDialog } from "@/features/projects/Projects";
@@ -21,8 +22,12 @@ import { useCanvasEdits } from "./edit";
 import "./canvas.css";
 import { nodeTypes } from "./nodes";
 import { MapMenu } from "./menu";
+import { portrait } from "./portrait";
 import { NodePanel } from "./panel";
 import { ServiceSheet } from "./service-sheet";
+
+/** Around the map on a phone. */
+const EDGE = 8;
 
 // Its own chunk: three.js is only downloaded by who opens the 3D view.
 const Map3D = lazy(() => import("./map3d"));
@@ -31,7 +36,8 @@ const Map3D = lazy(() => import("./map3d"));
  * The map as a canvas: pan, zoom, drag nodes (positions are saved for every
  * user), click one for its details. With projectId, it keeps only what that
  * project's map needs (no manager; ingress only if something is public), its
- * frame, ingress and networks placed apart from the global map.
+ * frame, ingress and networks placed apart from the global map. A phone gets
+ * its own two columns, where nothing is dragged.
  */
 export default function MapCanvas(props: { servers: ServerTopology[]; projectId?: string; className?: string }) {
   return (
@@ -43,6 +49,7 @@ export default function MapCanvas(props: { servers: ServerTopology[]; projectId?
 
 function Flow({ servers, projectId, className }: { servers: ServerTopology[]; projectId?: string; className?: string }) {
   const qc = useQueryClient();
+  const mobile = useIsMobile();
   const { resolvedTheme } = useTheme();
   const layout = useQuery({ queryKey: ["canvas"], queryFn: api.canvasLayout });
   const [nodes, setNodes, onNodesChange] = useNodesState<MapNode>([]);
@@ -139,7 +146,9 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
 
   const lines = shownEdges(edges, selected, hidden).map(edits.withAccess);
   // What the pointed (or opened) card is tied to stands out, the rest fades.
-  const shown = focusOn(nodes, lines, hovered ?? (openId ? `svc:${openId}` : panel ? selected : null));
+  const focused = focusOn(nodes, lines, hovered ?? (openId ? `svc:${openId}` : panel ? selected : null));
+  const column = mobile ? portrait(focused.nodes, focused.edges) : null;
+  const shown = column ?? focused;
   const sheet = nodes.find((n) => n.id === `svc:${openId}`)?.data;
   const opened = !openId && panel && !selected?.startsWith("svc:") && nodes.find((n) => n.id === selected);
   const dark = resolvedTheme === "dark";
@@ -166,7 +175,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
             <Box data-icon="inline-start" />
             3D
           </Button>
-          {admin && Object.keys(saved).length > 0 && (
+          {admin && !mobile && Object.keys(saved).length > 0 && (
             <ConfirmDialog
               trigger={
                 <Button variant="ghost" size="icon-sm" title="Reset layout" aria-label="Reset layout" className="text-muted-foreground">
@@ -217,6 +226,7 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
           <ReactFlow
             nodes={shown.nodes}
             edges={shown.edges}
+            nodesDraggable={!mobile}
             onNodeMouseEnter={(_, n) => setHovered(n.id)}
             onNodeMouseLeave={() => setHovered(null)}
             nodeTypes={nodeTypes}
@@ -237,12 +247,14 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
             className={cn(!canDraw && "[&_.react-flow__handle]:pointer-events-none! [&_.react-flow__handle]:opacity-0!")}
             connectionLineStyle={{ strokeWidth: 2, strokeDasharray: "4 4" }}
             colorMode={dark ? "dark" : "light"}
-            fitView
+            fitView={!mobile}
             fitViewOptions={{ padding: { top: "32px", right: "32px", bottom: "56px", left: "32px" }, maxZoom: 1 }}
             minZoom={0.1}
             proOptions={{ hideAttribution: true }}
           >
-            <KeepInSight id={sheet ? `svc:${openId}` : null} moved={moved} />
+            {column && nodes.length > 0 && <FitWidth width={column.width} height={column.height} />}
+            {/* On a phone the sheet covers the whole map. */}
+            <KeepInSight id={sheet && !mobile ? `svc:${openId}` : null} moved={moved} />
             {view3d && (
               // Over the flat map, under its panels.
               <div className="absolute inset-0 z-[5] bg-background">
@@ -252,8 +264,8 @@ function Flow({ servers, projectId, className }: { servers: ServerTopology[]; pr
               </div>
             )}
             <Background gap={24} size={1} />
-            {!view3d && <Controls showInteractive={false} orientation="horizontal" />}
-            {!view3d && <Overview />}
+            {!view3d && !mobile && <Controls showInteractive={false} orientation="horizontal" />}
+            {!view3d && !mobile && <Overview />}
             {view3d && (
               <Panel position="bottom-center" className="w-max max-w-[calc(100%-8rem)] rounded-md px-2 py-1 text-center text-[11px] text-muted-foreground backdrop-blur max-sm:hidden">
                 Drag to pan, right-drag to turn, scroll to zoom. Click an object for its details. 3D again to edit.
@@ -297,6 +309,25 @@ function KeepInSight({ id, moved }: { id: string | null; moved: RefObject<boolea
     void flow.setViewport({ x: free / 2 - (x + (n.width ?? 0) / 2) * zoom, y: height / 2 - (y + (n.height ?? 0) / 2) * zoom, zoom }, { duration: 300 });
     // Once per service: after that the map is the user's to move.
   }, [id, ready, flow, store, moved]);
+  return null;
+}
+
+/** Fills the screen's width from the top of the map, and keeps the map from being pushed out of sight. */
+function FitWidth({ width, height }: { width: number; height: number }) {
+  const flow = useReactFlow();
+  const store = useStoreApi();
+  const w = useStore((s) => s.width);
+  const h = useStore((s) => s.height);
+  const zoom = Math.min(1, w / (width + EDGE * 2));
+  useEffect(() => {
+    if (w) void flow.setViewport({ x: (w - width * zoom) / 2, y: EDGE * zoom, zoom });
+  }, [w, width, zoom, flow]);
+  useEffect(() => {
+    if (!w) return;
+    // At least as tall as the screen: a shorter map would be centred.
+    store.getState().setTranslateExtent([[-EDGE, -EDGE], [width + EDGE, Math.max(height + EDGE, h / zoom - EDGE)]]);
+    return () => store.getState().setTranslateExtent([[-Infinity, -Infinity], [Infinity, Infinity]]);
+  }, [w, h, width, height, zoom, store]);
   return null;
 }
 

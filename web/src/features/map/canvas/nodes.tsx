@@ -119,7 +119,7 @@ function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<S
   const used = useUsage().data?.[svc.id];
   return (
     <Stack depth={svc.replicas} className="rounded-xl border-foreground/15" title={`${svc.replicas} replicas: click for the list`}>
-      <Card selected={selected} className={cn("flex flex-col gap-2", problem && issueRing[problem.tone])}>
+      <Card selected={selected} className={cn("@container flex flex-col gap-2", problem && issueRing[problem.tone])}>
         <Handle type="target" position={Position.Top} className={handle} />
         <div className="flex items-center gap-2.5">
           <ServiceIconTile service={svc} className="size-9" />
@@ -151,7 +151,8 @@ function ServiceNode({ data: { svc, project, shared, apps }, selected }: Props<S
             >
               {/* An idle app's fractions say nothing at a glance. */}
               {used.cpu >= 1 && (
-                <span>
+                // No room for it on a phone's narrow card.
+                <span className="@max-[12rem]:hidden!">
                   <Cpu />
                   {Math.round(used.cpu)}%
                 </span>

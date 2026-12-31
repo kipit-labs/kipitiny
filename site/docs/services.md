@@ -85,6 +85,11 @@ order: 3
   count (×3), a project's previews a stack behind its frame (*N previews*).
   Click the node, its stack or *N previews*: its panel lists the replicas, or
   the previews with their state and branch, each opening its own map.
+  On a phone the map is two columns of cards, read from top to bottom (pinch to
+  zoom). They have their own places: nothing is dragged there, and the saved
+  positions stay as they are. A line from Traefik, the Internet or a network
+  that would run behind other cards isn't drawn; the card still tells its domain
+  and ports.
   *3D* shows the same map as small 3D models, to look around (drag to pan,
   right-drag to rotate); it opens in 3D by default once picked in
   **Preferences** (user menu), per user and on every browser.
