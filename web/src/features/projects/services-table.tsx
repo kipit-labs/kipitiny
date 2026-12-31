@@ -185,7 +185,7 @@ export function ServicesTable({
             </Button>
           }
           title={`Stop ${n} service${n === 1 ? "" : "s"}?`}
-          description="They stay offline until they're started again."
+          description={n === 1 ? "It stays offline until it's started again." : "They stay offline until they're started again."}
           confirmLabel="Stop"
           onConfirm={() => act("Stop", "stop")}
         >
